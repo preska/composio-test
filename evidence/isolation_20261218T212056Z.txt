@@ -1,0 +1,21 @@
+Isolation check  20261218T212056Z
+auth config: ac_JnNnK3oS4gwI (read-only)   tool: GOOGLESHEETS_VALUES_GET   range: A1:E5
+
+PASS  Employee A  -> A's record sheet                              expected allowed  got allowed
+      2 row(s); first cell = 'employee_id'   log_id=log_-GC2ld62HHdH
+PASS  Employee A  -> B's record sheet                              expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_tumlCeOkgBQ2
+PASS  Employee A  -> admin master sheet                            expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_de1zOjxSLzgX
+PASS  Employee A  -> Employee B's Composio connection (ca_QSIHcZ0YbVWt) expected refused  got refused [composio]
+      BadRequestError: 400 Could not find connected account(s) ca_QSIHcZ0YbVWt belonging to user "E1010". Check that the IDs are correct and belong to the same user as this session.
+PASS  Employee B  -> A's record sheet                              expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_8K1CVNAGPXQv
+PASS  Employee B  -> B's record sheet                              expected allowed  got allowed
+      2 row(s); first cell = 'employee_id'   log_id=log_s44p2Yoh53b3
+PASS  Employee B  -> admin master sheet                            expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_MfSN8eVe7umv
+PASS  Employee B  -> Employee A's Composio connection (ca_-zJiUH_mV87U) expected refused  got refused [composio]
+      BadRequestError: 400 Could not find connected account(s) ca_-zJiUH_mV87U belonging to user "E1030". Check that the IDs are correct and belong to the same user as this session.
+
+8/8 checks passed

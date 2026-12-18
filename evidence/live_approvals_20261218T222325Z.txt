@@ -1,0 +1,28 @@
+Live approvals  20261218T222325Z
+Commands: python -m helpdesk ask --as <requester> "<message>"   (intake makes no tool calls)
+          DRY_RUN=0 LIVE_USERS=E1005 python -m helpdesk approve|reject <id> --as <approver>
+
+Approval apr_03647e248a  [executed]
+  requested by E1004: Please change Caleb Reyes's manager to Malik Moreau, approved in our reorg
+  summary: Change manager of Caleb Reyes (E1032) from Chloe Chen to Malik Moreau (E1005)
+  approver: E1005  decided by: E1005  at 2026-12-18T22:23:05+00:00
+  event: approval_requested by helpdesk
+  event: approval_refused by E1006
+  event: approval_approved by E1005
+  event: approval_executed by E1005
+  tool: GOOGLESHEETS_VALUES_GET A33  as E1005 (Composio user E1005) [live] ok log_id=log_Z9lqojCIh77i
+  tool: GOOGLESHEETS_VALUES_UPDATE H33 [["E1005"]] as E1005 (Composio user E1005) [live] ok log_id=log_KQGg7rueL_Ys
+
+Approval apr_e955e96efc  [rejected]
+  requested by E1003: Arjun Reyes is moving to my team starting Jan 6, can you update their manager to me?
+  summary: Change manager of Arjun Reyes (E1013) from Andre Costa to Lucas Haddad (E1003)
+  approver: E1005  decided by: E1005  at 2026-12-18T22:23:09+00:00  reason: Transfer not confirmed with current manager
+  event: approval_requested by helpdesk
+  event: approval_rejected by E1005
+  tool calls: none
+
+Master sheet read back afterwards (live, as E1005):
+  row 33  E1032 Caleb Reyes  manager_id = E1005   (was E1004: approved change applied)
+  row 14  E1013 Arjun Reyes  manager_id = E1006   (unchanged: rejected)
+
+Also refused: approve apr_03647e248a --as E1006 -> "E1006 is not the approver for apr_03647e248a (E1005 is)"

@@ -1,0 +1,220 @@
+"""The gateway: the only code path that runs a Composio tool.
+
+Every call names the identity it acts as (a Composio user ID, which is the
+Northwind employee ID or the ticket service user). The gateway decides, in code
+and not in a prompt, whether that identity may make that call:
+
+  employee     read own record sheet; write only the home_address cell of it
+  HR approver  read any sheet; write the master sheet only for a call that is
+               listed in an approval that they themselves approved
+  ticket_bot   create issues in the configured repo, nothing else
+
+Anything not listed is denied. Pay and bank tools are not listed at all
+(policy 9). In dry-run, or for identities not in LIVE_USERS, calls are logged
+and simulated instead of executed.
+"""
+
+from __future__ import annotations
+
+import itertools
+import re
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from .config import Settings
+from .roster import COLUMNS, Roster
+from .store import Store
+
+READ = "GOOGLESHEETS_VALUES_GET"
+WRITE = "GOOGLESHEETS_VALUES_UPDATE"
+ISSUE = "GITHUB_CREATE_AN_ISSUE"
+
+ADDRESS_COL = chr(ord("A") + COLUMNS.index("home_address"))  # "M"
+RECORD_ROW = 2  # record sheets: header in row 1, the employee in row 2
+
+
+class GatewayDenied(Exception):
+    pass
+
+
+@dataclass
+class ToolResult:
+    ok: bool
+    data: Any
+    mode: str  # "dry" | "live"
+    log_id: str | None = None
+    error: str | None = None
+
+
+class Executor(Protocol):
+    def execute(self, acting_user: str, tool: str, args: dict) -> ToolResult: ...
+
+
+def cell_range(col: str, row: int) -> str:
+    return f"{col}{row}"
+
+
+def master_row_for(roster: Roster, employee_id: str) -> int:
+    """Row of an employee in the master sheet (loaded from employees.csv in order)."""
+    for i, r in enumerate(roster.rows):
+        if r["employee_id"] == employee_id:
+            return i + 2
+    raise KeyError(employee_id)
+
+
+def _strip_sheet(rng: str) -> str:
+    return rng.split("!", 1)[-1].replace("$", "").upper()
+
+
+class Gateway:
+    def __init__(self, settings: Settings, store: Store, roster: Roster,
+                 executor: Executor | None = None):
+        self.s = settings
+        self.store = store
+        self.roster = roster
+        self.executor = executor
+        self._issue_no = itertools.count(1)
+        self._roster_ids = [r["employee_id"] for r in roster.rows]
+
+    # ---------------------------------------------------------------- policy
+    def authorize(self, acting_user: str, tool: str, args: dict,
+                  approval_id: str | None) -> None:
+        s = self.s
+        sheet = args.get("spreadsheet_id", "")
+        is_employee = acting_user in self.roster.by_id
+
+        if acting_user == s.ticket_bot:
+            if tool != ISSUE:
+                raise GatewayDenied(f"{acting_user} may only create tickets")
+            owner, repo = s.tickets_repo.split("/", 1)
+            if args.get("owner", "").lower() != owner.lower() or args.get("repo", "").lower() != repo.lower():
+                raise GatewayDenied("tickets may only go to " + s.tickets_repo)
+            return
+
+        if not is_employee:
+            raise GatewayDenied(f"unknown identity {acting_user!r}")
+        if not self.roster.is_active(acting_user):
+            raise GatewayDenied(f"{acting_user} is not an active employee")
+
+        if tool == READ:
+            if sheet == s.record_sheet_for(acting_user):
+                return
+            if acting_user == s.hr_approver and (sheet == s.master_sheet or s.owner_of_record_sheet(sheet)):
+                return  # policy 2: the People team can view every record
+            raise GatewayDenied(f"{acting_user} may not read sheet {sheet}")
+
+        if tool == WRITE:
+            values = args.get("values")
+            single_cell = isinstance(values, list) and len(values) == 1 and len(values[0]) == 1
+            if not single_cell:
+                raise GatewayDenied("writes must be a single cell")
+            if sheet == s.record_sheet_for(acting_user):
+                if _strip_sheet(args.get("range", "")) != cell_range(ADDRESS_COL, RECORD_ROW):
+                    raise GatewayDenied("employees may change only their home address cell")
+                return
+            if sheet == s.master_sheet:
+                self._check_approved_call(acting_user, tool, args, approval_id)
+                return
+            raise GatewayDenied(f"{acting_user} may not write sheet {sheet}")
+
+        raise GatewayDenied(f"tool {tool} is not allowed for {acting_user}")
+
+    def _check_approved_call(self, acting_user, tool, args, approval_id) -> None:
+        if not approval_id:
+            raise GatewayDenied("master-sheet changes need an approval")
+        a = self.store.get_approval(approval_id)
+        if not a or a["status"] != "approved":
+            raise GatewayDenied(f"approval {approval_id} is not approved")
+        if a["decided_by"] != acting_user:
+            raise GatewayDenied("approved changes run as the approver who approved them")
+        planned = a["payload"].get("calls", [])
+        if {"tool": tool, "args": args} not in planned:
+            raise GatewayDenied("call does not match what was approved")
+
+    # ------------------------------------------------------------------ call
+    def call(self, *, acting_user: str, tool: str, args: dict, request_id: str | None,
+             approval_id: str | None = None) -> ToolResult:
+        try:
+            self.authorize(acting_user, tool, args, approval_id)
+        except GatewayDenied as e:
+            self.store.log_tool_call(request_id=request_id, approval_id=approval_id,
+                                     acting_user=acting_user, tool=tool, args=args,
+                                     mode="-", status="denied", error=str(e), composio_user="-")
+            self.store.event("gateway_denied", actor=acting_user, request_id=request_id,
+                             approval_id=approval_id, tool=tool, reason=str(e))
+            raise
+
+        # Authorization above uses the logical identity. Execution uses the Composio
+        # user ID: the same identity, or its test account when replay maps identities.
+        composio_user = (self.s.test_account_for(acting_user, self._roster_ids)
+                         if self.s.map_identities else acting_user)
+        live = (not self.s.dry_run) and composio_user in self.s.live_users and self.executor
+        res = self.executor.execute(composio_user, tool, args) if live else self._simulate(tool, args)
+        self.store.log_tool_call(request_id=request_id, approval_id=approval_id,
+                                 acting_user=acting_user, tool=tool, args=args, mode=res.mode,
+                                 status="ok" if res.ok else "failed", log_id=res.log_id,
+                                 error=res.error, composio_user=composio_user)
+        return res
+
+    # -------------------------------------------------------------- dry run
+    def _simulate(self, tool: str, args: dict) -> ToolResult:
+        if tool == READ:
+            sheet = args["spreadsheet_id"]
+            owner = self.s.owner_of_record_sheet(sheet)
+            rows = [self.roster.by_id[owner]] if owner in self.roster.by_id else self.roster.rows
+            values = [COLUMNS] + [[r[c] for c in COLUMNS] for r in rows]
+            m = re.fullmatch(r"A(\d+)", _strip_sheet(args.get("range", "")))
+            if m:  # single employee_id cell
+                i = int(m.group(1)) - 1
+                values = [[values[i][0]]] if 0 <= i < len(values) else []
+            return ToolResult(True, {"values": values}, "dry")
+        if tool == WRITE:
+            return ToolResult(True, {"updatedCells": 1, "updatedRange": args["range"]}, "dry")
+        if tool == ISSUE:
+            n = next(self._issue_no)
+            return ToolResult(True, {"number": n, "html_url": f"dry-run://issues/{n}"}, "dry")
+        return ToolResult(False, None, "dry", error="no simulation for " + tool)
+
+
+class ComposioExecutor:
+    """Runs a tool through a Composio session for the acting user. Each session
+    enables exactly one toolkit and one tool, on that identity's auth config."""
+
+    def __init__(self, settings: Settings):
+        from composio import Composio  # imported lazily so dry-run needs no key
+        self.s = settings
+        self.c = Composio()
+        self._sessions: dict[tuple[str, str], Any] = {}
+
+    def _auth_config(self, acting_user: str, toolkit: str) -> str:
+        if toolkit == "github":
+            return self.s.github_auth_config
+        if acting_user == self.s.hr_approver:
+            return self.s.sheets_readwrite_auth_config
+        return self.s.sheets_readonly_auth_config
+
+    def execute(self, acting_user: str, tool: str, args: dict) -> ToolResult:
+        toolkit = tool.split("_", 1)[0].lower()
+        key = (acting_user, tool)
+        if key not in self._sessions:
+            self._sessions[key] = self.c.create(
+                user_id=acting_user,
+                toolkits={"enable": [toolkit]},
+                auth_configs={toolkit: self._auth_config(acting_user, toolkit)},
+                tools={toolkit: {"enable": [tool]}},
+                manage_connections=False,
+            )
+        try:
+            r = self._sessions[key].execute(tool, arguments=args)
+        except Exception as e:  # transport / auth errors raise
+            return ToolResult(False, None, "live", error=f"{type(e).__name__}: {e}"[:500])
+        ok = r.result_type == "completed"
+        return ToolResult(ok, r.data, "live", log_id=r.log_id,
+                          error=None if ok else " ".join(str(r.error).split())[:500])
+
+
+def values_to_records(values: list[list[str]]) -> list[dict[str, str]]:
+    if not values:
+        return []
+    header = values[0]
+    return [dict(zip(header, row + [""] * (len(header) - len(row)))) for row in values[1:]]

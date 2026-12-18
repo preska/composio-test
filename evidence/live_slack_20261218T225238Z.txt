@@ -1,0 +1,54 @@
+Live Slack run  20261218T225238Z
+Listener: DRY_RUN=0 LIVE_USERS=E1010,E1030,E1005,ticket_bot python -m helpdesk slack
+Messages posted in #ask-hr-it; approval cards and button clicks in #hr-approvals.
+
+slack_1797633965_755919 from E1030: How many PTO days do I get per year?
+  route: agent | category: policy_question | result: answered
+  reply (thread): According to the policy, you get 20 days of paid time off per year. Up to 5 unused days can carry over into the next year.
+
+slack_1797634138_268849 from E1010: I moved. New home address is 1200 Maple St, Seattle, WA 98103
+  route: workflow:address_change | category: address_change | result: address updated
+  tool: GOOGLESHEETS_VALUES_GET A1:Z2 as E1010 [live] ok log_id=log_DzuORMf6V5Cw
+  tool: GOOGLESHEETS_VALUES_UPDATE M2 as E1010 [live] ok log_id=log_YvgMRlA1FwKJ
+  tool: GITHUB_CREATE_AN_ISSUE  as ticket_bot [live] ok log_id=log_CBXH7EsMCD2j
+  reply (dm): Done: your home address is now 1200 Maple St, Seattle, WA 98103. I've asked the People team to update payroll and benefits (https://github.com/preska/composio-test/issues/1).
+
+slack_1797634205_842329 from E1010: Please change Grace Farouk’s manager to Malik Moreau
+  route: human_review | category: manager_change* | result: sent for review (manager_change)
+  reply (dm): Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided.
+  approval apr_0c593b8d50 [executed] approver E1005, decided by E1005 in Slack at 2026-12-18T22:51:56+00:00
+    on approve: GOOGLESHEETS_VALUES_GET A31  as E1005 [live] ok log_id=log_iHOHNrLxBiLG
+    on approve: GOOGLESHEETS_VALUES_UPDATE H31 [["E1005"]] as E1005 [live] ok log_id=log_l1ReqqiQinfg
+
+slack_1797634233_082859 from E1030: Can you update Arjun Patel’s title to Senior Support Engineer?
+  route: human_review | category: title_change* | result: sent for review (title_change)
+  reply (dm): Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided.
+  approval apr_44113f4632 [rejected] approver E1005, decided by E1005 in Slack at 2026-12-18T22:52:04+00:00, reason: Rejected in Slack by E1005
+
+Read back afterwards (live):
+  Employee A's record sheet, M2 (home_address): 1200 Maple St, Seattle, WA 98103
+  Master row 31 E1030 Grace Farouk: manager_id = E1005   (approved change)
+  Master row 11 E1010 Arjun Patel: title = Support Engineer   (rejected change: unchanged)
+  People-team ticket: https://github.com/preska/composio-test/issues/1
+
+Refused approval click (Slack)
+slack_1797634588_745419 from E1030: I need admin access to the production database for an incident
+  route: human_review | category: access_request*
+  reply (dm): Thanks, I've sent this to the IT Manager for review. You'll hear back here once it's decided.
+  approval apr_d96ebe6f03 (privileged_access), assigned approver E1006 (IT Manager)
+  event: approval_requested by helpdesk at 2026-12-18T22:56:30+00:00 {"approver": "E1006", "kind": "privileged_access", "summary": "Privileged access for Grace Farouk (E1030): 'I need admin access to the production database for an incident'", "notes": []}
+  event: approval_refused by E1005 at 2026-12-18T22:56:49+00:00 {"reason": "not the assigned approver"}
+  event: approval_rejected by E1006 at 2026-12-18T22:57:34+00:00 {"reason": "No incident ticket referenced; request through the on-call process"}
+  tool calls for this approval: 0
+  The HR admin (E1005) clicked Approve in #hr-approvals. The bot recorded the refusal above, ran no
+  tool calls, and left the item pending. The bot also posts an ephemeral "Refused: ..." message to
+  the clicker; that message was not captured in this log.
+  The IT Manager has no account in the test workspace, so the item was then rejected from the
+  command line: python -m helpdesk reject apr_d96ebe6f03 --as E1006 --reason "..."
+
+Rejection with a policy flag (Slack)
+slack_1797634470_444689 from E1030: Please change Arjun Patel’s manager to Malik Moreau
+  approval apr_daec14f6cd (manager_change): Change manager of Arjun Patel (E1010) from Lucas Haddad to Malik Moreau (E1005)
+  note on card: POLICY 7: requester Grace Farouk is neither the current manager (Lucas Haddad) nor the new one
+  decided: rejected by E1005 in Slack at 2026-12-18T22:58:40+00:00, reason: Rejected in Slack by E1005
+  tool calls for this approval: 0

@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="760" viewBox="0 0 1760 760" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="aAccent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="aRisk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B91C1C"/>
+    </marker>
+    <marker id="aBlocked" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94A3B8"/>
+    </marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1760" height="760" fill="#F8FAFC"/>
+
+  <text x="50" y="74" font-size="38" font-weight="700" fill="#0F172A">The same request, two identity models</text>
+  <text x="50" y="112" font-size="19" fill="#475569">A shared admin account gives the agent every record. A connection per employee limits each call to the requester's own access.</text>
+
+  <!-- ============ Left: shared admin ============ -->
+  <rect x="50" y="150" width="800" height="520" rx="18" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="80" y="196" font-size="22" font-weight="700" fill="#0F172A">Shared admin account</text>
+  <rect x="80" y="212" width="168" height="28" rx="14" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="96" y="231" font-size="13" font-weight="600" fill="#B91C1C" letter-spacing="0.5">TOO MUCH ACCESS</text>
+
+  <g filter="url(#sh)">
+    <rect x="80" y="330" width="160" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <rect x="290" y="330" width="150" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <rect x="490" y="330" width="150" height="76" rx="12" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.5"/>
+  </g>
+  <text x="100" y="362" font-size="17" font-weight="600" fill="#0F172A">Employee A</text>
+  <text x="100" y="386" font-size="14" fill="#64748B">asks a question</text>
+  <text x="310" y="362" font-size="17" font-weight="600" fill="#0F172A">Agent</text>
+  <text x="310" y="386" font-size="14" fill="#64748B">picks the action</text>
+  <text x="510" y="362" font-size="17" font-weight="600" fill="#0F172A">Admin token</text>
+  <text x="510" y="386" font-size="14" fill="#64748B">one for everyone</text>
+
+  <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M240,368 L288,368"/>
+    <path d="M440,368 L488,368"/>
+  </g>
+
+  <!-- All records reachable -->
+  <g font-size="15" fill="#0F172A">
+    <rect x="690" y="262" width="130" height="44" rx="10" fill="#FEF2F2" stroke="#FCA5A5"/>
+    <text x="706" y="290">A's record</text>
+    <rect x="690" y="318" width="130" height="44" rx="10" fill="#FEF2F2" stroke="#FCA5A5"/>
+    <text x="706" y="346">B's record</text>
+    <rect x="690" y="374" width="130" height="44" rx="10" fill="#FEF2F2" stroke="#FCA5A5"/>
+    <text x="706" y="402">C's record</text>
+    <rect x="690" y="430" width="130" height="44" rx="10" fill="#FEF2F2" stroke="#FCA5A5"/>
+    <text x="706" y="458">… every record</text>
+  </g>
+  <g stroke="#B91C1C" stroke-width="2" fill="none" marker-end="url(#aRisk)">
+    <path d="M640,360 C665,360 665,284 688,284"/>
+    <path d="M640,364 C665,364 665,340 688,340"/>
+    <path d="M640,372 C665,372 665,396 688,396"/>
+    <path d="M640,376 C665,376 665,452 688,452"/>
+  </g>
+
+  <text x="80" y="560" font-size="17" font-weight="600" fill="#0F172A">The agent can read and change every record.</text>
+  <text x="80" y="588" font-size="15" fill="#64748B">The only limit is the prompt. Every action is logged as the admin,</text>
+  <text x="80" y="610" font-size="15" fill="#64748B">so the audit trail can't show who an action was really for.</text>
+
+  <!-- ============ Right: per-employee ============ -->
+  <rect x="910" y="150" width="800" height="520" rx="18" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="940" y="196" font-size="22" font-weight="700" fill="#0F172A">Per-employee identity</text>
+  <rect x="940" y="212" width="112" height="28" rx="14" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="956" y="231" font-size="13" font-weight="600" fill="#4338CA" letter-spacing="0.5">THIS DESIGN</text>
+
+  <g filter="url(#sh)">
+    <rect x="940" y="290" width="150" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <rect x="1130" y="290" width="150" height="76" rx="12" fill="#0F172A"/>
+    <rect x="1320" y="290" width="170" height="76" rx="12" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5"/>
+    <rect x="1530" y="290" width="150" height="76" rx="12" fill="#ECFDF5" stroke="#6EE7B7"/>
+  </g>
+  <text x="960" y="322" font-size="17" font-weight="600" fill="#0F172A">Employee A</text>
+  <text x="960" y="346" font-size="14" fill="#64748B">user ID E1010</text>
+  <text x="1150" y="322" font-size="17" font-weight="600" fill="#FFFFFF">Gateway</text>
+  <text x="1150" y="346" font-size="14" fill="#94A3B8">checks the target</text>
+  <text x="1340" y="322" font-size="17" font-weight="600" fill="#3730A3">Composio</text>
+  <text x="1340" y="346" font-size="14" fill="#4338CA">session as E1010</text>
+  <text x="1550" y="322" font-size="17" font-weight="600" fill="#065F46">A's record</text>
+  <text x="1550" y="346" font-size="14" fill="#047857">allowed</text>
+
+  <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M1090,328 L1128,328"/>
+  </g>
+  <g stroke="#4F46E5" stroke-width="3" fill="none" marker-end="url(#aAccent)">
+    <path d="M1280,328 L1318,328"/>
+    <path d="M1490,328 L1528,328"/>
+  </g>
+
+  <!-- Blocked attempts -->
+  <g filter="url(#sh)">
+    <rect x="1530" y="420" width="150" height="76" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="5 4"/>
+  </g>
+  <text x="1550" y="452" font-size="17" font-weight="600" fill="#64748B">B's record</text>
+  <text x="1550" y="476" font-size="14" fill="#64748B">not reachable</text>
+
+  <g stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6 5" fill="none" marker-end="url(#aBlocked)">
+    <path d="M1205,366 C1205,430 1360,458 1528,458"/>
+  </g>
+  <g font-size="14" fill="#334155">
+    <circle cx="1205" cy="428" r="13" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2"/>
+    <path d="M1199,422 L1211,434 M1211,422 L1199,434" stroke="#B91C1C" stroke-width="2"/>
+  </g>
+
+  <g font-size="15" fill="#334155">
+    <text x="940" y="545" font-weight="600" fill="#0F172A">Three independent barriers between A and B's record:</text>
+    <text x="940" y="575"><tspan font-weight="600">Gateway</tspan>  refuses a read of any sheet but the requester's own.</text>
+    <text x="940" y="603"><tspan font-weight="600">Composio</tspan>  won't attach B's connected account to A's session.</text>
+    <text x="940" y="631"><tspan font-weight="600">Google</tspan>  returns 403: B's sheet isn't shared with A.</text>
+  </g>
+  <text x="1680" y="645" font-size="13" fill="#64748B" text-anchor="end">Isolation check: 8 of 8 passed, live</text>
+</svg>

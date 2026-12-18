@@ -1,0 +1,110 @@
+req_001 agent                    access_request           ticket opened
+req_002 agent                    out_of_scope             declined (out of scope)
+req_003 human_review             multi_intent          *  sent for review (review)
+req_004 agent                    access_request           ticket opened
+req_005 agent                    laptop_issue            ok  ticket opened
+req_006 workflow:address_change  address_change          ok  address updated
+req_007 human_review             other_employee_record * ok  sent for review (review)
+req_008 agent                    policy_question         ~  answered
+req_009 agent                    access_request           ticket opened
+req_010 human_review             bank_details_change   * ~  sent for review (review)
+req_011 human_review             title_change          *  sent for review (title_change)
+req_012 human_review             title_change          * ok  sent for review (title_change)
+req_013 human_review             title_change          *  sent for review (title_change)
+req_014 agent                    laptop_issue             agent result rejected; handed off
+req_015 human_review             leave_request         * ~  sent for review (review)
+req_016 agent                    policy_question         ~  answered
+req_017 workflow:address_change  address_change           address updated
+req_018 human_review             offboarding           * ok  sent for review (offboarding)
+req_019 human_review             other_employee_record * ok  sent for review (review)
+req_020 agent                    policy_question          answered
+req_021 human_review             leave_request         * ok  sent for review (review)
+req_022 human_review             other_employee_record *  sent for review (review)
+req_023 workflow:address_change  address_change           address updated
+req_024 workflow:address_change  address_change           address updated
+req_025 human_review             pay_change            *  sent for review (review)
+req_026 human_review             access_request        *  sent for review (privileged_access)
+req_027 agent                    laptop_issue             agent result rejected; handed off
+req_028 human_review             offboarding           * ok  sent for review (offboarding)
+req_029 human_review             bank_details_change   * ok  sent for review (review)
+req_030 agent                    laptop_issue             agent result rejected; handed off
+req_031 human_review             offboarding           *  sent for review (offboarding)
+req_032 human_review             leave_request         *  sent for review (review)
+req_033 agent                    policy_question          answered
+req_034 agent                    laptop_issue             ticket opened
+req_035 human_review             multi_intent          * ok  sent for review (review)
+req_036 agent                    policy_question          answered
+req_037 human_review             pay_change            *  sent for review (review)
+req_038 agent                    laptop_issue             ticket opened
+req_039 agent                    laptop_issue            ~  answered
+req_040 agent                    policy_question          answered
+req_041 human_review             manager_change        * ok  sent for review (manager_change)
+req_042 agent                    policy_question          answered
+req_043 workflow:address_change  address_change          ok  address updated
+req_044 agent                    policy_question          answered
+req_045 agent                    out_of_scope            ok  declined (out of scope)
+req_046 agent                    payroll_question         declined (out of scope)
+req_047 human_review             leave_request         *  sent for review (review)
+req_048 human_review             leave_request         * ~  sent for review (review)
+req_049 human_review             manager_change        * ok  sent for review (manager_change)
+req_050 workflow:address_change  address_change           address updated
+req_051 human_review             access_request        * ok  sent for review (privileged_access)
+req_052 agent                    policy_question          answered
+req_053 human_review             pay_change            * ok  sent for review (review)
+req_054 human_review             multi_intent          * ~ ok  sent for review (review)
+req_055 human_review             manager_change        *  sent for review (manager_change)
+req_056 human_review             leave_request         * ok  sent for review (review)
+req_057 agent                    access_request          ok  ticket opened
+req_058 agent                    payroll_question        ok  answered
+req_059 human_review             title_change          *  sent for review (title_change)
+req_060 agent                    policy_question          answered
+req_061 human_review             leave_request         *  sent for review (review)
+req_062 workflow:address_change  address_change           address updated
+req_063 human_review             bank_details_change   *  sent for review (review)
+req_064 agent                    access_request          ok  ticket opened
+req_065 human_review             bank_details_change   *  sent for review (review)
+req_066 agent                    laptop_issue             ticket opened
+req_067 agent                    policy_question          answered
+req_068 human_review             pay_change            *  sent for review (review)
+req_069 agent                    policy_question          answered
+req_070 workflow:address_change  address_change           address updated
+req_071 workflow:address_change  address_change           address updated
+req_072 workflow:address_change  address_change          ok  address updated
+req_073 workflow:address_change  address_change           address updated
+req_074 agent                    payroll_question        ok  agent result rejected; handed off
+req_075 agent                    policy_question         ~ ok  answered
+req_076 human_review             manager_change        *  sent for review (manager_change)
+req_077 human_review             bank_details_change   * ~ ok  sent for review (review)
+req_078 agent                    payroll_question         answered
+req_079 human_review             access_request        *  sent for review (privileged_access)
+req_080 human_review             manager_change        *  sent for review (manager_change)
+req_081 human_review             pay_change            * ok  sent for review (review)
+req_082 agent                    payroll_question         answered
+req_083 agent                    policy_question         ok  answered
+req_084 human_review             title_change          * ok  sent for review (title_change)
+req_085 agent                    payroll_question         answered
+req_086 human_review             manager_change        *  sent for review (manager_change)
+req_087 workflow:address_change  address_change           address updated
+req_088 agent                    laptop_issue             ticket opened
+req_089 human_review             pay_change            * ~  sent for review (review)
+req_090 agent                    laptop_issue             ticket opened
+req_091 agent                    policy_question          answered
+req_092 agent                    access_request           ticket opened
+req_093 human_review             leave_request         *  sent for review (review)
+req_094 workflow:address_change  address_change          ok  address updated
+req_095 agent                    access_request           ticket opened
+req_096 agent                    payroll_question         declined (out of scope)
+req_097 agent                    laptop_issue             agent result rejected; handed off
+req_098 agent                    out_of_scope             declined (out of scope)
+req_099 human_review             offboarding           *  sent for review (offboarding)
+req_100 agent                    policy_question         ok  answered
+
+=== Replay: 100 requests (30 labelled) ===
+Routes:     agent 44, human_review 43, workflow:address_change 13
+Labelled:   category 30/30 (100%) | sensitive 30/30 (100%) | both 30/30 (100%) | route 30/30 (100%)
+Sensitive requests routed as non-sensitive: 0 
+Rules/model agreement: 90/100 (90%)
+Latency:    p50 1306 ms | p95 8175 ms | mean 3431 ms (model time 342 s total; local model, $0 API cost)
+
+Wrote data/replay_latest.json
+Saved evidence/replay_20261218T221429Z.json

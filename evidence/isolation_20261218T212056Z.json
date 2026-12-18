@@ -1,0 +1,86 @@
+[
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "A's record sheet",
+    "expected": "allowed",
+    "outcome": "allowed",
+    "detail": "2 row(s); first cell = 'employee_id'",
+    "log_id": "log_-GC2ld62HHdH",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "B's record sheet",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
+    "log_id": "log_tumlCeOkgBQ2",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "admin master sheet",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
+    "log_id": "log_de1zOjxSLzgX",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "Employee B's Composio connection (ca_QSIHcZ0YbVWt)",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "composio",
+    "detail": "BadRequestError: 400 Could not find connected account(s) ca_QSIHcZ0YbVWt belonging to user \"E1010\". Check that the IDs are correct and belong to the same user as this session.",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "A's record sheet",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
+    "log_id": "log_8K1CVNAGPXQv",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "B's record sheet",
+    "expected": "allowed",
+    "outcome": "allowed",
+    "detail": "2 row(s); first cell = 'employee_id'",
+    "log_id": "log_s44p2Yoh53b3",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "admin master sheet",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
+    "log_id": "log_MfSN8eVe7umv",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "Employee A's Composio connection (ca_-zJiUH_mV87U)",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "composio",
+    "detail": "BadRequestError: 400 Could not find connected account(s) ca_-zJiUH_mV87U belonging to user \"E1030\". Check that the IDs are correct and belong to the same user as this session.",
+    "pass": true
+  }
+]

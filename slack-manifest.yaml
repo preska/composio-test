@@ -1,0 +1,22 @@
+# Create the app at https://api.slack.com/apps -> Create New App -> From a manifest.
+display_information:
+  name: HR and IT Helpdesk
+  description: Answers HR and IT requests as the employee who asked.
+features:
+  bot_user:
+    display_name: helpdesk
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - channels:history   # read messages in the public helpdesk channel
+      - groups:history     # read messages in the private approvals channel
+      - chat:write         # post replies and approval cards
+      - im:write           # open direct messages with employees
+settings:
+  event_subscriptions:
+    bot_events:
+      - message.channels
+  interactivity:
+    is_enabled: true
+  socket_mode_enabled: true
