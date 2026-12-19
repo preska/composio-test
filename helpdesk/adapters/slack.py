@@ -16,10 +16,11 @@ Outbound
 Approval buttons
   The clicker's Slack user ID is mapped to an employee ID and passed to
   approvals.decide(), which refuses anyone but the assigned approver. The card is
-  updated with the decision, and the requester is told the outcome by DM.
+  updated with the decision. The agent loop that paused on the approval then
+  resumes, and its reply goes to the requester by DM.
 
 Requests and button clicks are processed one at a time, under a lock, because
-the pipeline shares one SQLite connection.
+the helpdesk shares one SQLite connection.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ import json
 import logging
 import os
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .. import approvals
 from ..config import load_settings
@@ -36,8 +37,11 @@ from ..envelope import Envelope
 from ..pipeline import Helpdesk
 from ..store import Store
 
+log = logging.getLogger(__name__)
+
+
 def parse_user_map(raw: str) -> dict[str, str]:
-    """"U01ABC:E1010,U02DEF:E1030" -> {"U01ABC": "E1010", "U02DEF": "E1030"}"""
+    """ "U01ABC:E1010,U02DEF:E1030" -> {"U01ABC": "E1010", "U02DEF": "E1030"}"""
     out = {}
     for pair in raw.split(","):
         if ":" in pair:
@@ -46,10 +50,14 @@ def parse_user_map(raw: str) -> dict[str, str]:
     return out
 
 
-def approval_blocks(a: dict, requester_name: str) -> list[dict]:
+def approval_blocks(a: dict, requester_name: str, approver_label: str = "") -> list[dict]:
     payload = json.loads(a["payload_json"]) if "payload_json" in a else a["payload"]
-    lines = [f"*{a['summary']}*", f"Requested by {requester_name} ({a['requested_by']}) · "
-                                  f"approver `{a['approver_id']}` · `{a['id']}`"]
+    who = f"{approver_label} (`{a['approver_id']}`)," if approver_label else f"`{a['approver_id']}`"
+    lines = [
+        f"*{a['summary']}*",
+        f"Requested by {requester_name} ({a['requested_by']}) · `{a['id']}`",
+        f"Only {who} can approve or reject this. Other clicks are refused and logged.",
+    ]
     lines += [f"• {n}" for n in payload.get("notes", [])]
     for c in payload.get("calls", []):
         args = {k: v for k, v in c["args"].items() if k != "body"}
@@ -58,12 +66,26 @@ def approval_blocks(a: dict, requester_name: str) -> list[dict]:
         lines.append("_On approve: nothing runs automatically; approving records that it was handled._")
     return [
         {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}},
-        {"type": "actions", "block_id": "decision", "elements": [
-            {"type": "button", "action_id": "approve", "style": "primary", "value": a["id"],
-             "text": {"type": "plain_text", "text": "Approve"}},
-            {"type": "button", "action_id": "reject", "style": "danger", "value": a["id"],
-             "text": {"type": "plain_text", "text": "Reject"}},
-        ]},
+        {
+            "type": "actions",
+            "block_id": "decision",
+            "elements": [
+                {
+                    "type": "button",
+                    "action_id": "approve",
+                    "style": "primary",
+                    "value": a["id"],
+                    "text": {"type": "plain_text", "text": "Approve"},
+                },
+                {
+                    "type": "button",
+                    "action_id": "reject",
+                    "style": "danger",
+                    "value": a["id"],
+                    "text": {"type": "plain_text", "text": "Reject"},
+                },
+            ],
+        },
     ]
 
 
@@ -79,6 +101,10 @@ def build_app():
     approvals_channel = os.environ["SLACK_APPROVALS_CHANNEL"]
     lock = threading.Lock()
     app = App(token=os.environ["SLACK_BOT_TOKEN"])
+
+    def approver_label(employee_id: str) -> str:
+        role = "IT Manager" if employee_id == settings.it_approver else "Head of People"
+        return f"{hd.roster.full_name(employee_id)}, the {role}"
 
     def dm(client, employee_id: str, text: str) -> bool:
         uid = slack_of.get(employee_id)
@@ -97,27 +123,41 @@ def build_app():
         uid, ts, text = event.get("user"), event["ts"], event.get("text", "")
         emp_id = user_map.get(uid)
         if not emp_id:
-            client.chat_postMessage(channel=helpdesk_channel, thread_ts=ts,
-                                    text="Your Slack account isn't linked to an employee record, so I can't act on this.")
+            client.chat_postMessage(
+                channel=helpdesk_channel,
+                thread_ts=ts,
+                text="Your Slack account isn't linked to an employee record, so I can't act on this.",
+            )
             return
         emp = hd.roster.get(emp_id) or {}
         env = Envelope(
-            request_id=f"slack_{ts.replace('.', '_')}", source="slack", channel=helpdesk_channel,
-            employee_id=emp_id, slack_handle=emp.get("slack_handle", ""),
-            received_at=datetime.fromtimestamp(float(ts), timezone.utc).astimezone().isoformat(timespec="seconds"),
-            text=text, thread_ref=ts)
+            request_id=f"slack_{ts.replace('.', '_')}",
+            source="slack",
+            channel=helpdesk_channel,
+            employee_id=emp_id,
+            slack_handle=emp.get("slack_handle", ""),
+            received_at=datetime.fromtimestamp(float(ts), UTC).astimezone().isoformat(timespec="seconds"),
+            text=text,
+            thread_ref=ts,
+        )
         with lock:
             o = hd.handle(env)
             items = [a for a in store.list_approvals(None) if a["request_id"] == env.request_id]
         if o.reply:
             if o.reply.visibility == "dm" and dm(client, emp_id, o.reply.text):
-                client.chat_postMessage(channel=helpdesk_channel, thread_ts=ts,
-                                        text="I've sent you a direct message about this.")
+                client.chat_postMessage(
+                    channel=helpdesk_channel, thread_ts=ts, text="I've sent you a direct message about this."
+                )
             else:
                 client.chat_postMessage(channel=helpdesk_channel, thread_ts=ts, text=o.reply.text)
         for a in items:
-            client.chat_postMessage(channel=approvals_channel, text=a["summary"],
-                                    blocks=approval_blocks(a, hd.roster.full_name(a["requested_by"])))
+            client.chat_postMessage(
+                channel=approvals_channel,
+                text=a["summary"],
+                blocks=approval_blocks(
+                    a, hd.roster.full_name(a["requested_by"]), approver_label(a["approver_id"])
+                ),
+            )
 
     def decide(ack, body, client, approve: bool):
         ack()
@@ -130,34 +170,93 @@ def build_app():
                 # Decided elsewhere (for example from the command line): show the
                 # recorded decision instead of leaving stale buttons on the card.
                 client.chat_update(
-                    channel=body["channel"]["id"], ts=body["message"]["ts"],
+                    channel=body["channel"]["id"],
+                    ts=body["message"]["ts"],
                     text=f"{current['status'].capitalize()}: {current['summary']}",
-                    blocks=[{"type": "section", "text": {"type": "mrkdwn", "text":
-                             f"*{current['summary']}*\n{current['status'].capitalize()} by "
-                             f"{current['decided_by']} at {current['decided_at']}"
-                             + (f" · reason: {current['reason']}" if current["reason"] else "")
-                             + f" · `{approval_id}`"}}])
-                client.chat_postEphemeral(channel=body["channel"]["id"], user=clicker,
-                                          text=f"{approval_id} was already {current['status']} by "
-                                               f"{current['decided_by']}. Nothing was changed.")
+                    blocks=[
+                        {
+                            "type": "section",
+                            "text": {
+                                "type": "mrkdwn",
+                                "text": f"*{current['summary']}*\n{current['status'].capitalize()} by "
+                                f"{current['decided_by']} at {current['decided_at']}"
+                                + (f" · reason: {current['reason']}" if current["reason"] else "")
+                                + f" · `{approval_id}`",
+                            },
+                        }
+                    ],
+                )
+                client.chat_postEphemeral(
+                    channel=body["channel"]["id"],
+                    user=clicker,
+                    text=f"{approval_id} was already {current['status']} by "
+                    f"{current['decided_by']}. Nothing was changed.",
+                )
                 return
             try:
-                r = approvals.decide(approval_id, actor, approve, hd.gw, store,
-                                     reason="" if approve else f"Rejected in Slack by {actor}")
+                r = approvals.decide(
+                    approval_id,
+                    actor,
+                    approve,
+                    hd.gw,
+                    store,
+                    reason="" if approve else f"Rejected in Slack by {actor}",
+                )
                 outcome = r["status"]
             except approvals.ApprovalError as e:
                 client.chat_postEphemeral(channel=body["channel"]["id"], user=clicker, text=f"Refused: {e}")
+                # Record the refused click on the card itself, so everyone in the channel
+                # sees why the card is still open. The buttons stay for the real approver.
+                blocks = [b for b in body["message"]["blocks"] if b.get("block_id") != "refused"]
+                note = (
+                    f"{'Approve' if approve else 'Reject'} click by <@{clicker}> ({actor}) refused: {e}. "
+                    f"Still waiting for the assigned approver."
+                )
+                blocks.insert(
+                    len(blocks) - 1,
+                    {
+                        "type": "context",
+                        "block_id": "refused",
+                        "elements": [{"type": "mrkdwn", "text": note}],
+                    },
+                )
+                client.chat_update(
+                    channel=body["channel"]["id"],
+                    ts=body["message"]["ts"],
+                    text=body["message"].get("text", ""),
+                    blocks=blocks,
+                )
                 return
             a = store.get_approval(approval_id)
+        if a is None:  # deleted or reset since the card was posted
+            log.warning("approval %s no longer exists; click ignored", approval_id)
+            return
         verb = "Approved" if approve else "Rejected"
         client.chat_update(
-            channel=body["channel"]["id"], ts=body["message"]["ts"], text=f"{verb}: {a['summary']}",
-            blocks=[{"type": "section", "text": {"type": "mrkdwn", "text":
-                     f"*{a['summary']}*\n{verb} by <@{clicker}> ({actor}) · result: `{outcome}` · `{approval_id}`"}}])
-        dm(client, a["requested_by"],
-           f"Your request \"{a['summary']}\" was {verb.lower()} by the "
-           f"{'IT Manager' if a['approver_id'] == settings.it_approver else 'Head of People'}."
-           + ("" if outcome != "failed" else " Applying it failed; the People team has been notified."))
+            channel=body["channel"]["id"],
+            ts=body["message"]["ts"],
+            text=f"{verb}: {a['summary']}",
+            blocks=[
+                {
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": f"*{a['summary']}*\n{verb} by <@{clicker}> ({actor}) · result: `{outcome}` · `{approval_id}`",
+                    },
+                }
+            ],
+        )
+        with lock:
+            reply = hd.resume(approval_id)
+        dm(
+            client,
+            a["requested_by"],
+            reply.text
+            if reply
+            else f'Your request "{a["summary"]}" was {verb.lower()} by the '
+            f"{'IT Manager' if a['approver_id'] == settings.it_approver else 'Head of People'}."
+            + ("" if outcome != "failed" else " Applying it failed; the People team has been notified."),
+        )
 
     app.action("approve")(lambda ack, body, client: decide(ack, body, client, True))
     app.action("reject")(lambda ack, body, client: decide(ack, body, client, False))
@@ -168,8 +267,16 @@ def run() -> None:
     from slack_bolt.adapter.socket_mode import SocketModeHandler
 
     logging.basicConfig(level=logging.INFO)
-    for k in ("SLACK_BOT_TOKEN", "SLACK_APP_TOKEN", "SLACK_HELPDESK_CHANNEL", "SLACK_APPROVALS_CHANNEL",
-              "SLACK_USER_MAP"):
+    for k in (
+        "SLACK_BOT_TOKEN",
+        "SLACK_APP_TOKEN",
+        "SLACK_HELPDESK_CHANNEL",
+        "SLACK_APPROVALS_CHANNEL",
+        "SLACK_USER_MAP",
+    ):
         if not os.environ.get(k):
             raise SystemExit(f"Missing {k} in .env (see .env.example)")
+    settings = load_settings()
+    if not settings.dry_run:
+        settings.require_live()
     SocketModeHandler(build_app(), os.environ["SLACK_APP_TOKEN"]).start()

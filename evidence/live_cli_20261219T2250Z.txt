@@ -1,0 +1,41 @@
+Live end-to-end run from the command line, 2026-12-19 (DRY_RUN=0; real Composio, Google Sheets, GitHub).
+Same code path as the Slack bot, without Slack. Test changes were reverted and test issues closed afterwards.
+Two defects found earlier in this session were fixed before these runs: ticket text with a backticked
+shell command was refused by Composio's API (403), and the address parser rejected 'Street'/'Avenue'.
+
+cli_20261219T225313  E1010: My laptop won't turn on since this morning, it doesn't charge either.
+  route: agent | ticket opened
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok  log_id=log_dAF0mKZkhElL
+
+cli_20261219T225320  E1010: I moved. My new home address is 12 Test Street, Portland, OR 97201.
+  route: workflow:address_change | address updated
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok  log_id=log_O53fdzHzrsZQ
+  call: GOOGLESHEETS_VALUES_UPDATE as E1010 -> ok  log_id=log_LxkmYb3rWOsE
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok  log_id=log_4hfG6poVwdDM
+
+cli_20261219T225335  E1030: Please change my job title to Senior Account Executive, my manager approved the promotion.
+  route: human_review | sent for approval (review)
+  approval apr_bff5d00108: acknowledged, approver E1005, decided by E1005
+  decision refused for E1030
+
+cli_20261219T225350  E1030: Please update my job title to Senior Account Executive.
+  route: human_review | sent for approval (title_change)
+  call: GOOGLESHEETS_VALUES_GET as E1005 -> ok  log_id=log_cgf0ZhAHGCVc  [on approval]
+  call: GOOGLESHEETS_VALUES_UPDATE as E1005 -> ok  log_id=log_VM5iDMqwkbVS  [on approval]
+  approval apr_096429be88: executed, approver E1005, decided by E1005
+
+cli_20261219T225407  E1010: Please update my job title to Principal Support Engineer.
+  route: human_review | sent for approval (title_change)
+  approval apr_568c76af60: rejected, approver E1005, decided by E1005, reason: Needs manager sign-off first
+
+cli_20261219T225426  E1030: Please update my job title to Account Executive.
+  route: human_review | sent for approval (title_change)
+  call: GOOGLESHEETS_VALUES_GET as E1005 -> ok  log_id=log_VUrya81tXem6  [on approval]
+  call: GOOGLESHEETS_VALUES_UPDATE as E1005 -> ok  log_id=log_t8wltNesIRLe  [on approval]
+  approval apr_9c0766e5df: executed, approver E1005, decided by E1005
+
+cli_20261219T225436  E1010: I moved back. My home address is 6769 Cedar Ln, Portland, OR 97214.
+  route: workflow:address_change | address updated
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok  log_id=log_gaXpRXe4oyZs
+  call: GOOGLESHEETS_VALUES_UPDATE as E1010 -> ok  log_id=log_RmV2hxB49Pd9
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok  log_id=log_AT8Xm0sdmU1c

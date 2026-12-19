@@ -1,0 +1,40 @@
+Live Slack run  20261219T204256Z
+Listener: DRY_RUN=0 LIVE_USERS=E1010,E1030,E1005 python -m helpdesk slack
+ticket_bot was not in LIVE_USERS, so GitHub tickets were simulated (dry-run); Google Sheets calls ran live.
+Employee reads use the read-only connection (spreadsheets.readonly); the address write uses the employee write connection.
+Messages posted in #ask-hr-it; approval cards and button clicks in #hr-approvals.
+
+slack_1797712796_925069 from E1030: How many PTO days do I get per year?
+  route: agent | category: policy_question | result: answered
+  reply (thread): According to the policy, you get 20 days of paid time off per year. Up to 5 unused days can carry over into the next year.
+
+slack_1797712826_298069 from E1010: I moved. New home address is 1200 Maple St, Seattle, WA 98103
+  route: workflow:address_change | category: address_change | result: address updated
+  tool: GOOGLESHEETS_VALUES_GET A1:Z2 as E1010 [live] ok log_wqLXrriaGSX3
+  tool: GOOGLESHEETS_VALUES_UPDATE M2 as E1010 [live] ok log_7IQnxgUxLKKy
+  tool: GITHUB_CREATE_AN_ISSUE  as ticket_bot [dry] ok
+  reply (dm): Done: your home address is now 1200 Maple St, Seattle, WA 98103. I've asked the People team to update payroll and benefits (dry-run://issues/1).
+
+slack_1797712865_909149 from E1010: Please change Grace Farouk’s manager to Malik Moreau
+  route: human_review | category: manager_change* | result: sent for review (manager_change)
+  reply (dm): Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided.
+  approval apr_bbb0167346 [executed] approver E1005, decided by E1005 in Slack at 2026-12-19T20:41:27+00:00
+    on approve: GOOGLESHEETS_VALUES_GET A31  as E1005 [live] ok log_a2_ZusZmgY_x
+    on approve: GOOGLESHEETS_VALUES_UPDATE H31 [["E1005"]] as E1005 [live] ok log_vICfYd7GDQS3
+
+slack_1797712914_030899 from E1030: Can you update Arjun Patel’s title to Senior Support Engineer?
+  route: human_review | category: title_change* | result: sent for review (title_change)
+  reply (dm): Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided.
+  approval apr_5c76b3350b [rejected] approver E1005, decided by E1005 in Slack at 2026-12-19T20:42:02+00:00, reason: Rejected in Slack by E1005
+
+slack_1797712937_079999 from E1030: I need admin access to the production database for an incident
+  route: human_review | category: access_request* | result: sent for review (privileged_access)
+  reply (dm): Thanks, I've sent this to the IT Manager for review. You'll hear back here once it's decided.
+  approval apr_3869f1877a [pending] approver E1006
+  event: approval_refused by E1005 at 2026-12-19T20:42:21+00:00 {"reason": "not the assigned approver"}
+
+Read back afterwards (live):
+  Employee A's record sheet, M2 (home_address), read as E1010 on the read-only connection: 1200 Maple St, Seattle, WA 98103
+  Master row 31 E1030 Grace Farouk: manager_id = E1005   (approved change; same value as before, so a no-op)
+  Master row 11 E1010 Arjun Patel: title = Support Engineer   (rejected change: unchanged)
+  Privileged access item: still pending; the HR admin's Approve click was refused (IT Manager is the approver).

@@ -10,8 +10,19 @@ from .config import DATA_DIR
 from .envelope import Envelope
 
 COLUMNS = [
-    "employee_id", "first_name", "last_name", "work_email", "slack_handle", "department",
-    "title", "manager_id", "location", "employment_type", "start_date", "status", "home_address",
+    "employee_id",
+    "first_name",
+    "last_name",
+    "work_email",
+    "slack_handle",
+    "department",
+    "title",
+    "manager_id",
+    "location",
+    "employment_type",
+    "start_date",
+    "status",
+    "home_address",
 ]
 
 

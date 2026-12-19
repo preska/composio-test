@@ -18,10 +18,24 @@ def _env(name: str, default: str = "") -> str:
     return os.environ.get(name, default).strip()
 
 
+class ConfigError(RuntimeError):
+    """Live execution was asked for, but required settings are missing or malformed."""
+
+
+_PLACEHOLDER_REPO = "example-org/helpdesk-tickets"
+
+
 @dataclass(frozen=True)
 class Settings:
-    # Composio auth configs
-    sheets_readonly_auth_config: str = _env("SHEETS_READONLY_AUTH_CONFIG_ID")
+    # Composio auth configs. Employees hold two Sheets connections:
+    #  - employee read: your own Google OAuth app, spreadsheets.readonly scope only,
+    #    so Google itself refuses any write made with it;
+    #  - employee write: used only for the address workflow's single-cell write.
+    sheets_employee_read_auth_config: str = _env("SHEETS_EMPLOYEE_READ_AUTH_CONFIG_ID")
+    # SHEETS_READONLY_AUTH_CONFIG_ID is the old name of the employee write config.
+    sheets_employee_write_auth_config: str = _env("SHEETS_EMPLOYEE_WRITE_AUTH_CONFIG_ID") or _env(
+        "SHEETS_READONLY_AUTH_CONFIG_ID"
+    )
     sheets_readwrite_auth_config: str = _env("SHEETS_READWRITE_AUTH_CONFIG_ID")
     github_auth_config: str = _env("GITHUB_AUTH_CONFIG_ID")
 
@@ -32,12 +46,16 @@ class Settings:
 
     # Sheets
     master_sheet: str = _env("SHEET_ADMIN_ID", "dryrun-master-sheet")
-    record_sheets: dict[str, str] = field(default_factory=lambda: {
-        k: v for k, v in {
-            _env("EMPLOYEE_A_ID", "E1010"): _env("SHEET_A_ID"),
-            _env("EMPLOYEE_B_ID", "E1030"): _env("SHEET_B_ID"),
-        }.items() if v
-    })
+    record_sheets: dict[str, str] = field(
+        default_factory=lambda: {
+            k: v
+            for k, v in {
+                _env("EMPLOYEE_A_ID", "E1010"): _env("SHEET_A_ID"),
+                _env("EMPLOYEE_B_ID", "E1030"): _env("SHEET_B_ID"),
+            }.items()
+            if v
+        }
+    )
 
     # Tickets
     tickets_repo: str = _env("GITHUB_TICKETS_REPO", "example-org/helpdesk-tickets")
@@ -49,9 +67,7 @@ class Settings:
     # Execution. Nothing runs for real unless dry_run is off AND the acting
     # user is listed in LIVE_USERS.
     dry_run: bool = _env("DRY_RUN", "1") != "0"
-    live_users: frozenset[str] = frozenset(
-        u.strip() for u in _env("LIVE_USERS", "").split(",") if u.strip()
-    )
+    live_users: frozenset[str] = frozenset(u.strip() for u in _env("LIVE_USERS", "").split(",") if u.strip())
 
     db_path: Path = Path(_env("HELPDESK_DB", str(ROOT / "data" / "helpdesk.db")))
     # The replay clears its store on every run, so it never shares the live audit log.
@@ -83,6 +99,39 @@ class Settings:
             return (self.employee_a, self.employee_b)[roster_ids.index(identity) % 2]
         return identity
 
+    def missing_for_live(self) -> list[str]:
+        """Names of settings live execution needs that are unset or malformed.
+
+        Values are never returned or printed, only the variable names.
+        """
+        problems = [] if _env("COMPOSIO_API_KEY") else ["COMPOSIO_API_KEY"]
+        for name, value in {
+            "SHEETS_EMPLOYEE_READ_AUTH_CONFIG_ID": self.sheets_employee_read_auth_config,
+            "SHEETS_EMPLOYEE_WRITE_AUTH_CONFIG_ID": self.sheets_employee_write_auth_config,
+            "SHEETS_READWRITE_AUTH_CONFIG_ID": self.sheets_readwrite_auth_config,
+            "GITHUB_AUTH_CONFIG_ID": self.github_auth_config,
+        }.items():
+            if not value.startswith("ac_"):
+                problems.append(f"{name} (expected an ac_... auth config ID)")
+        if self.master_sheet.startswith("dryrun-"):
+            problems.append("SHEET_ADMIN_ID")
+        for name, emp in (("SHEET_A_ID", self.employee_a), ("SHEET_B_ID", self.employee_b)):
+            if emp not in self.record_sheets:
+                problems.append(name)
+        if self.tickets_repo == _PLACEHOLDER_REPO or "/" not in self.tickets_repo:
+            problems.append("GITHUB_TICKETS_REPO (expected owner/repo)")
+        if not self.live_users:
+            problems.append("LIVE_USERS")
+        return problems
+
+    def require_live(self) -> None:
+        """Fail fast, naming every missing setting, before any live call is attempted."""
+        problems = self.missing_for_live()
+        if problems:
+            raise ConfigError(
+                "Live execution needs these settings in .env (see .env.example): " + ", ".join(problems)
+            )
+
     def owner_of_record_sheet(self, sheet_id: str) -> str | None:
         for emp, sid in self.record_sheets.items():
             if sid == sheet_id:
@@ -96,5 +145,6 @@ def load_settings(**overrides) -> Settings:
     s = Settings()
     if overrides:
         from dataclasses import replace
+
         s = replace(s, **overrides)
     return s

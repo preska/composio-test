@@ -1,0 +1,25 @@
+Isolation check  20261219T231621Z
+auth config: ac_HSJOFevVvnyw (employee read, spreadsheets.readonly)   tools: GOOGLESHEETS_VALUES_GET range A1:E5; GOOGLESHEETS_VALUES_UPDATE A1 for the scope check
+
+PASS  Employee A  -> A's record sheet                              expected allowed  got allowed
+      2 row(s); first cell = 'employee_id'   log_id=log_c1l3rYoip4B3
+PASS  Employee A  -> B's record sheet                              expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_k_W-a87fa3Wt
+PASS  Employee A  -> admin master sheet                            expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_O_BuuztIXKDH
+PASS  Employee A  -> write own sheet with read connection          expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "Request had insufficient authentication scopes.", "status": "PERMISSION_DENIED", "details": [ { "@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT", "domain": "googleapis.com", "metadata": { "service": "sheets.googlea   log_id=log_jviQFMIRTegr
+PASS  Employee A  -> Employee B's Composio connection (ca_ROIAHP3Nb8Eq) expected refused  got refused [composio]
+      BadRequestError: 400 Could not find connected account(s) ca_ROIAHP3Nb8Eq belonging to user "E1010". Check that the IDs are correct and belong to the same user as this session.
+PASS  Employee B  -> A's record sheet                              expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_CfwocyjQtvMI
+PASS  Employee B  -> B's record sheet                              expected allowed  got allowed
+      2 row(s); first cell = 'employee_id'   log_id=log_1AY9uDFRn07f
+PASS  Employee B  -> admin master sheet                            expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_IU7HvfmOAM1J
+PASS  Employee B  -> write own sheet with read connection          expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "Request had insufficient authentication scopes.", "status": "PERMISSION_DENIED", "details": [ { "@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT", "domain": "googleapis.com", "metadata": { "service": "sheets.googlea   log_id=log_OPtHuQyVx-so
+PASS  Employee B  -> Employee A's Composio connection (ca_1RtwUrIH-z51) expected refused  got refused [composio]
+      BadRequestError: 400 Could not find connected account(s) ca_1RtwUrIH-z51 belonging to user "E1030". Check that the IDs are correct and belong to the same user as this session.
+
+10/10 checks passed

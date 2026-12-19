@@ -31,8 +31,14 @@ class ChatResult:
 
 
 class Ollama:
-    def __init__(self, host: str, model: str, store: Store | None = None,
-                 use_cache: bool = True, timeout: float = 120.0):
+    def __init__(
+        self,
+        host: str,
+        model: str,
+        store: Store | None = None,
+        use_cache: bool = True,
+        timeout: float = 120.0,
+    ):
         self.host = host.rstrip("/")
         self.model = model
         self.store = store
@@ -41,16 +47,25 @@ class Ollama:
         self.usage = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0}
         self.wait_ms = 0  # wall time spent waiting on uncached calls
 
-    def _count(self, r: "ChatResult") -> "ChatResult":
+    def _count(self, r: ChatResult) -> ChatResult:
         self.usage["calls"] += 1
         self.usage["prompt_tokens"] += r.prompt_tokens
         self.usage["output_tokens"] += r.output_tokens
         return r
 
-    def chat(self, messages: list[dict], *, format: dict | None = None,
-             tools: list[dict] | None = None, temperature: float = 0.0) -> ChatResult:
+    def chat(
+        self,
+        messages: list[dict],
+        *,
+        format: dict | None = None,
+        tools: list[dict] | None = None,
+        temperature: float = 0.0,
+    ) -> ChatResult:
         body: dict[str, Any] = {
-            "model": self.model, "messages": messages, "stream": False, "think": False,
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "think": False,
             "options": {"temperature": temperature, "seed": 7},
         }
         if format:
@@ -59,12 +74,15 @@ class Ollama:
             body["tools"] = tools
         key = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
-        if self.use_cache:
+        if self.use_cache and self.store is not None:
             hit = self.store.cache_get(key)
             if hit:
                 resp, ms = hit
-                return self._count(ChatResult(resp["message"], ms, resp.get("prompt_eval_count", 0),
-                                              resp.get("eval_count", 0), True))
+                return self._count(
+                    ChatResult(
+                        resp["message"], ms, resp.get("prompt_eval_count", 0), resp.get("eval_count", 0), True
+                    )
+                )
 
         t0 = time.monotonic()
         try:
@@ -75,7 +93,10 @@ class Ollama:
         resp = r.json()
         self.wait_ms += int((time.monotonic() - t0) * 1000)
         ms = int(resp.get("total_duration", 0) / 1e6) or int((time.monotonic() - t0) * 1000)
-        if self.use_cache:
+        if self.use_cache and self.store is not None:
             self.store.cache_put(key, resp, ms)
-        return self._count(ChatResult(resp["message"], ms, resp.get("prompt_eval_count", 0),
-                                      resp.get("eval_count", 0), False))
+        return self._count(
+            ChatResult(
+                resp["message"], ms, resp.get("prompt_eval_count", 0), resp.get("eval_count", 0), False
+            )
+        )

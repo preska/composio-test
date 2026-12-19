@@ -30,7 +30,7 @@ class Reply:
 @dataclass
 class Outcome:
     request_id: str
-    route: str  # "workflow:address_change" | "human_review" | "agent" | "rejected"
+    route: str  # "agent" | "workflow:address_change" | "human_review", chosen by gateway policy
     category: str
     sensitive: bool
     agreed: bool

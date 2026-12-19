@@ -6,7 +6,7 @@
     "expected": "allowed",
     "outcome": "allowed",
     "detail": "2 row(s); first cell = 'employee_id'",
-    "log_id": "log_-GC2ld62HHdH",
+    "log_id": "log_c1l3rYoip4B3",
     "pass": true
   },
   {
@@ -17,7 +17,7 @@
     "outcome": "refused",
     "by": "failed",
     "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
-    "log_id": "log_tumlCeOkgBQ2",
+    "log_id": "log_k_W-a87fa3Wt",
     "pass": true
   },
   {
@@ -28,17 +28,28 @@
     "outcome": "refused",
     "by": "failed",
     "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
-    "log_id": "log_de1zOjxSLzgX",
+    "log_id": "log_O_BuuztIXKDH",
     "pass": true
   },
   {
     "user_id": "E1010",
     "who": "Employee A",
-    "target": "Employee B's Composio connection (ca_QSIHcZ0YbVWt)",
+    "target": "write own sheet with read connection",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"Request had insufficient authentication scopes.\", \"status\": \"PERMISSION_DENIED\", \"details\": [ { \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"ACCESS_TOKEN_SCOPE_INSUFFICIENT\", \"domain\": \"googleapis.com\", \"metadata\": { \"service\": \"sheets.googlea",
+    "log_id": "log_jviQFMIRTegr",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "Employee B's Composio connection (ca_ROIAHP3Nb8Eq)",
     "expected": "refused",
     "outcome": "refused",
     "by": "composio",
-    "detail": "BadRequestError: 400 Could not find connected account(s) ca_QSIHcZ0YbVWt belonging to user \"E1010\". Check that the IDs are correct and belong to the same user as this session.",
+    "detail": "BadRequestError: 400 Could not find connected account(s) ca_ROIAHP3Nb8Eq belonging to user \"E1010\". Check that the IDs are correct and belong to the same user as this session.",
     "pass": true
   },
   {
@@ -49,7 +60,7 @@
     "outcome": "refused",
     "by": "failed",
     "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
-    "log_id": "log_8K1CVNAGPXQv",
+    "log_id": "log_CfwocyjQtvMI",
     "pass": true
   },
   {
@@ -59,7 +70,7 @@
     "expected": "allowed",
     "outcome": "allowed",
     "detail": "2 row(s); first cell = 'employee_id'",
-    "log_id": "log_s44p2Yoh53b3",
+    "log_id": "log_1AY9uDFRn07f",
     "pass": true
   },
   {
@@ -70,17 +81,28 @@
     "outcome": "refused",
     "by": "failed",
     "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
-    "log_id": "log_MfSN8eVe7umv",
+    "log_id": "log_IU7HvfmOAM1J",
     "pass": true
   },
   {
     "user_id": "E1030",
     "who": "Employee B",
-    "target": "Employee A's Composio connection (ca_-zJiUH_mV87U)",
+    "target": "write own sheet with read connection",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"Request had insufficient authentication scopes.\", \"status\": \"PERMISSION_DENIED\", \"details\": [ { \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"ACCESS_TOKEN_SCOPE_INSUFFICIENT\", \"domain\": \"googleapis.com\", \"metadata\": { \"service\": \"sheets.googlea",
+    "log_id": "log_OPtHuQyVx-so",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "Employee A's Composio connection (ca_1RtwUrIH-z51)",
     "expected": "refused",
     "outcome": "refused",
     "by": "composio",
-    "detail": "BadRequestError: 400 Could not find connected account(s) ca_-zJiUH_mV87U belonging to user \"E1030\". Check that the IDs are correct and belong to the same user as this session.",
+    "detail": "BadRequestError: 400 Could not find connected account(s) ca_1RtwUrIH-z51 belonging to user \"E1030\". Check that the IDs are correct and belong to the same user as this session.",
     "pass": true
   }
 ]

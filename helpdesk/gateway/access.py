@@ -1,4 +1,4 @@
-"""The gateway: the only code path that runs a Composio tool.
+"""Gateway access layer: the only code path that runs a Composio tool.
 
 Every call names the identity it acts as (a Composio user ID, which is the
 Northwind employee ID or the ticket service user). The gateway decides, in code
@@ -17,13 +17,18 @@ and simulated instead of executed.
 from __future__ import annotations
 
 import itertools
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from .config import Settings
-from .roster import COLUMNS, Roster
-from .store import Store
+import httpx
+
+from ..config import Settings
+from ..roster import COLUMNS, Roster
+from ..store import Store
+
+log = logging.getLogger(__name__)
 
 READ = "GOOGLESHEETS_VALUES_GET"
 WRITE = "GOOGLESHEETS_VALUES_UPDATE"
@@ -66,9 +71,8 @@ def _strip_sheet(rng: str) -> str:
     return rng.split("!", 1)[-1].replace("$", "").upper()
 
 
-class Gateway:
-    def __init__(self, settings: Settings, store: Store, roster: Roster,
-                 executor: Executor | None = None):
+class Access:
+    def __init__(self, settings: Settings, store: Store, roster: Roster, executor: Executor | None = None):
         self.s = settings
         self.store = store
         self.roster = roster
@@ -77,8 +81,7 @@ class Gateway:
         self._roster_ids = [r["employee_id"] for r in roster.rows]
 
     # ---------------------------------------------------------------- policy
-    def authorize(self, acting_user: str, tool: str, args: dict,
-                  approval_id: str | None) -> None:
+    def authorize(self, acting_user: str, tool: str, args: dict, approval_id: str | None) -> None:
         s = self.s
         sheet = args.get("spreadsheet_id", "")
         is_employee = acting_user in self.roster.by_id
@@ -132,28 +135,59 @@ class Gateway:
             raise GatewayDenied("call does not match what was approved")
 
     # ------------------------------------------------------------------ call
-    def call(self, *, acting_user: str, tool: str, args: dict, request_id: str | None,
-             approval_id: str | None = None) -> ToolResult:
+    def call(
+        self,
+        *,
+        acting_user: str,
+        tool: str,
+        args: dict,
+        request_id: str | None,
+        approval_id: str | None = None,
+    ) -> ToolResult:
         try:
             self.authorize(acting_user, tool, args, approval_id)
         except GatewayDenied as e:
-            self.store.log_tool_call(request_id=request_id, approval_id=approval_id,
-                                     acting_user=acting_user, tool=tool, args=args,
-                                     mode="-", status="denied", error=str(e), composio_user="-")
-            self.store.event("gateway_denied", actor=acting_user, request_id=request_id,
-                             approval_id=approval_id, tool=tool, reason=str(e))
+            self.store.log_tool_call(
+                request_id=request_id,
+                approval_id=approval_id,
+                acting_user=acting_user,
+                tool=tool,
+                args=args,
+                mode="-",
+                status="denied",
+                error=str(e),
+                composio_user="-",
+            )
+            self.store.event(
+                "gateway_denied",
+                actor=acting_user,
+                request_id=request_id,
+                approval_id=approval_id,
+                tool=tool,
+                reason=str(e),
+            )
             raise
 
         # Authorization above uses the logical identity. Execution uses the Composio
         # user ID: the same identity, or its test account when replay maps identities.
-        composio_user = (self.s.test_account_for(acting_user, self._roster_ids)
-                         if self.s.map_identities else acting_user)
-        live = (not self.s.dry_run) and composio_user in self.s.live_users and self.executor
-        res = self.executor.execute(composio_user, tool, args) if live else self._simulate(tool, args)
-        self.store.log_tool_call(request_id=request_id, approval_id=approval_id,
-                                 acting_user=acting_user, tool=tool, args=args, mode=res.mode,
-                                 status="ok" if res.ok else "failed", log_id=res.log_id,
-                                 error=res.error, composio_user=composio_user)
+        composio_user = (
+            self.s.test_account_for(acting_user, self._roster_ids) if self.s.map_identities else acting_user
+        )
+        live = not self.s.dry_run and composio_user in self.s.live_users
+        executor = self.executor if live else None
+        res = executor.execute(composio_user, tool, args) if executor else self._simulate(tool, args)
+        self.store.log_tool_call(
+            request_id=request_id,
+            approval_id=approval_id,
+            acting_user=acting_user,
+            tool=tool,
+            args=args,
+            mode=res.mode,
+            status="ok" if res.ok else "failed",
+            log_id=res.log_id,
+            error=res.error,
+            composio_user=composio_user,
+        )
         return res
 
     # -------------------------------------------------------------- dry run
@@ -182,39 +216,58 @@ class ComposioExecutor:
 
     def __init__(self, settings: Settings):
         from composio import Composio  # imported lazily so dry-run needs no key
+
         self.s = settings
         self.c = Composio()
         self._sessions: dict[tuple[str, str], Any] = {}
 
-    def _auth_config(self, acting_user: str, toolkit: str) -> str:
+    def _auth_config(self, acting_user: str, toolkit: str, tool: str) -> str:
+        """The auth config, and so the connected account, a call runs on.
+
+        Employees read through a config whose OAuth scope is spreadsheets.readonly,
+        so Google refuses a write made with it. Only the write tool uses the
+        employee write config; the gateway has already limited that call to the
+        employee's own address cell. No fallback: a missing config fails the call.
+        """
         if toolkit == "github":
             return self.s.github_auth_config
         if acting_user == self.s.hr_approver:
             return self.s.sheets_readwrite_auth_config
-        return self.s.sheets_readonly_auth_config
+        if tool == WRITE:
+            return self.s.sheets_employee_write_auth_config
+        return self.s.sheets_employee_read_auth_config
 
     def execute(self, acting_user: str, tool: str, args: dict) -> ToolResult:
+        from composio.exceptions import ComposioError as SdkError
+        from composio_client import ComposioError as ApiError
+
         toolkit = tool.split("_", 1)[0].lower()
         key = (acting_user, tool)
-        if key not in self._sessions:
-            self._sessions[key] = self.c.create(
-                user_id=acting_user,
-                toolkits={"enable": [toolkit]},
-                auth_configs={toolkit: self._auth_config(acting_user, toolkit)},
-                tools={toolkit: {"enable": [tool]}},
-                manage_connections=False,
-            )
         try:
+            if key not in self._sessions:
+                self._sessions[key] = self.c.create(
+                    user_id=acting_user,
+                    toolkits={"enable": [toolkit]},
+                    auth_configs={toolkit: self._auth_config(acting_user, toolkit, tool)},
+                    tools={toolkit: {"enable": [tool]}},
+                    manage_connections=False,
+                )
             r = self._sessions[key].execute(tool, arguments=args)
-        except Exception as e:  # transport / auth errors raise
+        except (SdkError, ApiError, httpx.HTTPError) as e:
+            # Session creation, auth, policy refusals and transport errors. The call is
+            # recorded as failed; the caller decides what the requester is told.
+            log.warning("composio %s as %s failed: %s", tool, acting_user, type(e).__name__)
             return ToolResult(False, None, "live", error=f"{type(e).__name__}: {e}"[:500])
         ok = r.result_type == "completed"
-        return ToolResult(ok, r.data, "live", log_id=r.log_id,
-                          error=None if ok else " ".join(str(r.error).split())[:500])
+        if not ok:
+            log.warning("composio %s as %s returned %s (log %s)", tool, acting_user, r.result_type, r.log_id)
+        return ToolResult(
+            ok, r.data, "live", log_id=r.log_id, error=None if ok else " ".join(str(r.error).split())[:500]
+        )
 
 
 def values_to_records(values: list[list[str]]) -> list[dict[str, str]]:
     if not values:
         return []
     header = values[0]
-    return [dict(zip(header, row + [""] * (len(header) - len(row)))) for row in values[1:]]
+    return [dict(zip(header, row + [""] * (len(header) - len(row)), strict=False)) for row in values[1:]]
