@@ -102,10 +102,9 @@ The replay uses `data/replay.db`; the bot uses `data/helpdesk.db` (both owner-on
 
 ## Results
 
-The replay of all 100 sample requests in log-only mode, as the brief asks: every tool call goes
-through the gateway checks and is logged with its acting user, but is not sent to Composio, so
-no record is changed. Live runs against Composio are in [`evidence/`](evidence/). Reproduce with
-the commands above.
+The replay of all 100 sample requests, in log-only mode as the brief asks, so no record was
+changed. Live runs through Composio are in [`evidence/`](evidence/). Reproduce with the commands
+above.
 Sources: [`reports/results.md`](reports/results.md) (full report and arithmetic),
 [`reports/replay.log`](reports/replay.log) (console log) and
 [`evidence/replay_20261219T230204Z.json`](evidence/replay_20261219T230204Z.json) (raw run).
@@ -117,7 +116,7 @@ Sources: [`reports/results.md`](reports/results.md) (full report and arithmetic)
 | Sensitive requests that skipped review | 0 |
 | Latency p50 / p95 | All 1.3 / 6.8 s · agent 5.3 / 6.9 s · review and workflow about 1.1 / 1.3 s |
 | Tokens per request | Agent 3,227 · review and workflow about 500 (classification only) |
-| API cost | $0 (local model; tool calls logged, not sent to Composio) |
+| API cost | $0 (local model) |
 
 **Compared with sending every request to the agent (estimate, Claude Haiku 5.5 list prices: $0.10
 per million input tokens, $0.50 per million output tokens)**
