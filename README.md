@@ -12,7 +12,6 @@ connected account. Sensitive changes run only after the HR admin approves, as th
 2. [Results](#results): the sample run, with a report and logs you can reproduce
 3. [Architecture](#architecture): diagram, failure cases, main decisions, known limits
 4. [Security review](#security-review): the one-page note in [`SECURITY.md`](SECURITY.md)
-5. [Rollout plan](#rollout-plan)
 
 [How AI tools were used](#how-ai-tools-were-used)
 
@@ -103,7 +102,10 @@ The replay uses `data/replay.db`; the bot uses `data/helpdesk.db` (both owner-on
 
 ## Results
 
-The replay of all 100 sample requests, in dry run. Reproduce with the commands above.
+The replay of all 100 sample requests in log-only mode, as the brief asks: every tool call goes
+through the gateway checks and is logged with its acting user, but is not sent to Composio, so
+no record is changed. Live runs against Composio are in [`evidence/`](evidence/). Reproduce with
+the commands above.
 Sources: [`reports/results.md`](reports/results.md) (full report and arithmetic),
 [`reports/replay.log`](reports/replay.log) (console log) and
 [`evidence/replay_20261219T230204Z.json`](evidence/replay_20261219T230204Z.json) (raw run).
@@ -115,7 +117,7 @@ Sources: [`reports/results.md`](reports/results.md) (full report and arithmetic)
 | Sensitive requests that skipped review | 0 |
 | Latency p50 / p95 | All 1.3 / 6.8 s · agent 5.3 / 6.9 s · review and workflow about 1.1 / 1.3 s |
 | Tokens per request | Agent 3,227 · review and workflow about 500 (classification only) |
-| API cost | $0 (local model; Composio calls simulated) |
+| API cost | $0 (local model; tool calls logged, not sent to Composio) |
 
 **Compared with sending every request to the agent (estimate, Claude Haiku 5.5 list prices: $0.10
 per million input tokens, $0.50 per million output tokens)**
@@ -277,8 +279,9 @@ in a real deployment:
   instances could run the same approval twice; the fix is a conditional update
   (`WHERE status='pending'`).
 - **No rollback.** If an approved write fails, someone has to follow up by hand.
-- **The replay doesn't measure live latency.** Composio and provider calls are simulated, and a
-  live call also creates a Composio session each time, so the replay latency is a lower bound.
+- **The replay doesn't measure live latency.** Its tool calls are logged rather than sent to
+  Composio, and a live call also creates a Composio session each time, so the replay latency is
+  a lower bound.
 - **The labelled sets are small and synthetic.** 30 labelled requests, plus a held-out set
   written by an AI agent rather than taken from real traffic. A fresh, uncached run reproduced
   every route and answer here; results on other hardware may differ.
@@ -303,26 +306,6 @@ in a real deployment:
 whose identity each action runs as, where tokens are kept, what the agent can and can't do, what
 needs approval, what gets logged, and how access ends when an employee leaves. It closes with
 the questions to ask Northwind before a rollout.
-
-## Rollout plan
-
-1. **Before a pilot.** Get answers to the questions in `SECURITY.md`. Replace the test parts:
-   - the roster CSV with the HR system;
-   - `SLACK_USER_MAP` with the identity provider;
-   - the public GitHub repository with Northwind's ticketing system.
-
-   Also: move the Google OAuth app to production, narrow the write scopes, add the IT
-   Manager's account and a backup approver, and send the audit log to central storage.
-2. **Shadow mode, about two weeks.** Run on real `#ask-hr-it` traffic with `DRY_RUN=1`: the bot
-   logs what it would do and the People team answers as today. Compare its routes with what the
-   team did, label the misses, and add them to the held-out set.
-3. **Pilot with one team.** Turn on live calls only for pilot users (`LIVE_USERS`). Review
-   hand-offs and rejected agent answers daily. Test offboarding end to end with `revoke`.
-4. **Expand by department** while these hold: no sensitive request outside review, route
-   accuracy at least the held-out figure, and a falling rate of rejected agent answers.
-
-To roll back at any stage, set `DRY_RUN=1` or remove users from `LIVE_USERS`: calls go back to
-being logged only, with no redeploy.
 
 ## How AI tools were used
 

@@ -60,8 +60,9 @@ def write_report(source: Path, out: Path | None = None) -> Path:
         w("To regenerate it, run `python -m helpdesk replay --save && python -m helpdesk report`.")
     w("")
     w(
-        "The replay runs every tool call in dry-run. The gateway authorizes and records each call, "
-        "then returns a simulated result, so no sheet or ticket is modified."
+        "The replay runs in log-only mode, as the brief asks. The gateway authorizes and records "
+        "each tool call with its acting user, but does not send it to Composio, so no sheet or "
+        "ticket is modified. Live runs through Composio are in `evidence/`."
     )
     w("")
 
@@ -175,7 +176,7 @@ def write_report(source: Path, out: Path | None = None) -> Path:
 
     w("## Cost")
     w("")
-    w("API cost is $0: the model runs locally, and the replay simulates every Composio call.")
+    w("API cost is $0: the model runs locally, and the replay logs tool calls instead of sending them to Composio.")
     w("")
     w("| | Model calls | Tokens (prompt + output) | Model time |")
     w("|---|---:|---:|---:|")

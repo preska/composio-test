@@ -4,7 +4,7 @@ This report is generated from `evidence/holdout_20261219T230300Z.json`. Run time
 
 Requests: `sample-data/holdout.jsonl`. To regenerate it, run `python -m helpdesk replay --file sample-data/holdout.jsonl --save && python -m helpdesk report --from data/holdout_latest.json --out reports/holdout.md`.
 
-The replay runs every tool call in dry-run. The gateway authorizes and records each call, then returns a simulated result, so no sheet or ticket is modified.
+The replay runs in log-only mode, as the brief asks. The gateway authorizes and records each tool call with its acting user, but does not send it to Composio, so no sheet or ticket is modified. Live runs through Composio are in `evidence/`.
 
 ## Routes
 
@@ -71,7 +71,7 @@ Latency per request, from receipt to reply: processing time plus the model time 
 
 ## Cost
 
-API cost is $0: the model runs locally, and the replay simulates every Composio call.
+API cost is $0: the model runs locally, and the replay logs tool calls instead of sending them to Composio.
 
 | | Model calls | Tokens (prompt + output) | Model time |
 |---|---:|---:|---:|

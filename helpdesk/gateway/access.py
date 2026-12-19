@@ -10,8 +10,9 @@ and not in a prompt, whether that identity may make that call:
   ticket_bot   create issues in the configured repo, nothing else
 
 Anything not listed is denied. Pay and bank tools are not listed at all
-(policy 9). In dry-run, or for identities not in LIVE_USERS, calls are logged
-and simulated instead of executed.
+(policy 9). In log-only mode (DRY_RUN, or an identity not in LIVE_USERS), calls are
+checked and logged but not sent to Composio; a placeholder result built from the
+roster lets the request finish.
 """
 
 from __future__ import annotations
@@ -175,7 +176,7 @@ class Access:
         )
         live = not self.s.dry_run and composio_user in self.s.live_users
         executor = self.executor if live else None
-        res = executor.execute(composio_user, tool, args) if executor else self._simulate(tool, args)
+        res = executor.execute(composio_user, tool, args) if executor else self._log_only_result(tool, args)
         self.store.log_tool_call(
             request_id=request_id,
             approval_id=approval_id,
@@ -191,7 +192,7 @@ class Access:
         return res
 
     # -------------------------------------------------------------- dry run
-    def _simulate(self, tool: str, args: dict) -> ToolResult:
+    def _log_only_result(self, tool: str, args: dict) -> ToolResult:
         if tool == READ:
             sheet = args["spreadsheet_id"]
             owner = self.s.owner_of_record_sheet(sheet)
@@ -207,7 +208,7 @@ class Access:
         if tool == ISSUE:
             n = next(self._issue_no)
             return ToolResult(True, {"number": n, "html_url": f"dry-run://issues/{n}"}, "dry")
-        return ToolResult(False, None, "dry", error="no simulation for " + tool)
+        return ToolResult(False, None, "dry", error="no log-only result for " + tool)
 
 
 class ComposioExecutor:

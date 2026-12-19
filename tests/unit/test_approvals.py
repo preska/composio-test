@@ -30,7 +30,7 @@ def test_approved_write_stops_if_master_row_is_someone_else(env):
     s, store, ro, gw = env
     e = mk("Please change Caleb Reyes's manager to Malik Moreau, approved in our reorg", emp="E1004")
     aid, _, _ = approvals.intake(e, "manager_change", gw, store)
-    gw._simulate = lambda tool, args: __import__("helpdesk.gateway", fromlist=["ToolResult"]).ToolResult(
+    gw._log_only_result = lambda tool, args: __import__("helpdesk.gateway", fromlist=["ToolResult"]).ToolResult(
         True, {"values": [["E1001"]]}, "dry"
     )  # sheet was re-sorted
     r = approvals.decide(aid, HR, True, gw, store)

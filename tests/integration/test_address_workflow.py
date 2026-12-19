@@ -20,8 +20,8 @@ def test_address_workflow_acts_as_employee(env):
 
 def test_address_write_failure_goes_to_review(setup):
     s, store, ro, gw = setup
-    real = gw._simulate
-    gw._simulate = lambda tool, args: (
+    real = gw._log_only_result
+    gw._log_only_result = lambda tool, args: (
         ToolResult(False, None, "dry", error="quota exceeded")
         if tool == "GOOGLESHEETS_VALUES_UPDATE"
         else real(tool, args)
@@ -41,8 +41,8 @@ def test_address_write_failure_goes_to_review(setup):
 
 def test_address_ticket_failure_tells_the_employee(setup):
     s, store, ro, gw = setup
-    real = gw._simulate
-    gw._simulate = lambda tool, args: (
+    real = gw._log_only_result
+    gw._log_only_result = lambda tool, args: (
         ToolResult(False, None, "dry", error="repo not found")
         if tool == "GITHUB_CREATE_AN_ISSUE"
         else real(tool, args)
