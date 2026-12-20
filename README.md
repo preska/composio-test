@@ -1,52 +1,90 @@
 # Northwind HR and IT helpdesk
 
-A Slack helpdesk built on [Composio](https://docs.composio.dev) sessions. Each request gets one
-route, chosen in code: a fixed workflow, an agent, or human review. Every tool call executes in
-a Composio session for the employee who asked (`user_id` = employee ID), on that employee's own
-connected account. Sensitive changes run only after the HR admin approves, as the approver.
+A Slack helpdesk prototype for Northwind's HR and IT requests. Code routes each request; an
+agent on Claude Haiku answers routine ones; sensitive changes wait for a named approver. Every
+tool call runs through [Composio](https://docs.composio.dev) as the employee who asked.
 
-## Contents
-
-1. [Setup and run](#setup-and-run): setup steps, `.env.example`, commands to run the bot and
-   replay the samples
-2. [Results](#results): the sample run, with a report and logs you can reproduce
-3. [Architecture](#architecture): diagram, failure cases, main decisions, known limits
-4. [Security review](#security-review): the one-page note in [`SECURITY.md`](SECURITY.md)
-
+**Contents:** [1. Setup](#1-setup) · [2. Results](#2-results) · [3. Architecture](#3-architecture) ·
+[4. Security review](#4-security-review-northwind-deployment-considerations) ·
 [How AI tools were used](#how-ai-tools-were-used)
 
-## Setup and run
+## 1. Setup
 
-Requirements: Python 3.12 and [Ollama](https://ollama.com). For live runs: a Composio project
-and project API key, three Google accounts (Employee A, Employee B, HR admin), a Google Cloud
-project, a GitHub repository for tickets, and a Slack workspace.
+### Overview
+
+| | |
+|---|---|
+| **Purpose** | Handle routine HR and IT requests in Slack without the agent ever exceeding the requester's own access |
+| **Capabilities** | Answer policy questions, read the requester's own record, change their home address, open IT tickets, route sensitive requests to an approver |
+| **Out of scope** | A production HR system and identity provider (a CSV roster stands in), private ticketing, multiple instances, automatic retry |
+
+### Prerequisites
+
+| Requirement | Needed for |
+|---|---|
+| Python 3.12+ (dependencies pinned in `requirements.txt`) | Everything |
+| Claude API access (`ant auth login` or `ANTHROPIC_API_KEY`) | Everything |
+| Composio project, Google Cloud project, 3 Google accounts, a GitHub repository | Live runs |
+| Slack workspace | The bot |
+
+### Repository structure
+
+| Path | Contents |
+|---|---|
+| `src/helpdesk/` | `pipeline.py` (request handling), `agent.py`, `approvals.py`, `__main__.py` (CLI) |
+| `src/helpdesk/gateway/` | Intake, tool authorization, Composio execution, result check |
+| `src/helpdesk/workflows/`, `adapters/` | Address-change workflow; Slack bot |
+| `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
+| `reports/`, `evidence/` | Generated reports and live-run records |
+| `scripts/`, `tests/` | Live isolation check, diagram script; 76 offline tests |
+
+### Configuration
+
+Copy `.env.example` to `.env` (git-ignored); each variable is documented there.
+
+| Variables | Controls |
+|---|---|
+| `MODEL_PROVIDERS`, `ANTHROPIC_*` | Model provider and model (`claude-haiku-5-5`) |
+| `COMPOSIO_API_KEY`, `*_AUTH_CONFIG_ID`, `CONNECTION_*_ID` | Composio project, 4 auth configs, 6 connected accounts |
+| `SHEET_*_ID`, `GITHUB_TICKETS_REPO` | The sheets and the only repository tickets may go to |
+| `*_EMPLOYEE_ID`, `TICKET_BOT_USER_ID` | Test identities and approvers |
+| `DRY_RUN`, `LIVE_USERS` | Whether calls execute, and for which identities |
+| `SLACK_*` | Bot tokens, channels, Slack-user-to-employee mapping |
+
+> [!IMPORTANT]
+> Never commit `.env`. The Composio API key can act as any user in the project.
+
+### Install and test
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-ollama pull qwen3:8b && ollama create qwen3-8b-32k -f Modelfile
-cp .env.example .env          # every setting is commented
+.venv/bin/pip install -r requirements-dev.txt   # installs src/helpdesk in editable mode
+cp .env.example .env
+ant auth login                                  # or set ANTHROPIC_API_KEY in .env
+.venv/bin/pytest                                # 76 tests, no network
 ```
 
-A replay needs nothing else. For live runs:
+### Connect the live accounts
 
-1. **Composio.** Set the project API key as `COMPOSIO_API_KEY` in `.env`.
-2. **Google OAuth app.** In Google Cloud, enable the Sheets API. Set the consent screen to
-   External, in **Testing**, with your test accounts as test users and only the
-   `https://www.googleapis.com/auth/spreadsheets.readonly` scope. Create a Web client with the
-   redirect URI `https://backend.composio.dev/api/v3/toolkits/auth/callback`.
-3. **Auth configs** (Composio dashboard → Auth Configs). Put each `ac_...` ID in `.env`:
-   - `googlesheets-employee-read`: custom auth config. OAuth2, **Use your own developer
-     credentials** (the Google OAuth app above), only `spreadsheets.readonly` (remove any
-     default scopes the form adds);
-   - `googlesheets-employee-write` and `googlesheets-hr-admin`: Composio managed auth, default
-     scopes;
-   - `github-tickets`: `github` toolkit, `repo` scope.
-4. **Sheets** (in the HR admin's Google account). Import `sample-data/employees.csv` as the
-   master sheet, keeping its row order. Create one record sheet per test employee (header row,
-   their row in row 2), shared only with them as Editor. Put the sheet IDs in `.env`.
-5. **Connected accounts.** For each Composio user, create a session and a Connect Link, and have
-   that person complete the hosted OAuth flow (links expire after about 10 minutes):
+1. Set `COMPOSIO_API_KEY` in `.env`.
+2. In Google Cloud, enable the Sheets API. Configure an External OAuth consent screen in
+   **Testing** with your test accounts and only the `spreadsheets.readonly` scope. Create a Web
+   client with redirect URI `https://backend.composio.dev/api/v3/toolkits/auth/callback`.
+3. In Composio **Auth Configs**, create these and put each `ac_...` ID in `.env`:
+
+   | Auth config | Toolkit | Authentication |
+   |---|---|---|
+   | `googlesheets-employee-read` | googlesheets | Your client from step 2, `spreadsheets.readonly` only |
+   | `googlesheets-employee-write` | googlesheets | Composio managed |
+   | `googlesheets-hr-admin` | googlesheets | Composio managed |
+   | `github-tickets` | github | `repo` scope |
+
+4. In the HR admin's Google account, import `sample-data/employees.csv` as the master sheet
+   (keep the row order). Create a record sheet per test employee (header in row 1, their row in
+   row 2), shared only with them. Put the sheet IDs in `.env`.
+5. Connect each identity through a Connect Link (valid about 10 minutes). Run both calls per row
+   below and put each `ca_...` ID in `.env`:
+
    ```bash
    curl -s -X POST https://backend.composio.dev/api/v3.1/tool_router/session \
      -H "x-api-key: $COMPOSIO_API_KEY" -H "Content-Type: application/json" \
@@ -54,277 +92,215 @@ A replay needs nothing else. For live runs:
    curl -s -X POST https://backend.composio.dev/api/v3.1/tool_router/session/<session_id>/link \
      -H "x-api-key: $COMPOSIO_API_KEY" -H "Content-Type: application/json" -d '{"toolkit":"googlesheets"}'
    ```
-   Connect `E1010` and `E1030` once with each employee auth config, `E1005` with the HR admin
-   auth config, and `ticket_bot` with the GitHub auth config (`"toolkit":"github"`). Put the
-   employees' read connected account IDs (`ca_...`) in `.env` as `CONNECTION_A_ID` and
-   `CONNECTION_B_ID`.
-6. **Check isolation:** `.venv/bin/python scripts/isolation_check.py`.
-7. **Slack.** Create the app from [`slack-manifest.yaml`](slack-manifest.yaml) (Socket Mode, no
-   public URL). Install it, and create an app-level token with `connections:write`. Create
-   `#ask-hr-it` and a private `#hr-approvals`, and invite `@helpdesk` to both. Fill in the Slack
-   section of `.env`; `SLACK_USER_MAP` maps Slack member IDs to employee IDs.
 
-Live mode checks its settings at startup and names any that are missing, without printing
-values.
+   | `user_id` | Auth config | `.env` setting |
+   |---|---|---|
+   | `E1010` (Employee A) | employee-read · employee-write | `CONNECTION_A_ID` · `CONNECTION_A_WRITE_ID` |
+   | `E1030` (Employee B) | employee-read · employee-write | `CONNECTION_B_ID` · `CONNECTION_B_WRITE_ID` |
+   | `E1005` (HR admin) | hr-admin | `CONNECTION_ADMIN_ID` |
+   | `ticket_bot` | github-tickets (`"toolkit":"github"`) | `CONNECTION_TICKET_BOT_ID` |
 
-### Run the bot and replay the samples
+6. Verify isolation; expect `12/12 checks passed`:
+
+   ```bash
+   .venv/bin/python scripts/isolation_check.py
+   ```
+
+7. Create the Slack app from [`slack-manifest.yaml`](slack-manifest.yaml) (Socket Mode) and an
+   app-level token with `connections:write`. Create `#ask-hr-it` and a private `#hr-approvals`,
+   invite `@helpdesk` to both, and fill in the Slack section of `.env`.
+
+### Run the bot
 
 ```bash
-# The bot. A call executes live only if DRY_RUN=0 and its user_id is in LIVE_USERS.
 DRY_RUN=0 LIVE_USERS=E1010,E1030,E1005,ticket_bot .venv/bin/python -m helpdesk slack
-
-# Replay the 100 sample requests in dry run (changes are logged, not made), then report.
-.venv/bin/python -m helpdesk replay --save
-.venv/bin/python -m helpdesk report                       # writes reports/results.md
-
-# Held-out set.
-.venv/bin/python -m helpdesk replay --file sample-data/holdout.jsonl --save
-.venv/bin/python -m helpdesk report --from data/holdout_latest.json --out reports/holdout.md
-
-.venv/bin/pytest                                          # 48 tests, no network needed
 ```
 
-The replay maps each of the 47 sample senders to one of the Composio users with connected
-accounts, as the brief allows; calls are still authorized as the real sender. Model responses
-are cached in SQLite, so a second replay reproduces the first; `--no-cache` measures fresh.
-`--rules-only` runs without Ollama.
+At startup the bot checks its settings, connections and model provider, and names anything
+missing. A call runs live only if `DRY_RUN=0` and its identity is in `LIVE_USERS`.
 
-| Command (`.venv/bin/python -m helpdesk ...`) | What it does |
+| Symptom | Fix |
 |---|---|
-| `ask --as E1010 "<message>" [--live]` | One message as an employee; prints route, tool calls and reply |
-| `demo` | One request per route, plus the agent's failure cases |
-| `approvals [--all]` | Approval items and the calls each would run |
-| `approve <id> --as <employee_id>` / `reject <id> --as <employee_id> --reason "…"` | Decide an item; prints the requester's reply |
-| `trail <request_id> [--replay]` | The full audit record for a request; `--replay` reads the latest replay (for example `trail req_006 --replay`) |
-| `revoke <employee_id> [--yes]` | List an employee's Composio connected accounts; delete them with `--yes` |
+| Startup lists missing settings | Fill in the named `.env` values |
+| `no connected account configured for <user> / <tool>` | Set that identity's `CONNECTION_*_ID` |
+| Calls are logged but nothing changes | Set `DRY_RUN=0` and add the identity to `LIVE_USERS` |
+| Connect Link fails | It expired; request a new one |
 
-The replay uses `data/replay.db`; the bot uses `data/helpdesk.db` (both owner-only).
+Other commands (`.venv/bin/python -m helpdesk <command>`):
 
-## Results
+| Command | Purpose |
+|---|---|
+| `ask --as E1010 "<message>" [--live]` | One request without Slack |
+| `demo` | One request per route, then the agent's failure cases |
+| `approvals` · `approve <id> --as <emp>` · `reject <id> --as <emp> --reason "…"` | Decide approval items |
+| `trail <request_id>` | The audit record for one request |
+| `revoke <emp> [--yes]` | Delete an employee's Composio connections |
 
-The replay of all 100 sample requests, in log-only mode as the brief asks, so no record was
-changed. Live runs through Composio are in [`evidence/`](evidence/). Reproduce with the commands
-above.
-Sources: [`reports/results.md`](reports/results.md) (full report and arithmetic),
-[`reports/replay.log`](reports/replay.log) (console log) and
-[`evidence/replay_20261219T230204Z.json`](evidence/replay_20261219T230204Z.json) (raw run).
+### Replay the sample requests
+
+```bash
+.venv/bin/python -m helpdesk replay --save      # sample-data/requests.jsonl
+.venv/bin/python -m helpdesk report             # writes reports/results.md
+.venv/bin/python -m helpdesk replay --file sample-data/holdout.jsonl --save
+.venv/bin/python -m helpdesk report --from data/holdout_latest.json --out reports/holdout.md
+```
+
+Requests take the same path as Slack messages, but tool calls are only authorized and logged.
+The replay prints one line per request (route, category, outcome); `--save` copies the run to
+`evidence/`. Model responses are cached, so a rerun reproduces the last run; `--no-cache` calls
+the model again.
+
+## 2. Results
+
+**Scenario.** 100 sample Slack requests from 47 employees, 30 labelled with the expected
+category, plus 40 held-out requests written separately. Sensitive requests should go to review,
+address changes to the workflow, everything else to the agent.
+
+Dry-run replay on `claude-haiku-5-5` ([report](reports/results.md) ·
+[log](reports/replay.log) · [raw run](evidence/replay_20261220T042732Z.json) ·
+[held-out report](reports/holdout.md)):
 
 | Measure | Result |
 |---|---|
-| Requests per route | Agent 44 · human review 43 · workflow 13 |
-| Route accuracy | Labelled 30/30 · held-out 39/40 |
+| Requests per route | Agent 48 · review 38 · workflow 14 |
+| Route accuracy | Labelled 30/30 · held-out 40/40 |
+| Category accuracy | Labelled 30/30 · held-out 35/40 |
 | Sensitive requests that skipped review | 0 |
-| Latency p50 / p95 | All 1.3 / 6.8 s · agent 5.3 / 6.9 s · review and workflow about 1.1 / 1.3 s |
-| Tokens per request | Agent 3,227 · review and workflow about 500 (classification only) |
-| API cost | $0 (local model) |
+| Latency p50 / p95 | Agent 3.4 / 5.1 s · review 0.8 / 1.5 s · workflow 1.3 / 1.6 s |
+| Model cost per request | $0.00047 at list prices; estimate if every request went to the agent: $0.00070 ([calculation](reports/results.md#compared-with-sending-every-request-to-the-agent-estimate)) |
 
-**Compared with sending every request to the agent (estimate, Claude Haiku 5.5 list prices: $0.10
-per million input tokens, $0.50 per million output tokens)**
+Live run of every route through Composio ([full record](evidence/live_cli_20261220T0354Z.txt)),
+excerpt:
 
-| 100 requests | Tokens in / out | Calculation | Cost |
-|---|---:|---|---:|
-| This design | 162,648 / 7,330 | (162,648 × 0.10 + 7,330 × 0.50) ÷ 1M | $0.0199 |
-| All to the agent | 265,916 / 7,482 | 100 × (2,659 × 0.10 + 75 × 0.50) ÷ 1M | $0.0303 |
+```text
+E1010: I moved. My new home address is 12 Test Street, Portland, OR 97201.
+  route: workflow:address_change | address updated
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok (live)  log_id=log_xMMhYt7mmK3T
+  call: GOOGLESHEETS_VALUES_UPDATE as E1010 -> ok (live)  log_id=log_241nz_FyBlgG
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_qFQekci1dIE_
 
-That is about 39% fewer tokens. Treat these as an order of magnitude: the counts come from the
-local model's tokenizer, and prompt caching is ignored. The bigger difference is risk: sending
-everything to the agent puts 43 sensitive requests in front of a model holding tools.
+E1030: Please update my job title to Senior Account Executive.
+  route: human_review | sent for approval (title_change)
+  call: GOOGLESHEETS_VALUES_UPDATE as E1005 -> ok (live)  log_id=log_swLBicfKbyPc  [on approval]
+  approval apr_c3bb3e3c16: executed, approver E1005, decided by E1005
+```
 
-**Caveats**
-- **30/30 is optimistic.** The keyword rules were written after reading the samples. The
-  held-out set was written by a separate agent that never saw them
-  ([`reports/holdout.md`](reports/holdout.md)). Its one route error sent a harmless question to
-  review. One category (questions about the sender's own record) was added after the first
-  held-out run, to fix a live failure; the held-out score moved from 38/40 to 39/40 as a side
-  effect.
-- **Agent answers.** 6 of 44 answers claimed a ticket or hand-off that didn't happen. They were
-  blocked and sent to the People team. Three wrong answers passed the check: `req_096` and
-  `hold_016` declined payroll questions, and `req_092` didn't open an access ticket.
+The live [isolation check](evidence/isolation_20261220T032452Z.txt) passed 12/12: Google refused
+cross-employee reads and read-only writes; Composio refused another employee's account and
+sandbox code.
 
-## Architecture
+- **Reproduce:** the replay needs only Claude API access; cached runs match exactly. The live run
+  needs the accounts above.
+- **Optimistic:** the keyword rules were written after reading the samples; held-out categories
+  were 35/40, each miss still on a safe route.
+- **Failure cases:** when the agent can't answer from the policies it hands off (`req_008`); when
+  it asked for another employee's record, the gateway refused the call and logged it
+  ([live run](evidence/live_agent_E1010_20261218T221213Z.txt)).
+- **Not scored:** answer quality. The result check rejected none of 63 agent answers, but it
+  checks claims, not advice.
 
-![Solution architecture: an employee asks in Slack (1); the gateway identifies them, classifies the request and picks one route in code (2); the address workflow, the agent loop or human review runs (3); every tool call executes through Composio as the acting user, which calls Google Sheets or GitHub with the injected OAuth token (4); the reply goes back to Slack (5). In the agent loop the model asks for a tool, the gateway checks it, Composio executes it and the result returns to the model. Approvals go to the named approver in Slack asynchronously. Every step is written to the SQLite audit log.](architecture.svg)
+## 3. Architecture
 
-1. **Ask:** an employee posts in `#ask-hr-it` (the bot doesn't take DMs), and the adapter maps
-   them to an employee ID.
-2. **Route:** the gateway checks the roster, classifies the message (keyword rules plus a local
-   model) and picks a route in code.
-3. **Run:** the workflow, the agent loop or human review.
-4. **Execute:** each tool call is checked by the gateway, then runs through Composio in a
-   session for the acting `user_id`, with one tool enabled. Composio injects that user's token
-   server-side; tokens never reach our code. In the agent loop, the result goes back to the
-   model.
-5. **Reply and record:** DM for personal data. Every step goes to the SQLite audit log
-   (`helpdesk trail <request_id>`).
+![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to a SQLite store.](architecture.svg)
 
-Code: `helpdesk/gateway/` holds every rule (`policy.py`, `access.py`, `checks.py`), the Composio
-executor and the agent's tools. `agent.py` holds only the prompt and the loop. The diagram is
-drawn by `scripts/draw_architecture.py`.
+1. **Message:** the Slack adapter calls `Helpdesk.handle()`.
+2. **Intake:** the gateway checks the roster, masks personal data, classifies (rules and model)
+   and routes in code.
+3. **Agent loop:** every model call, tool call and answer passes through the gateway; tools are
+   offered for 4 turns.
+4. **Tool execution:** a Composio session per user and tool, pinned to one connected account,
+   calls the API with that user's OAuth token.
+5. **Human approval:** approve runs exactly the calls on the card, as the approver; reject runs
+   nothing; the request then resumes.
 
-### Routing
+| Component | Code | Role |
+|---|---|---|
+| Slack adapter · CLI | `adapters/slack.py` · `__main__.py` | Entry points |
+| Helpdesk | `pipeline.py` | Opens a gateway session, runs the agent, records the outcome |
+| Intake | `gateway/screen.py`, `policy.route()`, `redact.py` | Roster check, masking, classification, routing |
+| Agent | `agent.py` | Tool loop; no client, tool or credential of its own |
+| Model client ◐ | `llm.py` | Claude API; Bedrock and Vertex coded, not run |
+| Tool authorization | `policy.decide()`, `access.authorize()` | Allowlist, budgets, identity × tool × target |
+| Tool execution | `gateway/tools.py`, `access.ComposioExecutor` | Composio sessions and calls |
+| Result check | `checks.verify_result()` | Rejects false claims and unsupported numbers |
+| Human approval | `approvals.py` | One named approver; runs only approved calls |
+| Deterministic workflows | `workflows/address.py` | Fixed calls, no model |
+| Store | `store.py` | SQLite audit log and model cache |
+| Composio: Connect Link · Session · Connected account | Composio SDK (`access.ComposioExecutor`) | Hosted sign-in · one session per user and tool, pinned to one account · stores and refreshes the user's OAuth tokens |
 
-| Classification | Route |
-|---|---|
-| Sensitive (by either classifier), or sender unverified | `human_review` |
-| Both classifiers say `address_change` | `workflow:address_change` |
-| Anything else, including disagreement | `agent` (can't write records) |
+◐ partially implemented.
 
-No confidence score: a small model's scores aren't calibrated. Agreement between the two
-classifiers is the signal instead. When they disagree, the request goes to the agent route,
-which can't write records, so a misroute costs a weaker answer, not a wrong change.
+**Ambiguous requests.** Keyword rules and the model classify each request independently. If
+either marks it sensitive, or the sender can't be verified, it goes to human review. The fixed
+workflow runs only when both say `address_change`. Anything else, including requests the
+classifiers disagree on, goes to the agent, which can only answer, read, ticket or hand off.
 
-### Identity
-
-Composio `user_id` = employee ID. Each employee has a read-only Sheets connection (our own OAuth
-app, `spreadsheets.readonly`) and a write connection used only by the workflow. Approved changes
-run as the HR admin (`E1005`); tickets run as `ticket_bot`.
-
-| Layer | Stops |
-|---|---|
-| Gateway rules (`access.py`) | Any record except the requester's own; any write except their address cell |
-| Composio session | Any tool not enabled; B's connected account in A's session |
-| OAuth scope | Writes with the read-only token |
-| Google sharing | A's token reading B's sheet (403) |
-
-Live check: 10/10 passed ([`evidence/isolation_20261219T231621Z.txt`](evidence/isolation_20261219T231621Z.txt)).
-
-### Fixed workflow: home address change
-
-No model. As the employee: `GOOGLESHEETS_VALUES_GET` (checks the row is theirs), then
-`GOOGLESHEETS_VALUES_UPDATE` on the address cell only. Then `GITHUB_CREATE_AN_ISSUE` as
-`ticket_bot`, without the address, and a DM to the employee.
-
-### Agent
-
-| Tool | Composio tool | Runs as | Limit |
-|---|---|---|---|
-| `get_record` | `GOOGLESHEETS_VALUES_GET` | Requester (read-only) | One allowed field of their own record; 3 per request |
-| `open_it_ticket` | `GITHUB_CREATE_AN_ISSUE` | `ticket_bot` | Code writes the text; 1 per request |
-| `hand_off_to_people_team` | None (review item) | | 1 per request |
-
-These limits are enforced in code, outside the prompt:
-- tools and budgets are set per session;
-- `user_id` and arguments are set by code;
-- after 4 model turns, tools are no longer offered;
-- the answer must be JSON `{status, reply}`, and is rejected if it claims an action that didn't
-  happen or cites figures not in its sources.
-
-The only prompt-level control is quoting the message as data. Run `python -m helpdesk demo` to
-see a hand-off and a refused cross-employee read.
-
-### Approvals
-
-Changes to manager, title, pay, bank or leave, offboarding, and privileged access each go to one
-named approver: the Head of People, or the IT Manager for privileged access.
-- Approve runs exactly the listed calls, as the approver. Reject runs nothing.
-- Pay and bank changes are never automated.
-- Clicks from anyone else are refused and logged.
-- After the decision, the agent tells the requester.
-- The audit log records who asked, who decided and what ran.
-
-### Failure cases
-
-| Failure | What happens |
-|---|---|
-| Sender not in the roster, or inactive | Human review; nothing runs |
-| The two classifiers disagree | Agent route, which can't write records |
-| Local model unreachable | Rules alone decide, so nothing reaches the workflow; agent requests are handed to the People team with a fixed reply |
-| Agent asks for a tool it doesn't have, another employee's record, or over budget | Refused by the gateway, logged, and returned to the model as an error; Composio is never called |
-| Agent can't answer | It hands off to the People team instead of guessing |
-| Agent claims a ticket or hand-off that didn't happen | Answer rejected and not sent; the question goes to the People team |
-| Agent hits 4 model turns | Tools are withdrawn; it must answer or hand off |
-| Workflow read or write fails (Composio or Google error) | Human review, with the error in the audit log |
-| Ticket creation fails | The employee is told; the address change stands |
-| Someone other than the named approver clicks | Refused, noted on the card, logged |
-| Process restarts while waiting for approval | The paused run is in SQLite and resumes on the decision |
-| An approved call fails | Logged; the requester is told the People team has it; no retry or rollback |
-
-### Main decisions
+### Key design decisions
 
 | Decision | Why | Trade-off |
 |---|---|---|
-| Route in code, before any model | Sensitive changes never depend on model behaviour | Two classifiers on every request |
-| Two classifiers, no confidence score | Disagreement signals ambiguity; either can escalate | Some harmless questions go to review |
-| One gateway in front of everything | All rules in one tested place; nothing to bypass | One component to harden |
-| One Composio session per user and tool | Composio enforces tool allowlist and account ownership too | A session per call |
-| Read-only OAuth for employee reads | Google itself refuses writes | Separate write connection to manage |
-| Local model | No message text leaves the host | Weaker; result checks compensate |
+| Route in code before any model acts | Sensitive changes never depend on the model | A second classification per request |
+| Two classifiers, no confidence score | Self-reported confidence isn't calibrated; agreement is checkable | Some harmless questions go to review |
+| One gateway in front of model and tools | Every rule in one tested place | One component to harden |
+| One Composio session per identity and tool, pinned, sandbox off | Composio also enforces the allowlist and account ownership | Sessions persist after a restart |
+| Read-only OAuth for employee reads | Google itself refuses writes | Two connections per employee |
+| Claude Haiku behind one model client | Lowest cost; provider swappable | Masked text leaves the helpdesk |
 
-### Known limits
+### Trust boundaries
 
-This is a prototype, so the test-only parts (CSV roster, static Slack mapping, public ticket
-repository, no failover) are out of scope here. These are the limits that would still matter
-in a real deployment:
+| Boundary | Enforced by |
+|---|---|
+| Who may ask | Slack user mapped to an active roster employee |
+| What the agent may call | Three gateway tools with per-request budgets |
+| Whose data a call touches | `access.authorize()`: own record, own address cell, approved cells |
+| Which account a call uses | Session pinned to one connected account; OAuth scopes at Google |
+| What the model sees | Masked text, employee ID, policies, one record field |
 
-- **The result check catches false claims, not bad advice.** It blocks answers that claim an
-  action that didn't happen or cite figures with no source. Answers that are wrong but
-  consistent get through: `req_096` turned away a payroll question it should have handed to the
-  People team.
-- **The two classifiers aren't independent.** Both read the same text, so a message written to
-  fool both can reach the workflow. What limits the damage is the gateway: the workflow can
-  only write the sender's own address cell.
-- **The model's category can flip on trivial wording changes.** A stray quotation mark once
-  turned a start-date question into a "pay change". A model-only flag can send a request to
-  review, never past it, and the reply to the employee stays neutral unless the keyword rules
-  found the same category.
-- **Prompt injection is limited, not prevented.** Quoting the message as data is the only
-  prompt-level defence. An injected instruction can still steer the agent's wording and its
-  choice of tools within budget (at most one ticket, reads of the sender's own record only).
-- **The approver's connection is the most powerful credential.** Approved changes run on the HR
-  admin's connected account, which has Composio's default Sheets scopes. Only the gateway rules
-  and the one-tool session stand between a bug and that account's full access.
-- **Approvals are safe to decide only in a single process.** The pending-status check and the
-  update that executes the approval are separate steps, serialised by an in-process lock. Two
-  instances could run the same approval twice; the fix is a conditional update
-  (`WHERE status='pending'`).
-- **No rollback.** If an approved write fails, someone has to follow up by hand.
-- **The replay doesn't measure live latency.** Its tool calls are logged rather than sent to
-  Composio, and a live call also creates a Composio session each time, so the replay latency is
-  a lower bound.
-- **The labelled sets are small and synthetic.** 30 labelled requests, plus a held-out set
-  written by an AI agent rather than taken from real traffic. A fresh, uncached run reproduced
-  every route and answer here; results on other hardware may differ.
-- **Slack hasn't been re-tested live since routing moved into the gateway.** Every route and the
-  approval flow were run live from the command line on the same code path
-  ([`evidence/live_cli_20261219T2250Z.txt`](evidence/live_cli_20261219T2250Z.txt)); the Slack
-  click path is tested only against a fake Slack client.
-- **The approval card shows the roster's current value, not the sheet's.** The write itself
-  re-reads the sheet row first.
+### Known limitations
 
-### Assumptions
+- The result check catches false claims, not bad advice.
+- Prompt injection is contained, not prevented: it can steer wording, not identity or reach.
+- The classifiers aren't independent; the workflow can still write only the sender's own address.
+- The HR admin connection keeps default Sheets scopes; the gateway limits it.
+- Approvals assume one process; masking is pattern-based; test sets are small and synthetic.
 
-- Employees change their own address without approval; manager, title, pay and status changes
-  need it.
-- Record sheets: header in row 1, employee in row 2, address in column M (checked).
-- The People team updates payroll and benefits from the address ticket.
-- Approvers may approve their own requests, except changes to their own record.
+Assumptions: employees may change their own home address without approval; each record sheet
+holds the employee's row in row 2 with the address in column M; the People team updates payroll
+from the address ticket.
 
-## Security review
+Not implemented: running the model on Bedrock or Vertex AI, the HR system and identity provider
+as sources of truth, a secret manager, Northwind's ticketing system, multiple instances.
 
-[`SECURITY.md`](SECURITY.md) is the one-page note for Northwind's security review. It covers
-whose identity each action runs as, where tokens are kept, what the agent can and can't do, what
-needs approval, what gets logged, and how access ends when an employee leaves. It closes with
-the questions to ask Northwind before a rollout.
+## 4. Security review: Northwind deployment considerations
+
+Detail is in the one-page [`SECURITY.md`](SECURITY.md).
+
+| Question | Answer |
+|---|---|
+| **Whose identity does each action run as?** | Never the agent's. Each call runs as a named person through their own Composio connected account: employees read their record (read-only connection) and change their address (write connection); approved changes run as the approver; tickets as `ticket_bot`. No shared admin account. |
+| **Where are tokens and credentials stored?** | OAuth tokens stay in Composio, which refreshes them; the helpdesk stores only `ca_...` IDs. Composio, Slack and model keys are in a git-ignored `.env`; production needs a secret manager. |
+| **What can and can't the agent do?** | Can answer from policies, read 3 fields of the requester's record, open one ticket, hand off to the People team. Can't choose its route, identity or arguments, read others' records, write records, run code, or touch pay, bank details or access. |
+| **What requires approval?** | Head of People: manager, title and employment changes, offboarding, leave, other employees' records. IT Manager: privileged access. Pay and bank changes are never automated. |
+| **What gets logged?** | Every request, classification, route, tool call (identity, arguments, result, Composio log ID), approval and reply, in an owner-only SQLite file; `helpdesk trail` prints one request. No retention policy yet. |
+| **How does access end when an employee leaves?** | Marking them inactive in the roster stops their requests and calls; `helpdesk revoke` deletes their Composio connections. Both are manual; whether revoke also revokes tokens at Google and GitHub is unconfirmed. |
+
+### Questions for Northwind before rollout
+
+| Area | Question |
+|---|---|
+| Identity | Which HR system is the source of truth, and can it send leaver events? What maps Slack users to employee IDs? |
+| Credentials | Can the Google OAuth app be Internal to your Workspace? Which secret manager holds the keys? |
+| Least privilege | Can the HR system restrict an employee to editing their own address? |
+| Approvals | Who approves when an approver is away, or is the subject? |
+| Logging | How long may logs with personal data be kept, and where? |
+| Model and data | Claude API or your cloud (Bedrock, Vertex AI)? Is zero data retention required? |
+| Operations | Which ticketing system replaces GitHub, and who owns the helpdesk in production? |
 
 ## How AI tools were used
 
-The working model was human-led, AI-executed, human-verified, with Claude Code as the AI.
-
-- **Human-led.** I set the scope, the architecture and the security decisions. For example, the
-  agent is only a loop, and one gateway holds the model, tools and rules. Approvals pause the
-  loop and resume it after the decision. Employee reads use a read-only OAuth app. I also set up
-  the Google, Composio, GitHub and Slack accounts and connected them.
-- **AI-executed.** Claude Code read Composio's docs and live tool schemas (the tool slugs come
-  from there), wrote the code, tests, replay scoring, reports, diagram and docs, and ran them.
-- **Human-verified.** I reviewed the output and sent back what was wrong. For example, the first
-  diagrams drew Composio as a step after the gateway; I pointed out that it executes tools
-  inside the agent loop, and the diagram was redrawn. Every claim in this README is backed by
-  a check:
-  - 48 tests;
-  - the router scored on the labelled and held-out sets;
-  - live isolation and Slack runs (`evidence/`);
-  - a read of every agent reply in the replay.
-
-  These checks found an isolation check that passed for the wrong reason (rewritten before any
-  evidence was kept) and leftover write scopes on the read auth config (removed and
-  re-verified).
+Claude Code wrote and ran the code; I made the design decisions and checked the results. The
+Composio skill reviewed the integration against current docs and found the sandbox still
+enabled (now off); the Claude API skill guided the model integration. Verification (76 tests,
+labelled and held-out sets, the live isolation check, a live run of every route) caught an
+isolation check passing for the wrong reason, write scopes on the read-only connection, the open
+sandbox, and a resumed agent that ignored the approver; all were fixed and re-verified.

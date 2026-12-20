@@ -1,79 +1,74 @@
-# Security review: Northwind helpdesk
+# Security note: Northwind HR and IT helpdesk
 
-**Whose identity each action runs as.** Every tool call executes in a Composio session for
-the `user_id` of a real person (the employee ID) or `ticket_bot`, on that user's own
+Based on the code and live-run evidence in this repository; no penetration test or formal audit
+has been performed. The prototype is fit for evaluation with test accounts, not real employee data.
+
+## 1. Whose identity does each action run as?
+
+The agent has none of its own. Every tool call runs as a named person through their own Composio
 connected account. There is no shared admin account.
 
-| Action | Runs as | Allowed target |
+| Action | Runs as | Permission |
 |---|---|---|
-| Read own record | The requesting employee; read-only auth config (`spreadsheets.readonly`) | Their own record sheet |
-| Change own address | The requesting employee; separate write auth config | Their own address cell only |
-| Approved manager or title change | The approver (Head of People) | The single master-sheet cell shown in the approval |
-| Tickets | `ticket_bot` (GitHub, `repo` scope) | One configured repository |
+| Read own record | The employee | Read-only Google scope; own record sheet only |
+| Change own address | The employee | Separate write connection; own address cell only |
+| Approved record change | The approver (Head of People) | Only the cells shown on the approval card |
+| Open a ticket | `ticket_bot` service account | GitHub `repo` scope; one configured repository |
 
-In the live [isolation check](evidence/isolation_20261219T231621Z.txt) (10/10), Google
-refused cross-employee reads (`403`) and writes made with an employee's read-only token, and
-Composio refused to attach one employee's connected account to another's session.
+Permissions are enforced by the gateway in code, by Composio (one tool and one of the user's own
+accounts per session), and by Google or GitHub. A live
+[isolation check](evidence/isolation_20261220T032452Z.txt) refused 12 of 12 cross-user attempts.
 
-**Where tokens are kept.**
-- Google and GitHub OAuth tokens stay in Composio. Our code never receives them.
-- The Composio project key and Slack tokens are in a git-ignored `.env` (in production, a
-  secret manager). The Composio key can act as any project user, so it's the most sensitive.
-- The model runs locally, so no message text goes to a model provider.
+## 2. Where are tokens and credentials kept?
 
-**What the agent can and can't do.** The route is chosen by code, not the agent: sensitive
-requests go to human review and address changes to the fixed workflow, and neither reaches
-the model before a decision. The agent runs only on the agent route, and only through the
-gateway: it has no model client, tools or credentials of its own.
-- It can answer from the policies, read one field of the requester's own record, open an IT
-  ticket, and hand off to the People team. No tool it holds writes a record.
-- It can't read other employees' records, or touch pay, bank details or access. Other tools
-  aren't offered; a call to one is refused and logged. Its reads use a read-only token.
-- It writes no ticket text: it picks a category and code builds the ticket. Each request
-  allows at most 3 record reads, 1 ticket, 1 hand-off and 4 model turns with tools.
-- The gateway checks its structured result and never sends a rejected reply; the question
-  goes to the People team instead. In a live test, an injected instruction made it try to
-  read another employee's record, and the gateway refused.
+Each person signs in once through a Composio Connect Link. Composio stores and refreshes the
+OAuth tokens; the helpdesk never sees them and keeps only connected account IDs.
 
-**What needs approval.**
-- Head of People: manager, title and employment changes, offboarding, leave, and other
-  employees' records.
-- IT Manager: admin, production, payroll-system and identity access.
-- Pay and bank changes are never executed automatically; bank-change requests are flagged as
-  possible fraud.
-- Each item has one named approver, who can't approve changes to their own record. Approval
-  runs exactly the calls shown. Clicks by anyone else are refused and logged.
+The Composio project key, Slack tokens and model credential are in a git-ignored `.env` file,
+unencrypted and not rotated. The Composio key can act as any connected user, so it is the most
+sensitive secret. Composio's token storage controls require validation. **Production:** a secret
+manager with rotation.
 
-**What gets logged.** A local SQLite database records each request and its sender, both
-classifications, the route, every tool call (identity, arguments, mode, result, Composio log
-ID, refusals), each approval decision and who made it, and every reply. Personal details go by direct
-message, never in channels or tickets.
+## 3. What can and can't the agent do?
 
-**How access ends when an employee leaves.**
-1. The Head of People approves the offboarding, and an IT ticket is filed to remove access by
-   6 PM local time on the last day.
-2. Once the roster marks them inactive, the helpdesk refuses their requests and the gateway
-   refuses calls made as them.
-3. `helpdesk revoke <id> --yes` deletes their Composio connected accounts with revoke-on-delete. We
-   haven't confirmed this also revokes the tokens at Google and GitHub.
-4. Suspending their Google and Slack accounts ends access at the source.
+It can answer from the HR policies, read 3 non-sensitive fields of the requester's own record,
+open one IT ticket, and hand off to the People team, within 4 model turns.
 
-Steps 2 and 3 are manual today.
+It can't choose its route or identity, read others' records, write any record, run code, or reach
+pay, bank or access systems. Code checks every tool call and the final answer. Prompt injection
+can steer the agent's wording, not its identity or reach.
 
-**Known gaps.** Approved changes run on the HR admin's connected account, which has default
-Sheets scopes, so the gateway and the one-tool session are the only limits on it. Approval
-decisions are serialised in-process, so running a second instance could execute an approval
-twice. Prompt injection is limited, not prevented: it can steer the agent's wording, but not its
-identity or what it can reach.
+## 4. What requires approval?
 
-**Questions for Northwind before rollout**
-1. Which HR system is the source of truth, and can it send status changes so access ends
-   automatically?
-2. Which system maps Slack users to employee IDs?
-3. Can our Google OAuth app be registered as Internal in your Workspace? Does your HR system
-   have an API that limits an employee to editing their own address?
-4. Who approves when an approver is away, or is the subject of the request?
-5. How long may logs containing personal data be kept, and where?
-6. Must the model run on your hardware, or is a hosted model under a data-processing
-   agreement acceptable?
-7. Which private ticketing system should replace the test GitHub repository?
+The Head of People approves manager, title and employment changes, offboarding, leave, and
+requests about other employees; the IT Manager approves privileged access. Pay and bank changes
+are never automated.
+
+Approve runs exactly the calls on the card, as the named approver; reject runs nothing. Without
+approval, the helpdesk only changes the requester's own address and opens IT tickets. **Gaps:**
+command-line approvals trust the `--as` argument; there is no delegation for absent approvers.
+
+## 5. What gets logged?
+
+A local SQLite database records each request, its route, every tool call (acting identity,
+arguments, result, refusal, Composio log ID), every approval decision and every reply.
+`helpdesk trail <request_id>` prints one request end to end. **Gaps:** the file is owner-only but
+unencrypted, holds message text unmasked, has no retention policy, and there is no alerting.
+
+## 6. How does access end when an employee leaves?
+
+Marking the employee inactive in the roster stops their requests and any call made as them.
+`helpdesk revoke <employee_id> --yes` deletes their Composio connections; whether that revokes
+the tokens at Google and GitHub requires validation. Both steps are manual. `ticket_bot` and the
+Composio key keep working until rotated. **Production:** automatic revocation on leaver events.
+
+## Questions for Northwind before rollout
+
+1. Which identity provider and HR system are the sources of truth, and can they send leaver events?
+2. Should actions run as each employee or as a narrower service identity?
+3. Can the HR system limit an employee to editing their own address?
+4. Which further actions need approval, and who approves when an approver is absent?
+5. How long may logs with personal data be kept, and where?
+6. Should the model run on the Claude API or in your cloud, and is zero data retention required?
+7. Which secret manager and ticketing system should replace `.env` and the test repository?
+8. Who owns the helpdesk, its Composio project and incident response?
