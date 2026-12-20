@@ -17,7 +17,7 @@ from .agent import Agent
 from .config import Settings
 from .envelope import Envelope, Outcome, Reply
 from .gateway import ComposioExecutor, Gateway, Result
-from .llm import ModelUnavailable, Ollama
+from .llm import Claude, ModelUnavailable
 from .roster import Roster
 from .store import Store
 
@@ -39,7 +39,7 @@ class Helpdesk:
         if not settings.dry_run and settings.live_users:
             settings.require_live()
             executor = ComposioExecutor(settings)
-        llm = Ollama(settings.ollama_host, settings.ollama_model, store, use_cache) if use_model else None
+        llm = Claude(store=store, use_cache=use_cache, providers=settings.providers()) if use_model else None
         self.llm = llm
         self.gw = Gateway(settings, store, self.roster, executor, llm)
         self.agent = Agent() if (use_agent and llm) else None
@@ -71,7 +71,7 @@ class Helpdesk:
                 "agent": {k: u2[k] - u1[k] for k in u0},
             }
         # latency_ms excludes time spent waiting on the model; the report adds model_ms
-        # (Ollama's recorded duration), so cached and uncached runs measure the same thing.
+        # (the recorded API call time), so cached and uncached runs measure the same thing.
         waited = (self.llm.wait_ms - wait0) if self.llm else 0
         processing_ms = max(0, int((time.monotonic() - t0) * 1000) - waited)
         o = Outcome(

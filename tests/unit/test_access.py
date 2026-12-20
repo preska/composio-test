@@ -74,27 +74,30 @@ def test_unknown_tools_and_identities_denied(env):
     assert denied == 2
 
 
-def test_auth_config_per_call():
-    """Employee reads use the readonly-scoped config; only the write uses the write config."""
+def test_connected_account_per_call():
+    """Each call is pinned to one connection: employee reads to the read-only
+    connection, only the write to the write connection, nothing for unknown users."""
 
     from helpdesk.config import load_settings
     from helpdesk.gateway import READ, WRITE
 
     s = replace(
         load_settings(),
-        sheets_employee_read_auth_config="ac_read",
-        sheets_employee_write_auth_config="ac_write",
-        sheets_readwrite_auth_config="ac_admin",
-        github_auth_config="ac_gh",
+        connection_a_read="ca_a_read",
+        connection_a_write="ca_a_write",
+        connection_hr_admin="ca_admin",
+        connection_ticket_bot="ca_gh",
     )
     ex = object.__new__(ComposioExecutor)  # skip __init__: no Composio client needed
     ex.s = s
     emp = s.employee_a
-    assert ex._auth_config(emp, "googlesheets", READ) == "ac_read"
-    assert ex._auth_config(emp, "googlesheets", WRITE) == "ac_write"
-    assert ex._auth_config(s.hr_approver, "googlesheets", READ) == "ac_admin"
-    assert ex._auth_config(s.hr_approver, "googlesheets", WRITE) == "ac_admin"
-    assert ex._auth_config(s.ticket_bot, "github", "GITHUB_CREATE_AN_ISSUE") == "ac_gh"
+    assert ex._connection(emp, "googlesheets", READ) == "ca_a_read"
+    assert ex._connection(emp, "googlesheets", WRITE) == "ca_a_write"
+    assert ex._connection(s.hr_approver, "googlesheets", READ) == "ca_admin"
+    assert ex._connection(s.hr_approver, "googlesheets", WRITE) == "ca_admin"
+    assert ex._connection(s.ticket_bot, "github", "GITHUB_CREATE_AN_ISSUE") == "ca_gh"
+    assert ex._connection("E9999", "googlesheets", READ) == ""  # no pin, no call
+    assert ex._connection(emp, "github", "GITHUB_CREATE_AN_ISSUE") == ""  # tickets only as ticket_bot
 
 
 def test_replay_maps_every_sender_to_a_connected_test_account():

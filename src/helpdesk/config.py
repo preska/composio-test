@@ -8,7 +8,15 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parent.parent
+# The repository root (src/helpdesk/config.py -> repo). The package is installed in
+# editable mode, so .env, sample-data/, data/ and evidence/ are found there.
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def rel(path: Path) -> str:
+    """Path relative to the repository when it is inside it, otherwise in full."""
+    path = Path(path).resolve()
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 load_dotenv(ROOT / ".env")
 
 DATA_DIR = ROOT / "sample-data"
@@ -32,12 +40,19 @@ class Settings:
     #    so Google itself refuses any write made with it;
     #  - employee write: used only for the address workflow's single-cell write.
     sheets_employee_read_auth_config: str = _env("SHEETS_EMPLOYEE_READ_AUTH_CONFIG_ID")
-    # SHEETS_READONLY_AUTH_CONFIG_ID is the old name of the employee write config.
-    sheets_employee_write_auth_config: str = _env("SHEETS_EMPLOYEE_WRITE_AUTH_CONFIG_ID") or _env(
-        "SHEETS_READONLY_AUTH_CONFIG_ID"
-    )
+    sheets_employee_write_auth_config: str = _env("SHEETS_EMPLOYEE_WRITE_AUTH_CONFIG_ID")
     sheets_readwrite_auth_config: str = _env("SHEETS_READWRITE_AUTH_CONFIG_ID")
     github_auth_config: str = _env("GITHUB_AUTH_CONFIG_ID")
+
+    # Connected accounts (ca_...), one per identity and purpose. Each live session is
+    # pinned to exactly one of these, so Composio never has to choose between an
+    # employee's read and write connections.
+    connection_a_read: str = _env("CONNECTION_A_ID")
+    connection_b_read: str = _env("CONNECTION_B_ID")
+    connection_a_write: str = _env("CONNECTION_A_WRITE_ID")
+    connection_b_write: str = _env("CONNECTION_B_WRITE_ID")
+    connection_hr_admin: str = _env("CONNECTION_ADMIN_ID")
+    connection_ticket_bot: str = _env("CONNECTION_TICKET_BOT_ID")
 
     # Identities. Composio user ID == Northwind employee ID.
     hr_approver: str = _env("HR_ADMIN_EMPLOYEE_ID", "E1005")  # Malik Moreau, Head of People
@@ -61,8 +76,18 @@ class Settings:
     tickets_repo: str = _env("GITHUB_TICKETS_REPO", "example-org/helpdesk-tickets")
 
     # Model
-    ollama_host: str = _env("OLLAMA_HOST", "http://localhost:11434")
-    ollama_model: str = _env("OLLAMA_MODEL", "qwen3-8b-32k")
+    # Credentials come from ANTHROPIC_API_KEY or an `ant auth login` profile.
+    anthropic_model: str = _env("ANTHROPIC_MODEL", "claude-haiku-5-5")
+    # Where model calls go, in order: the first that answers is used. Bedrock and
+    # Vertex use their own model IDs, so those are never guessed.
+    model_providers: tuple[str, ...] = tuple(
+        p.strip().lower() for p in _env("MODEL_PROVIDERS", "anthropic").split(",") if p.strip()
+    )
+    bedrock_model: str = _env("BEDROCK_MODEL")
+    bedrock_region: str = _env("BEDROCK_REGION", _env("AWS_REGION"))
+    vertex_model: str = _env("VERTEX_MODEL")
+    vertex_region: str = _env("VERTEX_REGION")
+    vertex_project: str = _env("VERTEX_PROJECT")
 
     # Execution. Nothing runs for real unless dry_run is off AND the acting
     # user is listed in LIVE_USERS.
@@ -78,6 +103,21 @@ class Settings:
     employee_a: str = _env("EMPLOYEE_A_ID", "E1010")
     employee_b: str = _env("EMPLOYEE_B_ID", "E1030")
     map_identities: bool = False
+
+    def connection_for(self, acting_user: str, purpose: str) -> str:
+        """The one connected account a live call runs on. purpose is "read", "write",
+        "admin" or "github". Returns "" when none is configured; the call then fails."""
+        if purpose == "github":
+            return self.connection_ticket_bot if acting_user == self.ticket_bot else ""
+        if purpose == "admin":
+            return self.connection_hr_admin if acting_user == self.hr_approver else ""
+        pins = {
+            (self.employee_a, "read"): self.connection_a_read,
+            (self.employee_b, "read"): self.connection_b_read,
+            (self.employee_a, "write"): self.connection_a_write,
+            (self.employee_b, "write"): self.connection_b_write,
+        }
+        return pins.get((acting_user, purpose), "")
 
     def record_sheet_for(self, employee_id: str) -> str:
         """The employee's own record sheet. In dry-run, employees without a real
@@ -99,6 +139,37 @@ class Settings:
             return (self.employee_a, self.employee_b)[roster_ids.index(identity) % 2]
         return identity
 
+    def providers(self) -> list:
+        """The model providers to try, in order. Raises ConfigError naming any
+        missing setting, never its value."""
+        from .llm import PROVIDERS, Provider
+
+        out, missing = [], []
+        for name in self.model_providers:
+            if name == "anthropic":
+                out.append(Provider("anthropic", self.anthropic_model))
+            elif name == "bedrock":
+                missing += [k for k, v in (("BEDROCK_MODEL", self.bedrock_model), ("BEDROCK_REGION", self.bedrock_region)) if not v]
+                out.append(Provider("bedrock", self.bedrock_model, self.bedrock_region))
+            elif name == "vertex":
+                missing += [
+                    k
+                    for k, v in (
+                        ("VERTEX_MODEL", self.vertex_model),
+                        ("VERTEX_REGION", self.vertex_region),
+                        ("VERTEX_PROJECT", self.vertex_project),
+                    )
+                    if not v
+                ]
+                out.append(Provider("vertex", self.vertex_model, self.vertex_region, self.vertex_project))
+            else:
+                missing.append(f"MODEL_PROVIDERS ({name!r} is not one of {', '.join(PROVIDERS)})")
+        if not out and not missing:
+            missing.append("MODEL_PROVIDERS")
+        if missing:
+            raise ConfigError("Model provider settings missing or invalid: " + ", ".join(missing))
+        return out
+
     def missing_for_live(self) -> list[str]:
         """Names of settings live execution needs that are unset or malformed.
 
@@ -113,6 +184,16 @@ class Settings:
         }.items():
             if not value.startswith("ac_"):
                 problems.append(f"{name} (expected an ac_... auth config ID)")
+        for name, value in {
+            "CONNECTION_A_ID": self.connection_a_read,
+            "CONNECTION_B_ID": self.connection_b_read,
+            "CONNECTION_A_WRITE_ID": self.connection_a_write,
+            "CONNECTION_B_WRITE_ID": self.connection_b_write,
+            "CONNECTION_ADMIN_ID": self.connection_hr_admin,
+            "CONNECTION_TICKET_BOT_ID": self.connection_ticket_bot,
+        }.items():
+            if not value.startswith("ca_"):
+                problems.append(f"{name} (expected a ca_... connected account ID)")
         if self.master_sheet.startswith("dryrun-"):
             problems.append("SHEET_ADMIN_ID")
         for name, emp in (("SHEET_A_ID", self.employee_a), ("SHEET_B_ID", self.employee_b)):

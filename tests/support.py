@@ -1,4 +1,4 @@
-"""Shared test helpers: a scripted model and request builders. No network, no Ollama."""
+"""Shared test helpers: a scripted model and request builders. No network, no model API."""
 
 import json
 
@@ -37,7 +37,8 @@ class ScriptedModel:
     def __init__(self, *messages, classify=None):
         self.messages = list(messages)
         self.classify = classify  # (category, sensitive) to answer classification calls with
-        self.offered: list[list[str] | None] = []
+        self.offered: list[list[str] | None] = []  # tools the model may call, per agent turn
+        self.sent: list[list[str] | None] = []  # tool schemas sent, per agent turn
         self.usage = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0}
         self.wait_ms = 0
 
@@ -48,7 +49,9 @@ class ScriptedModel:
             cat, sens = self.classify
             return ChatResult({"content": json.dumps({"category": cat, "sensitive": sens})}, 1, 0, 0, True)
         if not format:
-            self.offered.append([t["function"]["name"] for t in tools] if tools else None)
+            names = [t["function"]["name"] for t in tools] if tools else None
+            self.sent.append(names)
+            self.offered.append(names if kw.get("allow_tools", True) else None)
         return ChatResult(self.messages.pop(0), 1, 0, 0, True)
 
 

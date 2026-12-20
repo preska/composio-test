@@ -16,7 +16,14 @@ import re
 from datetime import date, datetime, timedelta
 
 from ..envelope import Envelope, Reply
-from ..gateway.access import ADDRESS_COL, ISSUE, READ, RECORD_ROW, WRITE, values_to_records
+from ..gateway.access import (
+    ADDRESS_COL,
+    ISSUE,
+    READ,
+    RECORD_ROW,
+    WRITE,
+    values_to_records,
+)
 from ..gateway.access import Access as Gateway
 
 ADDRESS = re.compile(

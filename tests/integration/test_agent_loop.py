@@ -1,5 +1,5 @@
 """The agent loop through the gateway: tool policy, budgets, approval pause and
-resume, forced approvals and result checks. Uses a scripted model, not Ollama."""
+resume, forced approvals and result checks. Uses a scripted model, not the Claude API."""
 
 import json
 
@@ -53,6 +53,8 @@ def test_model_turns_are_capped_by_the_gateway(setup):
     run(gw, llm, "which department am I in?")
     assert llm.offered[:4] == [["get_record", "open_it_ticket", "hand_off_to_people_team"]] * 4
     assert llm.offered[4] is None  # fifth turn: no tools offered, so the loop ends
+    # the schemas are still sent, so the tool list never changes mid-conversation
+    assert llm.sent[4] == llm.sent[0]
 
 
 def test_ticket_text_is_built_by_code_not_the_model(setup):
@@ -151,7 +153,7 @@ def test_approval_resumes_the_loop_with_the_decision(setup):
     assert approvals.decide(aid, HR, True, gw, store)["status"] == "executed"
     gw.llm.messages = [say("Approved."), final("answered", "Your title change was approved and made.")]
     session, msgs, decision = gw.resume(aid)
-    assert decision["role"] == "user" and "approved" in decision["content"]
+    assert decision["role"] == "system" and "approved" in decision["content"]
     out = Agent().resume(session, msgs, decision)
     assert out.reply.visibility == "dm" and "approved" in out.reply.text
     assert store.get_run(aid)["status"] == "resumed" and gw.resume(aid) is None

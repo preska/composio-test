@@ -77,7 +77,7 @@ def print_summary(s: dict) -> None:
     lt = s["latency_ms"]
     print(
         f"Latency:    p50 {lt['p50']} ms | p95 {lt['p95']} ms | mean {lt['mean']} ms "
-        f"(model time {s['model_ms_total'] / 1000:.0f} s total; local model, $0 API cost)"
+        f"(model time {s['model_ms_total'] / 1000:.0f} s total in Claude API calls)"
     )
     for m in s["misses"]:
         print(

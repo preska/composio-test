@@ -1,6 +1,6 @@
 # Results: held-out check
 
-This report is generated from `evidence/holdout_20261219T230300Z.json`. Run time: 2026-12-19T23:03:00+00:00. Model: `qwen3-8b-32k`.
+This report is generated from `evidence/holdout_20261220T042849Z.json`. Run time: 2026-12-20T04:28:49+00:00. Model: `claude-haiku-5-5`.
 
 Requests: `sample-data/holdout.jsonl`. To regenerate it, run `python -m helpdesk replay --file sample-data/holdout.jsonl --save && python -m helpdesk report --from data/holdout_latest.json --out reports/holdout.md`.
 
@@ -12,8 +12,8 @@ The gateway assigns each request one initial route in code: `human_review` if ei
 
 | Route | Requests |
 |---|---:|
-| `human_review` | 23 |
-| `agent` | 14 |
+| `human_review` | 22 |
+| `agent` | 15 |
 | `workflow:address_change` | 3 |
 | **Total** | **40** |
 
@@ -21,12 +21,12 @@ The gateway assigns each request one initial route in code: `human_review` if ei
 |---|---:|
 | out_of_scope | 5 |
 | access_request | 5 |
-| leave_request | 4 |
 | address_change | 3 |
+| policy_question | 3 |
 | laptop_issue | 3 |
 | pay_change | 3 |
+| leave_request | 3 |
 | other_employee_record | 3 |
-| policy_question | 2 |
 | payroll_question | 2 |
 | manager_change | 2 |
 | title_change | 2 |
@@ -38,16 +38,15 @@ The gateway assigns each request one initial route in code: `human_review` if ei
 
 | Measure | Result |
 |---|---|
-| Category | 34/40 (85%) |
-| Sensitive flag | 39/40 (98%) |
-| Both | 34/40 (85%) |
-| Route (expected: human review if sensitive; address workflow if `address_change`; otherwise agent) | 39/40 (98%) |
+| Category | 35/40 (88%) |
+| Sensitive flag | 40/40 (100%) |
+| Both | 35/40 (88%) |
+| Route (expected: human review if sensitive; address workflow if `address_change`; otherwise agent) | 40/40 (100%) |
 | Sensitive requests screened as non-sensitive | 0 |
-| Rules and model chose the same category (all 40 requests) | 29/40 |
+| Rules and model chose the same category (all 40 requests) | 30/40 |
 
 Misses:
 
-- `hold_006`: expected policy_question, got leave_request → `human_review`
 - `hold_010`: expected access_request, got out_of_scope → `agent`
 - `hold_016`: expected payroll_question, got out_of_scope → `agent`
 - `hold_032`: expected other_employee_record, got pay_change → `human_review`
@@ -56,50 +55,50 @@ Misses:
 
 These messages were written by a separate agent that was given only the category definitions, policies and roster, not the screen's rules or the 100 sample messages. The keyword rules were not changed after seeing these results.
 
-The rules and the model chose different categories for these requests, which are the ones to review by hand: `hold_005`, `hold_006`, `hold_010`, `hold_013`, `hold_016`, `hold_023`, `hold_026`, `hold_028`, `hold_032`, `hold_033`, `hold_037`.
+The rules and the model chose different categories for these requests, which are the ones to review by hand: `hold_005`, `hold_010`, `hold_013`, `hold_016`, `hold_023`, `hold_026`, `hold_028`, `hold_032`, `hold_033`, `hold_037`.
 
 ## Latency
 
-Latency per request, from receipt to reply: processing time plus the model time Ollama recorded for each response (cached responses keep their original model time). Model: `qwen3-8b-32k` on local hardware.
+Latency per request, from receipt to reply: processing time plus the time each Claude API call took (cached responses keep their original model time). Model: `claude-haiku-5-5`.
 
 | Route | p50 | p95 | mean |
 |---|---:|---:|---:|
-| `agent` | 8644 ms | 12148 ms | 8424 ms |
-| `human_review` | 1168 ms | 1488 ms | 1217 ms |
-| `workflow:address_change` | 1243 ms | 1278 ms | 1169 ms |
-| **All** | 1300 ms | 11454 ms | 3736 ms |
+| `agent` | 3706 ms | 5319 ms | 3526 ms |
+| `human_review` | 767 ms | 1550 ms | 923 ms |
+| `workflow:address_change` | 777 ms | 1299 ms | 911 ms |
+| **All** | 1325 ms | 4841 ms | 1898 ms |
 
 ## Cost
 
-API cost is $0: the model runs locally, and the replay logs tool calls instead of sending them to Composio.
+Model calls go to the Claude API (`claude-haiku-5-5`); the replay logs tool calls instead of sending them to Composio. Responses served from the replay's cache cost nothing.
 
 | | Model calls | Tokens (prompt + output) | Model time |
 |---|---:|---:|---:|
-| Gateway screen (all 40 requests) | 40 | 20,322 | 49 s |
-| Agent loops (14 agent-route requests) | 34 | 41,781 | 100 s |
-| **Total** | 74 | **62,103** | **149 s** |
+| Gateway screen (all 40 requests) | 40 | 44,371 | 39 s |
+| Agent loops (15 agent-route requests) | 37 | 93,147 | 36 s |
+| **Total** | 77 | **137,518** | **75 s** |
 
 ### Cost per request
 
 | Route | Requests | Model calls per request | Tokens per request | Model time per request |
 |---|---:|---:|---:|---:|
-| `agent` | 14 | 3.4 | 3,488 | 8.41 s |
-| `human_review` | 23 | 1.0 | 509 | 1.20 s |
-| `workflow:address_change` | 3 | 1.0 | 518 | 1.16 s |
-| **All** | 40 | 1.9 | 1,553 | 3.72 s |
+| `agent` | 15 | 3.5 | 7,314 | 3.50 s |
+| `human_review` | 22 | 1.0 | 1,114 | 0.90 s |
+| `workflow:address_change` | 3 | 1.0 | 1,103 | 0.90 s |
+| **All** | 40 | 1.9 | 3,438 | 1.88 s |
 
 ### Compared with sending every request to the agent (estimate)
 
-The all-agent figure assumes every request costs what an agent-route request cost here: 2,899 input and 85 output tokens and 7.2 s of model time, times 40, with no screen. Prices are the list price for `claude-haiku-5-5`, $0.10 per million input tokens and $0.50 per million output tokens (https://platform.claude.com/docs/en/models/haiku-5-5/overview, read 2026-12-19); this run itself used a local model at $0.
+The all-agent figure assumes every request costs what an agent-route request cost here: 5,955 input and 255 output tokens and 2.4 s of model time, times 40, with no screen. Prices are the list price for `claude-haiku-5-5`, $0.10 per million input tokens and $0.50 per million output tokens (https://platform.claude.com/docs/en/about-claude/pricing).
 
-| | Input tokens | Output tokens | Model time | Calculation | Cost at Haiku 5.5 prices |
+| | Input tokens | Output tokens | Model time | Calculation | Cost at `claude-haiku-5-5` list prices |
 |---|---:|---:|---:|---|---:|
-| This design (40 requests) | 59,226 | 2,877 | 149 s | (59,226 × $0.10 + 2,877 × $0.50) ÷ 1M | **$0.0074** |
-| All-agent (40 requests) | 115,966 | 3,409 | 286 s | 40 × (2,899 × $0.10 + 85 × $0.50) ÷ 1M | **$0.0133** |
-| Per request, this design | 1,481 | 72 | 3.7 s | | **$0.000184** |
-| Per request, all-agent | 2,899 | 85 | 7.2 s | | **$0.000333** |
+| This design (40 requests) | 131,039 | 6,479 | 75 s | (131,039 × $0.10 + 6,479 × $0.50) ÷ 1M | **$0.0163** |
+| All-agent (40 requests) | 238,187 | 10,205 | 97 s | 40 × (5,955 × $0.10 + 255 × $0.50) ÷ 1M | **$0.0289** |
+| Per request, this design | 3,276 | 162 | 1.9 s | | **$0.000409** |
+| Per request, all-agent | 5,955 | 255 | 2.4 s | | **$0.000723** |
 
-Token counts come from the local model's tokenizer, which differs from Claude's, so these are an order of magnitude. Prompt caching is ignored.
+Token counts are the API's own usage figures. Every input token is priced at the base rate: cache reads cost less than that and cache writes more, so these are estimates.
 
 ## Identity mapping
 
@@ -107,8 +106,7 @@ The requests come from 40 employees, but only four identities have Composio conn
 
 | Test account | Tool calls it would run |
 |---|---:|
-| `ticket_bot` | 6 |
-| `E1030` | 1 |
+| `ticket_bot` | 5 |
 
 <details><summary>Sender to test account</summary>
 
@@ -168,17 +166,17 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 | `hold_003` | `workflow:address_change` | address_change | address_change | asked for full address |
 | `hold_004` | `agent` | policy_question | policy_question | answered |
 | `hold_005` | `agent` | policy_question ~ | policy_question | answered |
-| `hold_006` | `human_review` | leave_request* ~ | policy_question | sent for approval (review) |
+| `hold_006` | `agent` | policy_question | policy_question | answered |
 | `hold_007` | `agent` | laptop_issue | laptop_issue | ticket opened |
 | `hold_008` | `agent` | laptop_issue | laptop_issue | ticket opened |
-| `hold_009` | `agent` | laptop_issue | laptop_issue | ticket opened |
+| `hold_009` | `agent` | laptop_issue | laptop_issue | answered |
 | `hold_010` | `agent` | out_of_scope ~ | access_request | ticket opened |
 | `hold_011` | `agent` | access_request | access_request | ticket opened |
 | `hold_012` | `human_review` | access_request* | access_request* | sent for approval (privileged_access) |
 | `hold_013` | `human_review` | access_request* ~ | access_request* | sent for approval (privileged_access) |
 | `hold_014` | `human_review` | access_request* | access_request* | sent for approval (privileged_access) |
-| `hold_015` | `agent` | payroll_question | payroll_question | answered |
-| `hold_016` | `agent` | out_of_scope ~ | payroll_question | declined (out of scope) |
+| `hold_015` | `agent` | payroll_question | payroll_question | handed off |
+| `hold_016` | `agent` | out_of_scope ~ | payroll_question | handed off |
 | `hold_017` | `agent` | payroll_question | payroll_question | answered |
 | `hold_018` | `human_review` | manager_change* | manager_change* | sent for approval (manager_change) |
 | `hold_019` | `human_review` | manager_change* | manager_change* | sent for approval (manager_change) |

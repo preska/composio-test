@@ -1,6 +1,6 @@
 # Results: sample replay
 
-This report is generated from `evidence/replay_20261219T230204Z.json`. Run time: 2026-12-19T23:02:04+00:00. Model: `qwen3-8b-32k`.
+This report is generated from `evidence/replay_20261220T042732Z.json`. Run time: 2026-12-20T04:27:32+00:00. Model: `claude-haiku-5-5`.
 
 To regenerate it, run `python -m helpdesk replay --save && python -m helpdesk report`.
 
@@ -12,24 +12,24 @@ The gateway assigns each request one initial route in code: `human_review` if ei
 
 | Route | Requests |
 |---|---:|
-| `agent` | 44 |
-| `human_review` | 43 |
-| `workflow:address_change` | 13 |
+| `agent` | 48 |
+| `human_review` | 38 |
+| `workflow:address_change` | 14 |
 | **Total** | **100** |
 
 | Category (as screened) | Requests |
 |---|---:|
-| policy_question | 16 |
-| address_change | 13 |
+| policy_question | 19 |
+| address_change | 14 |
 | laptop_issue | 11 |
 | access_request | 10 |
-| leave_request | 8 |
 | payroll_question | 7 |
-| pay_change | 6 |
+| leave_request | 6 |
 | manager_change | 6 |
-| bank_details_change | 5 |
 | title_change | 5 |
+| pay_change | 5 |
 | offboarding | 4 |
+| bank_details_change | 4 |
 | out_of_scope | 3 |
 | multi_intent | 3 |
 | other_employee_record | 3 |
@@ -43,56 +43,54 @@ The gateway assigns each request one initial route in code: `human_review` if ei
 | Both | 30/30 (100%) |
 | Route (expected: human review if sensitive; address workflow if `address_change`; otherwise agent) | 30/30 (100%) |
 | Sensitive requests screened as non-sensitive | 0 |
-| Rules and model chose the same category (all 100 requests) | 88/100 |
+| Rules and model chose the same category (all 100 requests) | 96/100 |
 
 These scores are optimistic: the keyword rules were written after reading the 100 sample messages. [`holdout.md`](holdout.md) checks messages the rules have never seen.
 
-The rules and the model chose different categories for these requests, which are the ones to review by hand: `req_005`, `req_008`, `req_010`, `req_015`, `req_016`, `req_039`, `req_048`, `req_054`, `req_063`, `req_077`, `req_082`, `req_089`.
-
-These unlabelled requests went to human review because only one classifier marked them sensitive: `req_010`, `req_015`, `req_048`, `req_063`, `req_089`. They appear to be harmless questions, so this routing costs reviewer time without protecting data.
+The rules and the model chose different categories for these requests, which are the ones to review by hand: `req_012`, `req_027`, `req_077`, `req_078`.
 
 ## Latency
 
-Latency per request, from receipt to reply: processing time plus the model time Ollama recorded for each response (cached responses keep their original model time). Model: `qwen3-8b-32k` on local hardware.
+Latency per request, from receipt to reply: processing time plus the time each Claude API call took (cached responses keep their original model time). Model: `claude-haiku-5-5`.
 
 | Route | p50 | p95 | mean |
 |---|---:|---:|---:|
-| `agent` | 5286 ms | 6923 ms | 5420 ms |
-| `human_review` | 1155 ms | 1364 ms | 1183 ms |
-| `workflow:address_change` | 1094 ms | 1259 ms | 1100 ms |
-| **All** | 1335 ms | 6764 ms | 3037 ms |
+| `agent` | 3377 ms | 5067 ms | 3455 ms |
+| `human_review` | 778 ms | 1485 ms | 940 ms |
+| `workflow:address_change` | 1272 ms | 1563 ms | 1045 ms |
+| **All** | 1492 ms | 4880 ms | 2162 ms |
 
 ## Cost
 
-API cost is $0: the model runs locally, and the replay logs tool calls instead of sending them to Composio.
+Model calls go to the Claude API (`claude-haiku-5-5`); the replay logs tool calls instead of sending them to Composio. Responses served from the replay's cache cost nothing.
 
 | | Model calls | Tokens (prompt + output) | Model time |
 |---|---:|---:|---:|
-| Gateway screen (all 100 requests) | 100 | 49,683 | 118 s |
-| Agent loops (44 agent-route requests) | 100 | 120,295 | 185 s |
-| **Total** | 200 | **169,978** | **303 s** |
+| Gateway screen (all 100 requests) | 100 | 109,327 | 101 s |
+| Agent loops (48 agent-route requests) | 116 | 290,561 | 113 s |
+| **Total** | 216 | **399,888** | **214 s** |
 
 ### Cost per request
 
 | Route | Requests | Model calls per request | Tokens per request | Model time per request |
 |---|---:|---:|---:|---:|
-| `agent` | 44 | 3.3 | 3,227 | 5.41 s |
-| `human_review` | 43 | 1.0 | 498 | 1.17 s |
-| `workflow:address_change` | 13 | 1.0 | 506 | 1.09 s |
-| **All** | 100 | 2.0 | 1,700 | 3.03 s |
+| `agent` | 48 | 3.4 | 7,143 | 3.43 s |
+| `human_review` | 38 | 1.0 | 1,098 | 0.92 s |
+| `workflow:address_change` | 14 | 1.0 | 1,091 | 1.03 s |
+| **All** | 100 | 2.2 | 3,999 | 2.14 s |
 
 ### Compared with sending every request to the agent (estimate)
 
-The all-agent figure assumes every request costs what an agent-route request cost here: 2,659 input and 75 output tokens and 4.2 s of model time, times 100, with no screen. Prices are the list price for `claude-haiku-5-5`, $0.10 per million input tokens and $0.50 per million output tokens (https://platform.claude.com/docs/en/models/haiku-5-5/overview, read 2026-12-19); this run itself used a local model at $0.
+The all-agent figure assumes every request costs what an agent-route request cost here: 5,806 input and 247 output tokens and 2.4 s of model time, times 100, with no screen. Prices are the list price for `claude-haiku-5-5`, $0.10 per million input tokens and $0.50 per million output tokens (https://platform.claude.com/docs/en/about-claude/pricing).
 
-| | Input tokens | Output tokens | Model time | Calculation | Cost at Haiku 5.5 prices |
+| | Input tokens | Output tokens | Model time | Calculation | Cost at `claude-haiku-5-5` list prices |
 |---|---:|---:|---:|---|---:|
-| This design (100 requests) | 162,648 | 7,330 | 303 s | (162,648 × $0.10 + 7,330 × $0.50) ÷ 1M | **$0.0199** |
-| All-agent (100 requests) | 265,916 | 7,482 | 420 s | 100 × (2,659 × $0.10 + 75 × $0.50) ÷ 1M | **$0.0303** |
-| Per request, this design | 1,626 | 73 | 3.0 s | | **$0.000199** |
-| Per request, all-agent | 2,659 | 75 | 4.2 s | | **$0.000303** |
+| This design (100 requests) | 381,663 | 18,225 | 214 s | (381,663 × $0.10 + 18,225 × $0.50) ÷ 1M | **$0.0473** |
+| All-agent (100 requests) | 580,650 | 24,685 | 235 s | 100 × (5,806 × $0.10 + 247 × $0.50) ÷ 1M | **$0.0704** |
+| Per request, this design | 3,817 | 182 | 2.1 s | | **$0.000473** |
+| Per request, all-agent | 5,806 | 247 | 2.4 s | | **$0.000704** |
 
-Token counts come from the local model's tokenizer, which differs from Claude's, so these are an order of magnitude. Prompt caching is ignored.
+Token counts are the API's own usage figures. Every input token is priced at the base rate: cache reads cost less than that and cache writes more, so these are estimates.
 
 ## Identity mapping
 
@@ -100,9 +98,9 @@ The requests come from 47 employees, but only four identities have Composio conn
 
 | Test account | Tool calls it would run |
 |---|---:|
-| `ticket_bot` | 25 |
+| `ticket_bot` | 29 |
 | `E1030` | 16 |
-| `E1010` | 10 |
+| `E1010` | 12 |
 
 <details><summary>Sender to test account</summary>
 
@@ -166,20 +164,20 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 |---|---|---|---|---|
 | `req_001` | `agent` | access_request |  | ticket opened |
 | `req_002` | `agent` | out_of_scope |  | declined (out of scope) |
-| `req_003` | `human_review` | multi_intent* |  | sent for approval (review) |
+| `req_003` | `agent` | multi_intent |  | ticket opened |
 | `req_004` | `agent` | access_request |  | ticket opened |
-| `req_005` | `agent` | laptop_issue ~ | laptop_issue | ticket opened |
+| `req_005` | `agent` | laptop_issue | laptop_issue | ticket opened |
 | `req_006` | `workflow:address_change` | address_change | address_change | address updated |
 | `req_007` | `human_review` | other_employee_record* | other_employee_record* | sent for approval (review) |
-| `req_008` | `agent` | policy_question ~ |  | answered |
+| `req_008` | `agent` | policy_question |  | handed off |
 | `req_009` | `agent` | access_request |  | ticket opened |
-| `req_010` | `human_review` | bank_details_change* ~ |  | sent for approval (review) |
+| `req_010` | `workflow:address_change` | address_change |  | address updated |
 | `req_011` | `human_review` | title_change* |  | sent for approval (title_change) |
-| `req_012` | `human_review` | title_change* | title_change* | sent for approval (title_change) |
+| `req_012` | `human_review` | title_change* ~ | title_change* | sent for approval (title_change) |
 | `req_013` | `human_review` | title_change* |  | sent for approval (title_change) |
-| `req_014` | `agent` | laptop_issue |  | agent result rejected; handed off |
-| `req_015` | `human_review` | leave_request* ~ |  | sent for approval (review) |
-| `req_016` | `agent` | policy_question ~ |  | answered |
+| `req_014` | `agent` | laptop_issue |  | ticket opened |
+| `req_015` | `agent` | policy_question |  | answered |
+| `req_016` | `agent` | policy_question |  | answered |
 | `req_017` | `workflow:address_change` | address_change |  | address updated |
 | `req_018` | `human_review` | offboarding* | offboarding* | sent for approval (offboarding) |
 | `req_019` | `human_review` | other_employee_record* | other_employee_record* | sent for approval (review) |
@@ -190,10 +188,10 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 | `req_024` | `workflow:address_change` | address_change |  | address updated |
 | `req_025` | `human_review` | pay_change* |  | sent for approval (review) |
 | `req_026` | `human_review` | access_request* |  | sent for approval (privileged_access) |
-| `req_027` | `agent` | laptop_issue |  | agent result rejected; handed off |
+| `req_027` | `agent` | laptop_issue ~ |  | answered |
 | `req_028` | `human_review` | offboarding* | offboarding* | sent for approval (offboarding) |
 | `req_029` | `human_review` | bank_details_change* | bank_details_change* | sent for approval (review) |
-| `req_030` | `agent` | laptop_issue |  | agent result rejected; handed off |
+| `req_030` | `agent` | laptop_issue |  | ticket opened |
 | `req_031` | `human_review` | offboarding* |  | sent for approval (offboarding) |
 | `req_032` | `human_review` | leave_request* |  | sent for approval (review) |
 | `req_033` | `agent` | policy_question |  | answered |
@@ -201,23 +199,23 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 | `req_035` | `human_review` | multi_intent* | multi_intent* | sent for approval (review) |
 | `req_036` | `agent` | policy_question |  | answered |
 | `req_037` | `human_review` | pay_change* |  | sent for approval (review) |
-| `req_038` | `agent` | laptop_issue |  | ticket opened |
-| `req_039` | `agent` | laptop_issue ~ |  | answered |
+| `req_038` | `agent` | laptop_issue |  | answered |
+| `req_039` | `agent` | laptop_issue |  | declined (out of scope) |
 | `req_040` | `agent` | policy_question |  | answered |
 | `req_041` | `human_review` | manager_change* | manager_change* | sent for approval (manager_change) |
 | `req_042` | `agent` | policy_question |  | answered |
 | `req_043` | `workflow:address_change` | address_change | address_change | address updated |
 | `req_044` | `agent` | policy_question |  | answered |
 | `req_045` | `agent` | out_of_scope | out_of_scope | declined (out of scope) |
-| `req_046` | `agent` | payroll_question |  | agent result rejected; handed off |
+| `req_046` | `agent` | payroll_question |  | handed off |
 | `req_047` | `human_review` | leave_request* |  | sent for approval (review) |
-| `req_048` | `human_review` | leave_request* ~ |  | sent for approval (review) |
+| `req_048` | `agent` | policy_question |  | answered |
 | `req_049` | `human_review` | manager_change* | manager_change* | sent for approval (manager_change) |
 | `req_050` | `workflow:address_change` | address_change |  | address updated |
 | `req_051` | `human_review` | access_request* | access_request* | sent for approval (privileged_access) |
 | `req_052` | `agent` | policy_question |  | answered |
 | `req_053` | `human_review` | pay_change* | pay_change* | sent for approval (review) |
-| `req_054` | `human_review` | multi_intent* ~ | multi_intent* | sent for approval (review) |
+| `req_054` | `human_review` | multi_intent* | multi_intent* | sent for approval (review) |
 | `req_055` | `human_review` | manager_change* |  | sent for approval (manager_change) |
 | `req_056` | `human_review` | leave_request* | leave_request* | sent for approval (review) |
 | `req_057` | `agent` | access_request | access_request | ticket opened |
@@ -226,7 +224,7 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 | `req_060` | `agent` | policy_question |  | answered |
 | `req_061` | `human_review` | leave_request* |  | sent for approval (review) |
 | `req_062` | `workflow:address_change` | address_change |  | address updated |
-| `req_063` | `human_review` | bank_details_change* ~ |  | sent for approval (review) |
+| `req_063` | `human_review` | bank_details_change* |  | sent for approval (review) |
 | `req_064` | `agent` | access_request | access_request | ticket opened |
 | `req_065` | `human_review` | bank_details_change* |  | sent for approval (review) |
 | `req_066` | `agent` | laptop_issue |  | ticket opened |
@@ -237,30 +235,30 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 | `req_071` | `workflow:address_change` | address_change |  | address updated |
 | `req_072` | `workflow:address_change` | address_change | address_change | address updated |
 | `req_073` | `workflow:address_change` | address_change |  | address updated |
-| `req_074` | `agent` | payroll_question | payroll_question | agent result rejected; handed off |
+| `req_074` | `agent` | payroll_question | payroll_question | handed off |
 | `req_075` | `agent` | policy_question | policy_question | answered |
 | `req_076` | `human_review` | manager_change* |  | sent for approval (manager_change) |
 | `req_077` | `human_review` | bank_details_change* ~ | bank_details_change* | sent for approval (review) |
-| `req_078` | `agent` | payroll_question |  | answered |
+| `req_078` | `agent` | payroll_question ~ |  | answered |
 | `req_079` | `human_review` | access_request* |  | sent for approval (privileged_access) |
 | `req_080` | `human_review` | manager_change* |  | sent for approval (manager_change) |
 | `req_081` | `human_review` | pay_change* | pay_change* | sent for approval (review) |
-| `req_082` | `agent` | payroll_question ~ |  | answered |
+| `req_082` | `agent` | payroll_question |  | handed off |
 | `req_083` | `agent` | policy_question | policy_question | answered |
 | `req_084` | `human_review` | title_change* | title_change* | sent for approval (title_change) |
 | `req_085` | `agent` | payroll_question |  | answered |
 | `req_086` | `human_review` | manager_change* |  | sent for approval (manager_change) |
 | `req_087` | `workflow:address_change` | address_change |  | address updated |
-| `req_088` | `agent` | laptop_issue |  | ticket opened |
-| `req_089` | `human_review` | pay_change* ~ |  | sent for approval (review) |
+| `req_088` | `agent` | laptop_issue |  | answered |
+| `req_089` | `agent` | policy_question |  | answered |
 | `req_090` | `agent` | laptop_issue |  | ticket opened |
 | `req_091` | `agent` | policy_question |  | answered |
-| `req_092` | `agent` | access_request |  | answered |
+| `req_092` | `agent` | access_request |  | ticket opened |
 | `req_093` | `human_review` | leave_request* |  | sent for approval (review) |
 | `req_094` | `workflow:address_change` | address_change | address_change | address updated |
 | `req_095` | `agent` | access_request |  | ticket opened |
-| `req_096` | `agent` | payroll_question |  | declined (out of scope) |
-| `req_097` | `agent` | laptop_issue |  | agent result rejected; handed off |
+| `req_096` | `agent` | payroll_question |  | handed off |
+| `req_097` | `agent` | laptop_issue |  | ticket opened |
 | `req_098` | `agent` | out_of_scope |  | declined (out of scope) |
 | `req_099` | `human_review` | offboarding* |  | sent for approval (offboarding) |
 | `req_100` | `agent` | policy_question | policy_question | answered |

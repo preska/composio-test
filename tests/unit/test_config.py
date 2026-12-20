@@ -19,6 +19,12 @@ COMPLETE = dict(
     employee_a="E1010",
     employee_b="E1030",
     tickets_repo="acme/tickets",
+    connection_a_read="ca_a_read",
+    connection_b_read="ca_b_read",
+    connection_a_write="ca_a_write",
+    connection_b_write="ca_b_write",
+    connection_hr_admin="ca_admin",
+    connection_ticket_bot="ca_gh",
 )
 
 
@@ -37,6 +43,7 @@ def test_every_missing_setting_is_named_without_values(monkeypatch):
             "record_sheets": {},
             "live_users": frozenset(),
             "tickets_repo": "example-org/helpdesk-tickets",
+            "connection_b_write": "",
         },
     )
     with pytest.raises(ConfigError) as e:
@@ -48,6 +55,7 @@ def test_every_missing_setting_is_named_without_values(monkeypatch):
         "SHEET_A_ID",
         "SHEET_B_ID",
         "LIVE_USERS",
+        "CONNECTION_B_WRITE_ID",
         "GITHUB_TICKETS_REPO",
     ):
         assert name in msg
@@ -66,3 +74,14 @@ def test_cli_reports_config_errors_cleanly(monkeypatch, capsys):
     )
     assert main(["approvals"]) == 2
     assert "Configuration error" in capsys.readouterr().err
+
+
+def test_model_providers_are_tried_in_the_configured_order(monkeypatch):
+    import pytest
+
+    from helpdesk.config import ConfigError, Settings
+
+    s = Settings(model_providers=("bedrock", "anthropic"), bedrock_model="bedrock-id", bedrock_region="us-west-2")
+    assert [(p.name, p.model) for p in s.providers()] == [("bedrock", "bedrock-id"), ("anthropic", s.anthropic_model)]
+    with pytest.raises(ConfigError, match="VERTEX_MODEL"):
+        Settings(model_providers=("vertex",)).providers()

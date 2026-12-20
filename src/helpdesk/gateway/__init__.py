@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 
 from ..envelope import Envelope
-from ..llm import Ollama
+from ..llm import Claude
 from ..roster import Roster
 from ..store import Store
 from . import policy
@@ -48,21 +48,21 @@ from .screen import Screen, screen
 from .session import Result, Session, policy_text
 
 __all__ = [
-    "Gateway",
-    "Session",
-    "Result",
-    "GatewayDenied",
-    "ToolResult",
-    "ComposioExecutor",
-    "READ",
-    "WRITE",
-    "ISSUE",
     "ADDRESS_COL",
+    "ISSUE",
+    "READ",
     "RECORD_ROW",
+    "WRITE",
+    "ComposioExecutor",
+    "Executor",
+    "Gateway",
+    "GatewayDenied",
+    "Result",
+    "Session",
+    "ToolResult",
     "cell_range",
     "master_row_for",
     "values_to_records",
-    "Executor",
 ]
 
 
@@ -73,7 +73,7 @@ class Gateway(Access):
         store: Store,
         roster: Roster,
         executor: Executor | None = None,
-        llm: Ollama | None = None,
+        llm: Claude | None = None,
     ):
         super().__init__(settings, store, roster, executor)
         self.llm = llm
@@ -150,7 +150,7 @@ class Gateway(Access):
             resumed=True,
         )
         role = "IT Manager" if a["approver_id"] == self.s.it_approver else "Head of People"
-        who = f"{self.roster.full_name(a['decided_by'] or a['approver_id'])}, the {role}"
+        who = f"the {role}"  # the role, not a name: the model needs no names
         approved = a["status"] != "rejected"
         outcome = {
             "executed": "approved, and the change was made",
@@ -179,5 +179,15 @@ class Gateway(Access):
             approval_id=approval_id,
             decision=decision,
         )
-        msg = {"role": "user", "content": "Decision on the approval request: " + json.dumps(decision)}
+        # An operator message, not a user turn: the employee can't write it, and the model
+        # should trust it rather than treat it as something the employee claims.
+        msg = {
+            "role": "system",
+            "content": (
+                "The helpdesk recorded this decision on the employee's approval request: "
+                + json.dumps(decision)
+                + ". Tell the employee the decision and what happens next, in 1-2 sentences. "
+                "No tool is needed: the request has already been handled."
+            ),
+        }
         return s, run["messages"], msg

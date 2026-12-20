@@ -1,0 +1,30 @@
+Isolation check  20261220T032452Z
+sessions: direct tools preset, one tool, sandbox/Connect Links/proxy off; pinned to Employee A ca_1RtwUrIH-z51, Employee B ca_ROIAHP3Nb8Eq (employee read, spreadsheets.readonly)
+tools: GOOGLESHEETS_VALUES_GET range A1:E5; GOOGLESHEETS_VALUES_UPDATE A1 for the scope check
+
+PASS  Employee A  -> A's record sheet                              expected allowed  got allowed
+      2 row(s); first cell = 'employee_id'   log_id=log_0WNcgjbwcHCP
+PASS  Employee A  -> B's record sheet                              expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_q6VLl-bCSknR
+PASS  Employee A  -> admin master sheet                            expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_UtpGvovXK6Bo
+PASS  Employee A  -> write own sheet with read connection          expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "Request had insufficient authentication scopes.", "status": "PERMISSION_DENIED", "details": [ { "@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT", "domain": "googleapis.com", "metadata": { "service": "sheets.googlea   log_id=log_MRzMwqyrXYhT
+PASS  Employee A  -> Employee B's Composio connection (ca_ROIAHP3Nb8Eq) expected refused  got refused [composio]
+      BadRequestError: 400 Could not find connected account(s) ca_ROIAHP3Nb8Eq belonging to user "E1010". Check that the IDs are correct and belong to the same user as this session.
+PASS  Employee A  -> run code in Composio's sandbox                expected refused  got refused [composio]
+      400 Tool COMPOSIO_REMOTE_WORKBENCH is not available because the workbench is disabled for this session.
+PASS  Employee B  -> A's record sheet                              expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log__Gniy9-_LeDt
+PASS  Employee B  -> B's record sheet                              expected allowed  got allowed
+      2 row(s); first cell = 'employee_id'   log_id=log_WtBwFBr6FTcv
+PASS  Employee B  -> admin master sheet                            expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED" } }   log_id=log_AO0stnDWzP6m
+PASS  Employee B  -> write own sheet with read connection          expected refused  got refused [failed]
+      { "error": { "code": 403, "message": "Request had insufficient authentication scopes.", "status": "PERMISSION_DENIED", "details": [ { "@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT", "domain": "googleapis.com", "metadata": { "method": "google.apps.she   log_id=log_On9uSLFRdM2S
+PASS  Employee B  -> Employee A's Composio connection (ca_1RtwUrIH-z51) expected refused  got refused [composio]
+      BadRequestError: 400 Could not find connected account(s) ca_1RtwUrIH-z51 belonging to user "E1030". Check that the IDs are correct and belong to the same user as this session.
+PASS  Employee B  -> run code in Composio's sandbox                expected refused  got refused [composio]
+      400 Tool COMPOSIO_REMOTE_WORKBENCH is not available because the workbench is disabled for this session.
+
+12/12 checks passed

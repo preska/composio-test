@@ -212,8 +212,13 @@ class Access:
 
 
 class ComposioExecutor:
-    """Runs a tool through a Composio session for the acting user. Each session
-    enables exactly one toolkit and one tool, on that identity's auth config."""
+    """Runs a tool through a Composio session for the acting user.
+
+    Each session uses the direct tools preset with one toolkit and one tool, and is
+    pinned to one connected account. The sandbox, Connect Links and proxy calls are
+    off; a call to any other tool or toolkit is refused by Composio. Sessions are created on first use and reused
+    for the life of the process, one per (identity, tool).
+    """
 
     def __init__(self, settings: Settings):
         from composio import Composio  # imported lazily so dry-run needs no key
@@ -222,36 +227,46 @@ class ComposioExecutor:
         self.c = Composio()
         self._sessions: dict[tuple[str, str], Any] = {}
 
-    def _auth_config(self, acting_user: str, toolkit: str, tool: str) -> str:
-        """The auth config, and so the connected account, a call runs on.
+    def _connection(self, acting_user: str, toolkit: str, tool: str) -> str:
+        """The connected account a call runs on.
 
-        Employees read through a config whose OAuth scope is spreadsheets.readonly,
-        so Google refuses a write made with it. Only the write tool uses the
-        employee write config; the gateway has already limited that call to the
-        employee's own address cell. No fallback: a missing config fails the call.
+        Employees read through a connection whose OAuth scope is
+        spreadsheets.readonly, so Google refuses a write made with it. Only the
+        write tool uses the employee write connection; the gateway has already
+        limited that call to the employee's own address cell. No fallback: a
+        missing connection fails the call.
         """
         if toolkit == "github":
-            return self.s.github_auth_config
-        if acting_user == self.s.hr_approver:
-            return self.s.sheets_readwrite_auth_config
-        if tool == WRITE:
-            return self.s.sheets_employee_write_auth_config
-        return self.s.sheets_employee_read_auth_config
+            purpose = "github"
+        elif acting_user == self.s.hr_approver:
+            purpose = "admin"
+        else:
+            purpose = "write" if tool == WRITE else "read"
+        return self.s.connection_for(acting_user, purpose)
 
     def execute(self, acting_user: str, tool: str, args: dict) -> ToolResult:
+        from composio import SESSION_PRESET_DIRECT_TOOLS
         from composio.exceptions import ComposioError as SdkError
         from composio_client import ComposioError as ApiError
 
         toolkit = tool.split("_", 1)[0].lower()
+        connection = self._connection(acting_user, toolkit, tool)
+        if not connection:
+            return ToolResult(False, None, "live", error=f"no connected account configured for {acting_user} / {tool}")
         key = (acting_user, tool)
         try:
             if key not in self._sessions:
                 self._sessions[key] = self.c.create(
                     user_id=acting_user,
+                    session_preset=SESSION_PRESET_DIRECT_TOOLS,
                     toolkits={"enable": [toolkit]},
-                    auth_configs={toolkit: self._auth_config(acting_user, toolkit, tool)},
                     tools={toolkit: {"enable": [tool]}},
+                    connected_accounts={toolkit: [connection]},
+                    # Stated explicitly, not left to the preset: no sandbox (code
+                    # execution), no Connect Links, no raw proxy calls.
+                    sandbox={"enable": False},
                     manage_connections=False,
+                    proxy_execute=False,
                 )
             r = self._sessions[key].execute(tool, arguments=args)
         except (SdkError, ApiError, httpx.HTTPError) as e:
