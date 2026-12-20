@@ -1,4 +1,0 @@
-# qwen3:8b with a 32k context window, used as OLLAMA_MODEL=qwen3-8b-32k
-#   ollama pull qwen3:8b && ollama create qwen3-8b-32k -f Modelfile
-FROM qwen3:8b
-PARAMETER num_ctx 32768

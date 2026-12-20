@@ -10,13 +10,18 @@ import json
 import statistics
 from pathlib import Path
 
-from ..config import ROOT
+from ..config import ROOT, rel
 
-# Illustrative hosted price only; the replay itself runs a local model at $0.
-# Claude Haiku 5.5 list price per million tokens, for prompts up to 100,000 tokens.
-HAIKU_IN, HAIKU_OUT = 0.10, 0.50
-HAIKU_SRC = "https://platform.claude.com/docs/en/models/haiku-5-5/overview"
-HAIKU_DATE = "2026-12-19"
+# List prices in USD per million tokens (input, output). Every input token is priced
+# at the base rate, cache reads and writes included. Unknown models are priced as
+# Claude Opus 5.5, the most expensive listed.
+PRICES = {
+    "claude-opus-5-5": (4.00, 20.00),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-haiku-5-5": (0.10, 0.50),  # prompts up to 100,000 tokens
+}
+DEFAULT_PRICED = "claude-opus-5-5"
+PRICE_SRC = "https://platform.claude.com/docs/en/about-claude/pricing"
 
 
 def _q(vals: list[int], p: float) -> int:
@@ -47,7 +52,7 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     w("# Results: held-out check" if held_out else "# Results: sample replay")
     w("")
     w(
-        f"This report is generated from `{source.relative_to(ROOT)}`. Run time: {run['run_at']}. "
+        f"This report is generated from `{rel(source)}`. Run time: {run['run_at']}. "
         f"Model: `{run.get('model') or 'none (rules only)'}`."
     )
     w("")
@@ -150,9 +155,9 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     w("## Latency")
     w("")
     w(
-        "Latency per request, from receipt to reply: processing time plus the model time Ollama "
-        "recorded for each response (cached responses keep their original model time). "
-        f"Model: `{run.get('model')}` on local hardware."
+        "Latency per request, from receipt to reply: processing time plus the time each Claude API "
+        "call took (cached responses keep their original model time). "
+        f"Model: `{run.get('model')}`."
     )
     w("")
     w("| Route | p50 | p95 | mean |")
@@ -176,7 +181,12 @@ def write_report(source: Path, out: Path | None = None) -> Path:
 
     w("## Cost")
     w("")
-    w("API cost is $0: the model runs locally, and the replay logs tool calls instead of sending them to Composio.")
+    priced = run.get("model") if run.get("model") in PRICES else DEFAULT_PRICED
+    p_in_usd, p_out_usd = PRICES[priced]
+    w(
+        f"Model calls go to the Claude API (`{run.get('model')}`); the replay logs tool calls instead of "
+        "sending them to Composio. Responses served from the replay's cache cost nothing."
+    )
     w("")
     w("| | Model calls | Tokens (prompt + output) | Model time |")
     w("|---|---:|---:|---:|")
@@ -217,27 +227,27 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     a_ms = (
         statistics.mean(o["model_ms"] - o.get("screen_model_ms", 0) for o in agent_outs) if agent_outs else 0
     )
-    usd = lambda i, o_: (i * HAIKU_IN + o_ * HAIKU_OUT) / 1_000_000
+    usd = lambda i, o_: (i * p_in_usd + o_ * p_out_usd) / 1_000_000
     ours, all_ag = usd(p_in, p_out), usd(n * a_in, n * a_out)
     w("### Compared with sending every request to the agent (estimate)")
     w("")
     w(
         f"The all-agent figure assumes every request costs what an agent-route request cost here: "
         f"{a_in:,.0f} input and {a_out:,.0f} output tokens and {a_ms / 1000:.1f} s of model time, "
-        f"times {n}, with no screen. Prices are the list price for `claude-haiku-5-5`, "
-        f"${HAIKU_IN:.2f} per million input tokens and ${HAIKU_OUT:.2f} per million output tokens "
-        f"({HAIKU_SRC}, read {HAIKU_DATE}); this run itself used a local model at $0."
+        f"times {n}, with no screen. Prices are the list price for `{priced}`, "
+        f"${p_in_usd:.2f} per million input tokens and ${p_out_usd:.2f} per million output tokens "
+        f"({PRICE_SRC})."
     )
     w("")
-    w("| | Input tokens | Output tokens | Model time | Calculation | Cost at Haiku 5.5 prices |")
+    w(f"| | Input tokens | Output tokens | Model time | Calculation | Cost at `{priced}` list prices |")
     w("|---|---:|---:|---:|---|---:|")
     w(
         f"| This design ({n} requests) | {p_in:,} | {p_out:,} | {total_ms / 1000:.0f} s | "
-        f"({p_in:,} × ${HAIKU_IN:.2f} + {p_out:,} × ${HAIKU_OUT:.2f}) ÷ 1M | **${ours:.4f}** |"
+        f"({p_in:,} × ${p_in_usd:.2f} + {p_out:,} × ${p_out_usd:.2f}) ÷ 1M | **${ours:.4f}** |"
     )
     w(
         f"| All-agent ({n} requests) | {n * a_in:,.0f} | {n * a_out:,.0f} | {n * a_ms / 1000:.0f} s | "
-        f"{n} × ({a_in:,.0f} × ${HAIKU_IN:.2f} + {a_out:,.0f} × ${HAIKU_OUT:.2f}) ÷ 1M | **${all_ag:.4f}** |"
+        f"{n} × ({a_in:,.0f} × ${p_in_usd:.2f} + {a_out:,.0f} × ${p_out_usd:.2f}) ÷ 1M | **${all_ag:.4f}** |"
     )
     w(
         f"| Per request, this design | {p_in / n:,.0f} | {p_out / n:,.0f} | {total_ms / n / 1000:.1f} s | | **${ours / n:.6f}** |"
@@ -247,8 +257,8 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     )
     w("")
     w(
-        "Token counts come from the local model's tokenizer, which differs from Claude's, so these "
-        "are an order of magnitude. Prompt caching is ignored."
+        "Token counts are the API's own usage figures. Every input token is priced at the base "
+        "rate: cache reads cost less than that and cache writes more, so these are estimates."
     )
     w("")
     # ---------------------------------------------------------- identity map

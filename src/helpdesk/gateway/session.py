@@ -17,7 +17,6 @@ for the human-review route: those requests never reach the model before a decisi
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -27,6 +26,7 @@ from ..llm import ModelUnavailable
 from . import policy, tools
 from .access import GatewayDenied
 from .checks import RESULT_FORMAT, RunFacts, verify_result
+from .redact import redact
 from .screen import Screen
 
 if TYPE_CHECKING:
@@ -90,6 +90,9 @@ class Session:
         self.resumed = resumed
         self.decision_text = ""  # set on resume: a fixed reply if the model can't give one
         self.messages: list[dict] = []
+        # Tool schemas sent with every model call in this conversation. Fixed for the
+        # whole conversation: tools are withheld with tool_choice "none", never removed.
+        self.schema_tools: tuple[str, ...] = tuple(tools_)
         self.turns = 0
         self.model_ms = 0
 
@@ -100,11 +103,11 @@ class Session:
 
     @property
     def task(self) -> str:
-        e = self.env.employee or {}
+        # No name, title or location: the agent reads a field with get_record if a
+        # policy depends on it (for example employment_type for contractors).
         return (
-            f"Employee: {e.get('first_name', '')} {e.get('last_name', '')}, {e.get('title', '')}, "
-            f"{e.get('location', '')} ({e.get('employment_type', '')})\n"
-            f"<message>\n{self.env.text}\n</message>"
+            "Personal details in the message are masked, such as [street address].\n"
+            f"<message>\n{redact(self.env.text)}\n</message>"
         )
 
     # ------------------------------------------------------------ model calls
@@ -112,20 +115,19 @@ class Session:
         llm = self.gw.llm
         if llm is None:
             raise ModelUnavailable("no model configured")
+        schemas = [tools.SCHEMAS[n] for n in self.schema_tools] or None
         if report:
-            r = llm.chat(messages, format=RESULT_FORMAT)
+            r = llm.chat(messages, format=RESULT_FORMAT, tools=schemas, allow_tools=False)
             self.model_ms += r.model_ms
             return dict(r.message)
         self.messages = messages
         self.turns += 1
         offer = self.turns <= policy.MAX_MODEL_TURNS and bool(self.tools)
-        r = llm.chat(messages, tools=[tools.SCHEMAS[n] for n in self.tools] if offer else None)
+        r = llm.chat(messages, tools=schemas, allow_tools=offer)
         self.model_ms += r.model_ms
         msg = dict(r.message)
-        if not offer:
-            msg.pop("tool_calls", None)  # no tools offered, so none can run
-        if not msg.get("tool_calls"):
-            msg["content"] = re.sub(r"<think>.*?</think>", "", msg.get("content") or "", flags=re.S).strip()
+        if not offer and msg.pop("tool_calls", None):
+            msg.pop("_claude", None)  # no tools offered, so none can run
         return msg
 
     # ------------------------------------------------------------ tool calls

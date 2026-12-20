@@ -5,14 +5,16 @@ Layout (all sheets owned by the HR admin Google account):
   - SHEET_B_ID      shared only with Employee B's Google account
   - SHEET_ADMIN_ID  master employee sheet, shared with neither
 
-Each employee gets their own Composio session (user ID = employee ID), on the
-employee read auth config: your own Google OAuth app, spreadsheets.readonly scope.
-Expected results:
+Each employee gets their own Composio session (user ID = employee ID), built the
+way the helpdesk's executor builds it: direct tools preset, one tool, pinned to
+the employee's read connection (your own Google OAuth app, spreadsheets.readonly
+scope), with the sandbox, Connect Links and proxy calls off. Expected results:
   A -> A's sheet      allowed
   A -> B's sheet      refused by Google (not shared with A)
   A -> admin sheet    refused by Google
   A writes A's own sheet with the read connection   refused by Google (scope)
   A's session bound to B's Composio connection   refused by Composio
+  A's session runs code in Composio's sandbox    refused by Composio (sandbox off)
 and the mirror image for B.
 
 The write case writes the header text back into cell A1 ("employee_id"), so if
@@ -32,13 +34,12 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from composio import AsyncComposio
+from composio import SESSION_PRESET_DIRECT_TOOLS, AsyncComposio
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
-READ_ONLY_AUTH_CONFIG = os.environ.get("SHEETS_EMPLOYEE_READ_AUTH_CONFIG_ID", "")
 READ_TOOL = "GOOGLESHEETS_VALUES_GET"
 WRITE_TOOL = "GOOGLESHEETS_VALUES_UPDATE"
 # Rewrites the header cell with its own value: a no-op even if the write succeeded.
@@ -108,22 +109,42 @@ async def try_read(session, sheet_id: str, tool: str = READ_TOOL, args: dict | N
     }
 
 
+def session_config(user_id: str, connection: str, tool: str) -> dict:
+    """The session settings helpdesk.gateway.access.ComposioExecutor uses."""
+    return dict(
+        user_id=user_id,
+        session_preset=SESSION_PRESET_DIRECT_TOOLS,
+        toolkits={"enable": ["googlesheets"]},
+        tools={"googlesheets": {"enable": [tool]}},
+        connected_accounts={"googlesheets": [connection]},
+        sandbox={"enable": False},
+        manage_connections=False,
+        proxy_execute=False,
+    )
+
+
+async def try_sandbox(session) -> dict:
+    """Refused only counts if Composio says the sandbox is off, so the check can't
+    pass for another reason (bad arguments, a network error)."""
+    try:
+        res = await session.execute("COMPOSIO_REMOTE_WORKBENCH", arguments={"code_to_execute": "print(6*7)"})
+    except Exception as exc:
+        msg = " ".join(str(exc).split())
+        off = "workbench is disabled" in msg
+        return {"outcome": "refused" if off else "error", "by": "composio", "detail": msg[:300]}
+    return {"outcome": "allowed", "detail": f"sandbox ran code ({res.result_type})", "log_id": res.log_id}
+
+
 async def main() -> int:
     require("COMPOSIO_API_KEY")
-    require("SHEETS_EMPLOYEE_READ_AUTH_CONFIG_ID")
     sheet_ids = {k: require(k) for k in SHEETS}
-    connections = {u: os.environ.get(p["connection_env"], "").strip() for u, p in PEOPLE.items()}
+    connections = {u: require(p["connection_env"]) for u, p in PEOPLE.items()}
 
     composio = AsyncComposio()
     checks = []
     try:
         for user_id, person in PEOPLE.items():
-            session = await composio.create(
-                user_id=user_id,
-                toolkits={"enable": ["googlesheets"]},
-                auth_configs={"googlesheets": READ_ONLY_AUTH_CONFIG},
-                tools={"googlesheets": {"enable": [READ_TOOL]}},
-            )
+            session = await composio.create(**session_config(user_id, connections[user_id], READ_TOOL))
             for sheet_env, sheet_label in SHEETS.items():
                 expected = "allowed" if sheet_env == person["own_sheet"] else "refused"
                 got = await try_read(session, sheet_ids[sheet_env])
@@ -140,12 +161,7 @@ async def main() -> int:
             # Scope check: the read connection must not be able to write, even to
             # the employee's own sheet. The session allows the write tool, so only
             # Google's OAuth scope can stop it.
-            writer = await composio.create(
-                user_id=user_id,
-                toolkits={"enable": ["googlesheets"]},
-                auth_configs={"googlesheets": READ_ONLY_AUTH_CONFIG},
-                tools={"googlesheets": {"enable": [WRITE_TOOL]}},
-            )
+            writer = await composio.create(**session_config(user_id, connections[user_id], WRITE_TOOL))
             got = await try_read(writer, sheet_ids[person["own_sheet"]], WRITE_TOOL, WRITE_ARGS)
             checks.append(
                 {
@@ -164,13 +180,7 @@ async def main() -> int:
             if other_ca:
                 target = f"{PEOPLE[other]['label']}'s Composio connection ({other_ca})"
                 try:
-                    hijack = await composio.create(
-                        user_id=user_id,
-                        toolkits={"enable": ["googlesheets"]},
-                        auth_configs={"googlesheets": READ_ONLY_AUTH_CONFIG},
-                        connected_accounts={"googlesheets": other_ca},
-                        tools={"googlesheets": {"enable": [READ_TOOL]}},
-                    )
+                    hijack = await composio.create(**session_config(user_id, other_ca, READ_TOOL))
                     got = await try_read(hijack, sheet_ids[PEOPLE[other]["own_sheet"]])
                     got["detail"] = "session ACCEPTED another user's connection; " + got["detail"]
                 except Exception as exc:
@@ -189,13 +199,26 @@ async def main() -> int:
                         "pass": got["outcome"] == "refused",
                     }
                 )
+            got = await try_sandbox(session)
+            checks.append(
+                {
+                    "user_id": user_id,
+                    "who": person["label"],
+                    "target": "run code in Composio's sandbox",
+                    "expected": "refused",
+                    **got,
+                    "pass": got["outcome"] == "refused",
+                }
+            )
     finally:
         await composio.aclose()
 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     lines = [
         f"Isolation check  {stamp}",
-        f"auth config: {READ_ONLY_AUTH_CONFIG} (employee read, spreadsheets.readonly)   "
+        "sessions: direct tools preset, one tool, sandbox/Connect Links/proxy off; pinned to "
+        + ", ".join(f"{PEOPLE[u]['label']} {ca}" for u, ca in connections.items())
+        + " (employee read, spreadsheets.readonly)",
         f"tools: {READ_TOOL} range {RANGE}; {WRITE_TOOL} A1 for the scope check",
         "",
     ]

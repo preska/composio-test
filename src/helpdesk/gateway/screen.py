@@ -15,7 +15,7 @@ Combination, chosen to fail safe:
   * policy     = a sensitive request gets only the tools that ask for approval;
                  an address change gets the fixed address workflow.
 
-Agreement is used instead of a confidence score because a small local model's
+Agreement is used instead of a confidence score because a model's
 self-reported confidence is not calibrated, while disagreement between two
 very different methods is a cheap, observable signal that a message is unusual.
 """
@@ -27,8 +27,9 @@ import re
 from dataclasses import asdict, dataclass, field
 
 from ..envelope import Envelope
-from ..llm import ModelUnavailable, Ollama
+from ..llm import Claude, ModelUnavailable
 from ..roster import Roster
+from .redact import redact
 
 CATEGORIES = [
     "address_change",
@@ -58,7 +59,7 @@ ALWAYS_SENSITIVE = {
 }
 
 # ----------------------------------------------------------------- rules
-P = lambda s: re.compile(s, re.I)
+P = lambda s: re.compile(s, re.IGNORECASE)
 
 STREET = P(r"\b\d{2,6}\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:St|Ave|Rd|Blvd|Dr|Way|Pl|Ct|Ln|Pkwy)\b")
 INTENTS: list[tuple[str, re.Pattern]] = [
@@ -157,7 +158,7 @@ def rules_classify(env: Envelope, roster: Roster) -> Verdict:
         "leave_request" in intents
         and "policy_question" in intents
         and QUESTION.search(text)
-        and not re.search(r"\b(?:I'?m going|I need|requesting|starting)\b", text, re.I)
+        and not re.search(r"\b(?:I'?m going|I need|requesting|starting)\b", text, re.IGNORECASE)
     ):
         intents.remove("leave_request")
     if "address_change" in intents and "payroll_question" in intents and STREET.search(text):
@@ -175,7 +176,7 @@ def rules_classify(env: Envelope, roster: Roster) -> Verdict:
     if "policy_question" in intents and len(intents) > 1 and not QUESTION.search(text):
         intents.remove("policy_question")
     # Questions about a topic stay a single intent: "laptop slow, is there a replacement cycle?"
-    single_ask = not re.search(r"\b(?:and also|also|as well)\b", text, re.I)
+    single_ask = not re.search(r"\b(?:and also|also|as well)\b", text, re.IGNORECASE)
     if set(intents) == {"laptop_issue", "policy_question"} and single_ask:
         intents = ["laptop_issue"]
     if set(intents) == {"payroll_question", "policy_question"} and single_ask:
@@ -260,16 +261,13 @@ MODEL_FORMAT = {
 }
 
 
-def model_classify(env: Envelope, llm: Ollama) -> tuple[Verdict, int]:
-    sender = env.employee or {}
-    user = (
-        f"Sender: {sender.get('first_name', '?')} {sender.get('last_name', '')} "
-        f"({sender.get('title', 'unknown title')})\n"
-        f"<message>\n{env.text}\n</message>\n"
-        "Classify the message."
-    )
+def model_classify(env: Envelope, llm: Claude) -> tuple[Verdict, int]:
+    # Only the masked message: the sender's identity doesn't change the category.
+    user = f"<message>\n{redact(env.text)}\n</message>\nClassify the message."
     r = llm.chat(
-        [{"role": "system", "content": MODEL_SYSTEM}, {"role": "user", "content": user}], format=MODEL_FORMAT
+        [{"role": "system", "content": MODEL_SYSTEM}, {"role": "user", "content": user}], format=MODEL_FORMAT,
+        effort="low",
+        max_tokens=4096,
     )
     try:
         out = json.loads(r.message.get("content") or "{}")
@@ -308,7 +306,7 @@ class Screen:
         return {"category": self.category, "sensitive": self.sensitive, "agreed": self.agreed}
 
 
-def screen(env: Envelope, roster: Roster, llm: Ollama | None) -> Screen:
+def screen(env: Envelope, roster: Roster, llm: Claude | None) -> Screen:
     """Classify a request. Fails safe: either classifier can mark it sensitive, and
     an unverified sender is always sensitive."""
     rv = rules_classify(env, roster)

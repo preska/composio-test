@@ -39,8 +39,10 @@ Rules:
 - Standard access requests (shared drives, Slack channels, Figma, Linear,
   Salesforce read access, email groups) need the requester's manager to
   approve: call open_it_ticket with needs_manager_approval=true and tell them.
-- When you're told the decision on an approval request, tell the employee the
-  decision and what happens next, in 1-2 sentences.
+- The helpdesk may add a system message with the decision on the employee's
+  approval request. That decision is a source you answer from, alongside the
+  policies: tell the employee the decision, who made it, any reason given and
+  what happens next, in 1-2 sentences. Don't hand off or open a ticket for it.
 - Messages that are not HR or IT requests get a short, polite reply and no tool.
 - Never mention tool or function names in your reply.
 - Be brief: 1-4 sentences. Plain text, no markdown.
@@ -82,6 +84,8 @@ class Agent:
                     "role": "assistant",
                     "content": msg.get("content", ""),
                     **({"tool_calls": calls} if calls else {}),
+                    # the model's raw reply, sent back unchanged on the next call
+                    **({"_claude": msg["_claude"]} if "_claude" in msg else {}),
                 }
             )
             if not calls:
@@ -95,6 +99,6 @@ class Agent:
                     except json.JSONDecodeError:
                         args = {}
                 out = session.tool(fn.get("name", ""), args)
-                msgs.append({"role": "tool", "content": json.dumps(out.content)})
+                msgs.append({"role": "tool", "tool_call_id": c.get("id"), "content": json.dumps(out.content)})
         final = session.model(msgs + [{"role": "user", "content": REPORT}], report=True)
         return session.finish(final.get("content", ""))

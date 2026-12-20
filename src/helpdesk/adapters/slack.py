@@ -279,4 +279,7 @@ def run() -> None:
     settings = load_settings()
     if not settings.dry_run:
         settings.require_live()
+    from ..llm import Claude
+
+    Claude(providers=settings.providers()).check()  # fail at startup, not on the first message
     SocketModeHandler(build_app(), os.environ["SLACK_APP_TOKEN"]).start()

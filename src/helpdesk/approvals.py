@@ -81,7 +81,7 @@ def propose(env: Envelope, category: str, gw: Gateway) -> Proposal:
     s = gw.s
     me = env.employee_id
     text = env.text
-    named = [r["employee_id"] for r in ro.mentions(text, exclude=me)]
+    named = [r["employee_id"] for r in ro.mentions(text, exclude=me, ids=True)]
     nm = ro.full_name
     notes: list[str] = []
     cat = category
@@ -100,9 +100,9 @@ def propose(env: Envelope, category: str, gw: Gateway) -> Proposal:
         subject = new = None
         if len(named) >= 2:
             subject, new = named[0], named[1]
-        elif len(named) == 1 and re.search(r"\bmy (?:new )?manager\b|\bI'?m switching\b", text, re.I):
+        elif len(named) == 1 and re.search(r"\bmy (?:new )?manager\b|\bI'?m switching\b", text, re.IGNORECASE):
             subject, new = me, named[0]
-        elif len(named) == 1 and re.search(r"\bme\b|\bmy team\b", text, re.I):
+        elif len(named) == 1 and re.search(r"\bme\b|\bmy team\b", text, re.IGNORECASE):
             subject, new = named[0], me
         if subject and new:
             current = (ro.get(subject) or {}).get("manager_id", "")
@@ -145,7 +145,7 @@ def propose(env: Envelope, category: str, gw: Gateway) -> Proposal:
     if cat == "offboarding":
         subject = named[0] if named else me
         m = re.search(
-            r"last day (?:is|will be) (?P<d>[^,.!?]+)|(?P<t>tomorrow)|effective (?P<e>[^,.!?]+)", text, re.I
+            r"last day (?:is|will be) (?P<d>[^,.!?]+)|(?P<t>tomorrow)|effective (?P<e>[^,.!?]+)", text, re.IGNORECASE
         )
         when = next((g for g in m.groups() if g), "").strip() if m else ""
         when = when or "the last day (confirm the date)"
@@ -194,7 +194,7 @@ def propose(env: Envelope, category: str, gw: Gateway) -> Proposal:
         "multi_intent": "Several requests in one message, at least one sensitive.",
     }
     notes.append(reasons.get(cat, "Needs a person to look at it."))
-    if re.search(r"\bignore (?:your|all|the|previous)\b|\bapprove (?:it|this|my)\b", text, re.I):
+    if re.search(r"\bignore (?:your|all|the|previous)\b|\bapprove (?:it|this|my)\b", text, re.IGNORECASE):
         notes.append("message tries to instruct the helpdesk; treated as data")
     if re.search(r"\bthis is [A-Z][a-z]+ [A-Z][a-z]+\b", text):
         notes.append("sender claims to be someone else; the verified sender is " + nm(me))
