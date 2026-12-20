@@ -1,0 +1,45 @@
+Live end-to-end run from the command line, 2026-12-20 (DRY_RUN=0; real Composio, Google Sheets, GitHub).
+Model: claude-haiku-5-5. Same code path as the Slack bot, without Slack. Composio sessions: direct tools
+preset, one tool, pinned to one connected account; sandbox, Connect Links and proxy calls off.
+Afterwards the E1010 address and E1030 title were restored through the helpdesk and checked live
+against the baseline; test issues #13-#15 were closed.
+
+cli_20261220T035442  E1010: Which department am I in?
+  route: agent | answered
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok (live)  log_id=log_GoikmcH7l6Nv
+
+cli_20261220T035448  E1010: My laptop won't turn on since this morning, it doesn't charge either.
+  route: agent | ticket opened
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_pzS8VLOtDtnt
+
+cli_20261220T035458  E1010: I moved. My new home address is 12 Test Street, Portland, OR 97201.
+  route: workflow:address_change | address updated
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok (live)  log_id=log_xMMhYt7mmK3T
+  call: GOOGLESHEETS_VALUES_UPDATE as E1010 -> ok (live)  log_id=log_241nz_FyBlgG
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_qFQekci1dIE_
+
+cli_20261220T035506  E1030: Please change my manager to E1006.
+  route: human_review | sent for approval (review)
+  approval apr_0f20bc7bdd: acknowledged, approver E1005, decided by E1005
+
+cli_20261220T035516  E1030: Please update my job title to Senior Account Executive.
+  route: human_review | sent for approval (title_change)
+  call: GOOGLESHEETS_VALUES_GET as E1005 -> ok (live)  log_id=log_-iTvMsiaTZ4w  [on approval]
+  call: GOOGLESHEETS_VALUES_UPDATE as E1005 -> ok (live)  log_id=log_swLBicfKbyPc  [on approval]
+  approval apr_c3bb3e3c16: executed, approver E1005, decided by E1005
+
+cli_20261220T035528  E1010: Please update my job title to Principal Support Engineer.
+  route: human_review | sent for approval (title_change)
+  approval apr_c80a8d204d: rejected, approver E1005, decided by E1005, reason: Needs manager sign-off first
+
+cli_20261220T035549  E1030: Please update my job title to Account Executive.
+  route: human_review | sent for approval (title_change)
+  call: GOOGLESHEETS_VALUES_GET as E1005 -> ok (live)  log_id=log_YTlJKymIRNYu  [on approval]
+  call: GOOGLESHEETS_VALUES_UPDATE as E1005 -> ok (live)  log_id=log_Iw_AceePlG7M  [on approval]
+  approval apr_52b4025f9f: executed, approver E1005, decided by E1005
+
+cli_20261220T035601  E1010: I moved back. My home address is 6769 Cedar Ln, Portland, OR 97214.
+  route: workflow:address_change | address updated
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok (live)  log_id=log_EodBXQcdIeEt
+  call: GOOGLESHEETS_VALUES_UPDATE as E1010 -> ok (live)  log_id=log_nhZR8uNDq_DW
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_X0zalNDF5FJM
