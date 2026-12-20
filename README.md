@@ -273,7 +273,8 @@ as sources of truth, a secret manager, Northwind's ticketing system, multiple in
 
 ## 4. Security review: Northwind deployment considerations
 
-Detail is in the one-page [`SECURITY.md`](SECURITY.md).
+Summary below. Gaps, production needs and the questions for Northwind before rollout are in the
+one-page [`SECURITY.md`](SECURITY.md).
 
 | Question | Answer |
 |---|---|
@@ -283,18 +284,6 @@ Detail is in the one-page [`SECURITY.md`](SECURITY.md).
 | **What requires approval?** | Head of People: manager, title and employment changes, offboarding, leave, other employees' records. IT Manager: privileged access. Pay and bank changes are never automated. |
 | **What gets logged?** | Every request, classification, route, tool call (identity, arguments, result, Composio log ID), approval and reply, in an owner-only SQLite file; `helpdesk trail` prints one request. No retention policy yet. |
 | **How does access end when an employee leaves?** | Marking them inactive in the roster stops their requests and calls; `helpdesk revoke` deletes their Composio connections. Both are manual; whether revoke also revokes tokens at Google and GitHub is unconfirmed. |
-
-### Questions for Northwind before rollout
-
-| Area | Question |
-|---|---|
-| Identity | Which HR system is the source of truth, and can it send leaver events? What maps Slack users to employee IDs? |
-| Credentials | Can the Google OAuth app be Internal to your Workspace? Which secret manager holds the keys? |
-| Least privilege | Can the HR system restrict an employee to editing their own address? |
-| Approvals | Who approves when an approver is away, or is the subject? |
-| Logging | How long may logs with personal data be kept, and where? |
-| Model and data | Claude API or your cloud (Bedrock, Vertex AI)? Is zero data retention required? |
-| Operations | Which ticketing system replaces GitHub, and who owns the helpdesk in production? |
 
 ## How AI tools were used
 
