@@ -251,8 +251,11 @@ def test_connect_reports_an_expired_link_without_a_traceback(monkeypatch, capsys
 
     class FakeComposio:
         connected_accounts = NS(
-            link=lambda user_id, auth_config_id: NS(redirect_url="https://connect.example/x", wait_for_connection=expire),
+            link=lambda user_id, auth_config_id: NS(
+                id="ca_x", redirect_url="https://connect.example/x", wait_for_connection=expire
+            ),
             list=lambda user_ids: NS(items=[]),
+            get=lambda nanoid: NS(status_reason="Authorization was denied at the provider"),
         )
 
     monkeypatch.setattr("composio.Composio", FakeComposio)
@@ -260,3 +263,4 @@ def test_connect_reports_an_expired_link_without_a_traceback(monkeypatch, capsys
     assert main(["connect", "E1030", "--config", "write"]) == 1
     err = capsys.readouterr().err
     assert "EXPIRED" in err and "helpdesk connect E1030 --config write" in err
+    assert "Reason: Authorization was denied at the provider" in err

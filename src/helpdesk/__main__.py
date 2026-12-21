@@ -401,12 +401,18 @@ def cmd_connect(args) -> int:
     print(f"Connect Link for {args.user_id} ({args.config}), valid about 10 minutes:")
     print(f"  {req.redirect_url}")
     print("Open it signed in as that identity. Waiting...", flush=True)
-    from composio.exceptions import SDKError
+    from composio.exceptions import ComposioError, SDKError
 
     try:
         account = req.wait_for_connection(timeout=args.timeout)
     except (SDKError, TimeoutError) as e:
         print(f"Not connected: {e}", file=sys.stderr)
+        try:  # why, if Composio recorded it (e.g. the provider's access_denied)
+            reason = client.connected_accounts.get(req.id).status_reason
+        except ComposioError:
+            reason = None
+        if reason:
+            print(f"Reason: {reason}", file=sys.stderr)
         print(f"Run the same command again for a new link: helpdesk connect {args.user_id} --config {args.config}", file=sys.stderr)
         return 1
     print(f"Connected: {account.id} ({account.status})")

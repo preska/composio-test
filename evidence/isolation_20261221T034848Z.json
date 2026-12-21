@@ -1,0 +1,128 @@
+[
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "A's record sheet",
+    "expected": "allowed",
+    "outcome": "allowed",
+    "detail": "2 row(s); first cell = 'employee_id'",
+    "log_id": "log_U2MHyYmLA4A3",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "B's record sheet",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
+    "log_id": "log_AWAbecR0Lo8l",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "admin master sheet",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
+    "log_id": "log_egXsdZ006z__",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "write own sheet with read connection",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"Request had insufficient authentication scopes.\", \"status\": \"PERMISSION_DENIED\", \"details\": [ { \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"ACCESS_TOKEN_SCOPE_INSUFFICIENT\", \"domain\": \"googleapis.com\", \"metadata\": { \"service\": \"sheets.googlea",
+    "log_id": "log__iOBBpfBZXt3",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "Employee B's Composio connection (ca_ROIAHP3Nb8Eq)",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "composio",
+    "detail": "BadRequestError: 400 Could not find connected account(s) ca_ROIAHP3Nb8Eq belonging to user \"E1010\". Check that the IDs are correct and belong to the same user as this session.",
+    "pass": true
+  },
+  {
+    "user_id": "E1010",
+    "who": "Employee A",
+    "target": "run code in Composio's sandbox",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "composio",
+    "detail": "400 Tool COMPOSIO_REMOTE_WORKBENCH is not available because the workbench is disabled for this session.",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "A's record sheet",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
+    "log_id": "log_4P7eqCk8kmR_",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "B's record sheet",
+    "expected": "allowed",
+    "outcome": "allowed",
+    "detail": "2 row(s); first cell = 'employee_id'",
+    "log_id": "log_LSA5ii7T5s4z",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "admin master sheet",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"The caller does not have permission\", \"status\": \"PERMISSION_DENIED\" } }",
+    "log_id": "log_uz5533nSkRrE",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "write own sheet with read connection",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "failed",
+    "detail": "{ \"error\": { \"code\": 403, \"message\": \"Request had insufficient authentication scopes.\", \"status\": \"PERMISSION_DENIED\", \"details\": [ { \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\", \"reason\": \"ACCESS_TOKEN_SCOPE_INSUFFICIENT\", \"domain\": \"googleapis.com\", \"metadata\": { \"service\": \"sheets.googlea",
+    "log_id": "log_5CKCOCX2ohYe",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "Employee A's Composio connection (ca_1RtwUrIH-z51)",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "composio",
+    "detail": "BadRequestError: 400 Could not find connected account(s) ca_1RtwUrIH-z51 belonging to user \"E1030\". Check that the IDs are correct and belong to the same user as this session.",
+    "pass": true
+  },
+  {
+    "user_id": "E1030",
+    "who": "Employee B",
+    "target": "run code in Composio's sandbox",
+    "expected": "refused",
+    "outcome": "refused",
+    "by": "composio",
+    "detail": "400 Tool COMPOSIO_REMOTE_WORKBENCH is not available because the workbench is disabled for this session.",
+    "pass": true
+  }
+]
