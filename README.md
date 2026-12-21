@@ -51,7 +51,7 @@ the manual steps are below.
 | `src/helpdesk/workflows/`, `adapters/` | Address-change workflow; Slack bot |
 | `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
 | `reports/`, `evidence/` | Generated reports and live-run records |
-| `scripts/`, `tests/` | Live isolation check, diagram script; 86 offline tests |
+| `scripts/`, `tests/` | Live isolation check, diagram script; 140 offline tests |
 
 ### Configuration
 
@@ -76,7 +76,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt   # installs src/helpdesk in editable mode
 [ -f .env ] || cp .env.example .env              # never overwrites an existing .env
 ant auth login                                  # or set ANTHROPIC_API_KEY in .env
-.venv/bin/pytest                                # 86 tests, no network
+.venv/bin/pytest                                # 140 tests, no network
 ```
 
 ### Connect the live accounts
@@ -282,9 +282,10 @@ classifiers disagree on, goes to the agent, which can only answer, read, ticket 
 - The HR admin connection keeps default Sheets scopes; the gateway limits it.
 - Approvals assume one process; masking is pattern-based; test sets are small and synthetic.
 
-Assumptions: employees may change their own home address without approval; each record sheet
-holds the employee's row in row 2 with the address in column M; the People team updates payroll
-from the address ticket.
+Assumptions: employees may change their own home address without approval; home addresses are
+US street addresses (for a PO box or an address outside the US, the helpdesk asks again); each
+record sheet holds the employee's row in row 2 with the address in column M; the People team
+updates payroll from the address ticket.
 
 Not implemented: running the model on Bedrock or Vertex AI, the HR system and identity provider
 as sources of truth, a secret manager, Northwind's ticketing system, multiple instances.
@@ -307,7 +308,7 @@ one-page [`SECURITY.md`](SECURITY.md).
 
 Claude Code wrote and ran the code; I made the design decisions and checked the results. The
 Composio skill reviewed the integration against current docs and found the sandbox still
-enabled (now off); the Claude API skill guided the model integration. Verification (86 tests,
+enabled (now off); the Claude API skill guided the model integration. Verification (140 tests,
 labelled and held-out sets, the live isolation check, a live run of every route) caught an
 isolation check passing for the wrong reason, write scopes on the read-only connection, the open
 sandbox, and a resumed agent that ignored the approver; all were fixed and re-verified.

@@ -52,3 +52,19 @@ def test_address_ticket_failure_tells_the_employee(setup):
     reply, result, extra = address.run(env, gw)
     assert result == "address updated; People ticket failed"
     assert "not done yet" in reply.text and extra["ticket_error"] == "repo not found"
+
+
+def test_one_digit_house_number_is_written(env):
+    # Regression: house numbers needed 2-6 digits, so "7 Test Street" was never accepted.
+    _, store, _, gw = env
+    _, result, _ = address.run(mk("I moved. My new home address is 7 Test Street, Austin TX 78701."), gw)
+    assert result == "address updated"
+    args = store.db.execute("SELECT args_json FROM tool_calls WHERE tool=?", (WRITE,)).fetchone()[0]
+    assert "7 Test Street, Austin, TX 78701" in args
+
+
+def test_po_box_is_not_a_home_address(env):
+    _, store, _, gw = env
+    reply, result, _ = address.run(mk("new address is PO Box 123, Austin, TX 78701"), gw)
+    assert "PO box" in reply.text and result.startswith("asked for a street address")
+    assert store.db.execute("SELECT COUNT(*) FROM tool_calls").fetchone()[0] == 0

@@ -26,6 +26,7 @@ import json
 import re
 from dataclasses import asdict, dataclass, field
 
+from ..addresses import has_street_address
 from ..envelope import Envelope
 from ..llm import Claude, ModelUnavailable
 from ..roster import Roster
@@ -61,7 +62,6 @@ ALWAYS_SENSITIVE = {
 # ----------------------------------------------------------------- rules
 P = lambda s: re.compile(s, re.IGNORECASE)
 
-STREET = P(r"\b\d{2,6}\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:St|Ave|Rd|Blvd|Dr|Way|Pl|Ct|Ln|Pkwy)\b")
 INTENTS: list[tuple[str, re.Pattern]] = [
     (
         "bank_details_change",
@@ -146,7 +146,7 @@ def rules_classify(env: Envelope, roster: Roster) -> Verdict:
     for name, pat in INTENTS:
         if pat.search(text):
             intents.append(name)
-    if STREET.search(text) and "address_change" not in intents and "bank_details_change" not in intents:
+    if has_street_address(text) and "address_change" not in intents and "bank_details_change" not in intents:
         intents.append("address_change")
 
     if RECORD_Q.search(text) and QUESTION.search(text) and not CHANGE.search(text) and not others:
@@ -161,7 +161,7 @@ def rules_classify(env: Envelope, roster: Roster) -> Verdict:
         and not re.search(r"\b(?:I'?m going|I need|requesting|starting)\b", text, re.IGNORECASE)
     ):
         intents.remove("leave_request")
-    if "address_change" in intents and "payroll_question" in intents and STREET.search(text):
+    if "address_change" in intents and "payroll_question" in intents and has_street_address(text):
         intents.remove("payroll_question")
     if "title_change" in intents and "laptop_issue" in intents:
         intents.remove("laptop_issue")  # "my title in Slack" is not an IT issue

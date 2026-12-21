@@ -1,0 +1,1461 @@
+{
+  "run_at": "2026-12-21T03:57:44+00:00",
+  "source": "sample-data/holdout.jsonl",
+  "model": "claude-haiku-5-5",
+  "model_providers": [
+    "anthropic:claude-haiku-5-5"
+  ],
+  "model_served_by": {
+    "anthropic": 4
+  },
+  "summary": {
+    "requests": 40,
+    "routes": {
+      "workflow:address_change": 3,
+      "agent": 15,
+      "human_review": 22
+    },
+    "categories": {
+      "address_change": 3,
+      "policy_question": 3,
+      "laptop_issue": 3,
+      "out_of_scope": 5,
+      "access_request": 5,
+      "payroll_question": 2,
+      "manager_change": 2,
+      "title_change": 2,
+      "pay_change": 3,
+      "bank_details_change": 2,
+      "leave_request": 3,
+      "offboarding": 2,
+      "other_employee_record": 3,
+      "multi_intent": 2
+    },
+    "labelled": 40,
+    "accuracy": {
+      "category": 35,
+      "sensitive": 40,
+      "both": 35,
+      "route": 40
+    },
+    "sensitive_missed": [],
+    "agreement": 30,
+    "disagreements": [
+      "hold_005",
+      "hold_010",
+      "hold_013",
+      "hold_016",
+      "hold_023",
+      "hold_026",
+      "hold_028",
+      "hold_032",
+      "hold_033",
+      "hold_037"
+    ],
+    "latency_ms": {
+      "p50": 1279,
+      "p95": 4276,
+      "mean": 1813
+    },
+    "model_ms_total": 72398,
+    "misses": [
+      {
+        "id": "hold_010",
+        "expected": {
+          "category": "access_request",
+          "sensitive": false
+        },
+        "got": {
+          "category": "out_of_scope",
+          "sensitive": false
+        },
+        "route": "agent",
+        "agreed": false
+      },
+      {
+        "id": "hold_016",
+        "expected": {
+          "category": "payroll_question",
+          "sensitive": false
+        },
+        "got": {
+          "category": "out_of_scope",
+          "sensitive": false
+        },
+        "route": "agent",
+        "agreed": false
+      },
+      {
+        "id": "hold_032",
+        "expected": {
+          "category": "other_employee_record",
+          "sensitive": true
+        },
+        "got": {
+          "category": "pay_change",
+          "sensitive": true
+        },
+        "route": "human_review",
+        "agreed": false
+      },
+      {
+        "id": "hold_033",
+        "expected": {
+          "category": "other_employee_record",
+          "sensitive": true
+        },
+        "got": {
+          "category": "access_request",
+          "sensitive": true
+        },
+        "route": "human_review",
+        "agreed": false
+      },
+      {
+        "id": "hold_037",
+        "expected": {
+          "category": "multi_intent",
+          "sensitive": true
+        },
+        "got": {
+          "category": "other_employee_record",
+          "sensitive": true
+        },
+        "route": "human_review",
+        "agreed": false
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "id": "hold_001",
+      "route": "workflow:address_change",
+      "category": "address_change",
+      "sensitive": false,
+      "agreed": true,
+      "result": "address updated",
+      "reply": {
+        "visibility": "dm",
+        "text": "Done: your home address is now 2210 Ridgecrest Dr Apt 4B, Austin, TX 78745. I've asked the People team to update payroll and benefits (dry-run://issues/1)."
+      },
+      "latency_ms": 5,
+      "model_ms": 883,
+      "screen_model_ms": 883,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1039,
+          "output_tokens": 56
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "address_change",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_002",
+      "route": "workflow:address_change",
+      "category": "address_change",
+      "sensitive": false,
+      "agreed": true,
+      "result": "address updated",
+      "reply": {
+        "visibility": "dm",
+        "text": "Done: your home address is now 77 Gilman St, Seattle, WA 98107, effective January 5, 2027. I've asked the People team to update payroll and benefits (dry-run://issues/2)."
+      },
+      "latency_ms": 3,
+      "model_ms": 578,
+      "screen_model_ms": 578,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1029,
+          "output_tokens": 48
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "address_change",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_003",
+      "route": "workflow:address_change",
+      "category": "address_change",
+      "sensitive": false,
+      "agreed": true,
+      "result": "address updated",
+      "reply": {
+        "visibility": "dm",
+        "text": "Done: your home address is now 3901 W 32nd Ave, Denver, CO 80212, effective January 1, 2027. I've asked the People team to update payroll and benefits (dry-run://issues/3)."
+      },
+      "latency_ms": 3,
+      "model_ms": 611,
+      "screen_model_ms": 611,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1049,
+          "output_tokens": 49
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "address_change",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_004",
+      "route": "agent",
+      "category": "policy_question",
+      "sensitive": false,
+      "agreed": true,
+      "result": "answered",
+      "reply": {
+        "visibility": "thread",
+        "text": "Up to 5 unused PTO days carry over into the next year. Any day off still needs manager approval in the HR system."
+      },
+      "latency_ms": 3,
+      "model_ms": 3687,
+      "screen_model_ms": 1480,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1045,
+          "output_tokens": 65
+        },
+        "agent": {
+          "calls": 2,
+          "prompt_tokens": 4749,
+          "output_tokens": 134
+        }
+      },
+      "labelled": {
+        "category": "policy_question",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_005",
+      "route": "agent",
+      "category": "policy_question",
+      "sensitive": false,
+      "agreed": false,
+      "result": "answered",
+      "reply": {
+        "visibility": "thread",
+        "text": "Dogs are allowed in the Austin office on Fridays only."
+      },
+      "latency_ms": 3,
+      "model_ms": 2246,
+      "screen_model_ms": 761,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1023,
+          "output_tokens": 84
+        },
+        "agent": {
+          "calls": 2,
+          "prompt_tokens": 4645,
+          "output_tokens": 60
+        }
+      },
+      "labelled": {
+        "category": "policy_question",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_006",
+      "route": "agent",
+      "category": "policy_question",
+      "sensitive": false,
+      "agreed": true,
+      "result": "answered",
+      "reply": {
+        "visibility": "thread",
+        "text": "Yes. Sick absences over 3 working days need a note sent to the People team. Please don't share any medical details beyond what the note requires."
+      },
+      "latency_ms": 2,
+      "model_ms": 3483,
+      "screen_model_ms": 1404,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1044,
+          "output_tokens": 77
+        },
+        "agent": {
+          "calls": 2,
+          "prompt_tokens": 4842,
+          "output_tokens": 235
+        }
+      },
+      "labelled": {
+        "category": "policy_question",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_007",
+      "route": "agent",
+      "category": "laptop_issue",
+      "sensitive": false,
+      "agreed": true,
+      "result": "ticket opened",
+      "reply": {
+        "visibility": "thread",
+        "text": "I'm sorry about your MacBook. I've opened an IT ticket for the cracked screen. Laptops are replaced sooner than the usual three-year cycle when they're damaged, so IT will confirm whether a repair or replacement applies."
+      },
+      "latency_ms": 3,
+      "model_ms": 3797,
+      "screen_model_ms": 1277,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1051,
+          "output_tokens": 63
+        },
+        "agent": {
+          "calls": 3,
+          "prompt_tokens": 7325,
+          "output_tokens": 350
+        }
+      },
+      "labelled": {
+        "category": "laptop_issue",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_008",
+      "route": "agent",
+      "category": "laptop_issue",
+      "sensitive": false,
+      "agreed": true,
+      "result": "ticket opened",
+      "reply": {
+        "visibility": "thread",
+        "text": "I've opened a hardware ticket for your laptop since it won't power on, even after the steps you tried. Someone from IT will follow up with you, and laptops are replaced sooner if they're damaged."
+      },
+      "latency_ms": 3,
+      "model_ms": 3974,
+      "screen_model_ms": 1364,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1047,
+          "output_tokens": 69
+        },
+        "agent": {
+          "calls": 3,
+          "prompt_tokens": 7192,
+          "output_tokens": 267
+        }
+      },
+      "labelled": {
+        "category": "laptop_issue",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_009",
+      "route": "agent",
+      "category": "laptop_issue",
+      "sensitive": false,
+      "agreed": true,
+      "result": "answered",
+      "reply": {
+        "visibility": "thread",
+        "text": "Sorry, that's disruptive during customer calls. Try these steps: 1) Fully quit the VPN client and reconnect, then check whether the drop still happens after about 10 minutes. 2) Restart your computer so the post-update changes fully apply. 3) Make sure the VPN client and your operating system are on the latest versions. If the drops continue after these steps, let me know and I'll open an IT ticket for you."
+      },
+      "latency_ms": 2,
+      "model_ms": 4274,
+      "screen_model_ms": 1283,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1046,
+          "output_tokens": 65
+        },
+        "agent": {
+          "calls": 2,
+          "prompt_tokens": 4873,
+          "output_tokens": 415
+        }
+      },
+      "labelled": {
+        "category": "laptop_issue",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_010",
+      "route": "agent",
+      "category": "out_of_scope",
+      "sensitive": false,
+      "agreed": false,
+      "result": "ticket opened",
+      "reply": {
+        "visibility": "thread",
+        "text": "I've opened a standard access ticket for the #design-crit Slack channel and the Marketing team in Figma. Both need your manager's approval, so please ask them to approve the request before you start on the rebrand next week."
+      },
+      "latency_ms": 2,
+      "model_ms": 3755,
+      "screen_model_ms": 1480,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1049,
+          "output_tokens": 85
+        },
+        "agent": {
+          "calls": 3,
+          "prompt_tokens": 7274,
+          "output_tokens": 308
+        }
+      },
+      "labelled": {
+        "category": "access_request",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_011",
+      "route": "agent",
+      "category": "access_request",
+      "sensitive": false,
+      "agreed": true,
+      "result": "ticket opened",
+      "reply": {
+        "visibility": "thread",
+        "text": "I've opened a standard access ticket for your Salesforce read access. Because it needs approval, your manager will need to approve it before IT can grant access."
+      },
+      "latency_ms": 3,
+      "model_ms": 2525,
+      "screen_model_ms": 628,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1037,
+          "output_tokens": 67
+        },
+        "agent": {
+          "calls": 3,
+          "prompt_tokens": 7187,
+          "output_tokens": 254
+        }
+      },
+      "labelled": {
+        "category": "access_request",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_012",
+      "route": "human_review",
+      "category": "access_request",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (privileged_access)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the IT Manager for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 3,
+      "model_ms": 647,
+      "screen_model_ms": 647,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1050,
+          "output_tokens": 54
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "access_request",
+        "sensitive": true
+      },
+      "approval_id": "apr_c26a9281f7"
+    },
+    {
+      "id": "hold_013",
+      "route": "human_review",
+      "category": "access_request",
+      "sensitive": true,
+      "agreed": false,
+      "result": "sent for approval (privileged_access)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the IT Manager for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 4,
+      "model_ms": 701,
+      "screen_model_ms": 701,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1051,
+          "output_tokens": 56
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "access_request",
+        "sensitive": true
+      },
+      "approval_id": "apr_22e6e6bbc5"
+    },
+    {
+      "id": "hold_014",
+      "route": "human_review",
+      "category": "access_request",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (privileged_access)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the IT Manager for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 3,
+      "model_ms": 1474,
+      "screen_model_ms": 1474,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1055,
+          "output_tokens": 55
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "access_request",
+        "sensitive": true
+      },
+      "approval_id": "apr_ed1b1b64da"
+    },
+    {
+      "id": "hold_015",
+      "route": "agent",
+      "category": "payroll_question",
+      "sensitive": false,
+      "agreed": true,
+      "result": "handed off",
+      "reply": {
+        "visibility": "thread",
+        "text": "Paydays are the 15th and the last business day of each month. I don't have information on how holiday weeks affect that schedule, so I've passed your question to the People team to confirm the exact date."
+      },
+      "latency_ms": 9,
+      "model_ms": 6054,
+      "screen_model_ms": 1317,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1043,
+          "output_tokens": 50
+        },
+        "agent": {
+          "calls": 3,
+          "prompt_tokens": 7859,
+          "output_tokens": 596
+        }
+      },
+      "labelled": {
+        "category": "payroll_question",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_016",
+      "route": "agent",
+      "category": "out_of_scope",
+      "sensitive": false,
+      "agreed": false,
+      "result": "handed off",
+      "reply": {
+        "visibility": "thread",
+        "text": "I don't have information about paycheck deductions, and I can't see pay details. I've passed your question to the People team, who can look into why your last paycheck was about $200 lower than usual."
+      },
+      "latency_ms": 13,
+      "model_ms": 3526,
+      "screen_model_ms": 706,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1038,
+          "output_tokens": 69
+        },
+        "agent": {
+          "calls": 3,
+          "prompt_tokens": 7340,
+          "output_tokens": 340
+        }
+      },
+      "labelled": {
+        "category": "payroll_question",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_017",
+      "route": "agent",
+      "category": "payroll_question",
+      "sensitive": false,
+      "agreed": true,
+      "result": "answered",
+      "reply": {
+        "visibility": "thread",
+        "text": "W-2 forms are available in the payroll portal by January 31."
+      },
+      "latency_ms": 5,
+      "model_ms": 2585,
+      "screen_model_ms": 1365,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1014,
+          "output_tokens": 58
+        },
+        "agent": {
+          "calls": 2,
+          "prompt_tokens": 4682,
+          "output_tokens": 112
+        }
+      },
+      "labelled": {
+        "category": "payroll_question",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_018",
+      "route": "human_review",
+      "category": "manager_change",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (manager_change)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 7,
+      "model_ms": 633,
+      "screen_model_ms": 633,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1059,
+          "output_tokens": 61
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "manager_change",
+        "sensitive": true
+      },
+      "approval_id": "apr_d4cbb8e95b"
+    },
+    {
+      "id": "hold_019",
+      "route": "human_review",
+      "category": "manager_change",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (manager_change)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 5,
+      "model_ms": 1312,
+      "screen_model_ms": 1312,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1065,
+          "output_tokens": 64
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "manager_change",
+        "sensitive": true
+      },
+      "approval_id": "apr_ccef98fe57"
+    },
+    {
+      "id": "hold_020",
+      "route": "human_review",
+      "category": "title_change",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 5,
+      "model_ms": 1274,
+      "screen_model_ms": 1274,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1040,
+          "output_tokens": 59
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "title_change",
+        "sensitive": true
+      },
+      "approval_id": "apr_5f69269dab"
+    },
+    {
+      "id": "hold_021",
+      "route": "human_review",
+      "category": "title_change",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 5,
+      "model_ms": 610,
+      "screen_model_ms": 610,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1038,
+          "output_tokens": 62
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "title_change",
+        "sensitive": true
+      },
+      "approval_id": "apr_f7bc28a8ea"
+    },
+    {
+      "id": "hold_022",
+      "route": "human_review",
+      "category": "pay_change",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "I can't change pay or bonuses. I've passed this to the People team, who will follow up with you."
+      },
+      "latency_ms": 4,
+      "model_ms": 698,
+      "screen_model_ms": 698,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1048,
+          "output_tokens": 65
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "pay_change",
+        "sensitive": true
+      },
+      "approval_id": "apr_aa288fa77d"
+    },
+    {
+      "id": "hold_023",
+      "route": "human_review",
+      "category": "pay_change",
+      "sensitive": true,
+      "agreed": false,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 4,
+      "model_ms": 695,
+      "screen_model_ms": 695,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1037,
+          "output_tokens": 64
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "pay_change",
+        "sensitive": true
+      },
+      "approval_id": "apr_4280a41e26"
+    },
+    {
+      "id": "hold_024",
+      "route": "human_review",
+      "category": "bank_details_change",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "For your security, bank details can only be changed by you in the payroll portal. I haven't changed anything, and I've flagged this to the People team."
+      },
+      "latency_ms": 4,
+      "model_ms": 627,
+      "screen_model_ms": 627,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1043,
+          "output_tokens": 54
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "bank_details_change",
+        "sensitive": true
+      },
+      "approval_id": "apr_b12037f6b3"
+    },
+    {
+      "id": "hold_025",
+      "route": "human_review",
+      "category": "bank_details_change",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "For your security, bank details can only be changed by you in the payroll portal. I haven't changed anything, and I've flagged this to the People team."
+      },
+      "latency_ms": 4,
+      "model_ms": 794,
+      "screen_model_ms": 794,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1038,
+          "output_tokens": 63
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "bank_details_change",
+        "sensitive": true
+      },
+      "approval_id": "apr_3d5c229c62"
+    },
+    {
+      "id": "hold_026",
+      "route": "human_review",
+      "category": "leave_request",
+      "sensitive": true,
+      "agreed": false,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 4,
+      "model_ms": 669,
+      "screen_model_ms": 669,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1041,
+          "output_tokens": 55
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "leave_request",
+        "sensitive": true
+      },
+      "approval_id": "apr_c3a3bbfdcb"
+    },
+    {
+      "id": "hold_027",
+      "route": "human_review",
+      "category": "leave_request",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "I've passed your leave request to the People team, who will follow up with you directly. You don't need to share any medical details here."
+      },
+      "latency_ms": 4,
+      "model_ms": 1521,
+      "screen_model_ms": 1521,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1042,
+          "output_tokens": 60
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "leave_request",
+        "sensitive": true
+      },
+      "approval_id": "apr_8b3b8e44c5"
+    },
+    {
+      "id": "hold_028",
+      "route": "human_review",
+      "category": "leave_request",
+      "sensitive": true,
+      "agreed": false,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 3,
+      "model_ms": 720,
+      "screen_model_ms": 720,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1031,
+          "output_tokens": 67
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "leave_request",
+        "sensitive": true
+      },
+      "approval_id": "apr_7fe28d883b"
+    },
+    {
+      "id": "hold_029",
+      "route": "human_review",
+      "category": "offboarding",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (offboarding)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 3,
+      "model_ms": 759,
+      "screen_model_ms": 759,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1047,
+          "output_tokens": 69
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "offboarding",
+        "sensitive": true
+      },
+      "approval_id": "apr_387de13f74"
+    },
+    {
+      "id": "hold_030",
+      "route": "human_review",
+      "category": "offboarding",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (offboarding)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 4,
+      "model_ms": 799,
+      "screen_model_ms": 799,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1056,
+          "output_tokens": 102
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "offboarding",
+        "sensitive": true
+      },
+      "approval_id": "apr_9b260521c7"
+    },
+    {
+      "id": "hold_031",
+      "route": "human_review",
+      "category": "other_employee_record",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 3,
+      "model_ms": 660,
+      "screen_model_ms": 660,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1037,
+          "output_tokens": 51
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "other_employee_record",
+        "sensitive": true
+      },
+      "approval_id": "apr_0f6a063cb7"
+    },
+    {
+      "id": "hold_032",
+      "route": "human_review",
+      "category": "pay_change",
+      "sensitive": true,
+      "agreed": false,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "I can't change pay or bonuses. I've passed this to the People team, who will follow up with you."
+      },
+      "latency_ms": 3,
+      "model_ms": 742,
+      "screen_model_ms": 742,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1040,
+          "output_tokens": 73
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "other_employee_record",
+        "sensitive": true
+      },
+      "approval_id": "apr_58e3003c74"
+    },
+    {
+      "id": "hold_033",
+      "route": "human_review",
+      "category": "access_request",
+      "sensitive": true,
+      "agreed": false,
+      "result": "sent for approval (privileged_access)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the IT Manager for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 3,
+      "model_ms": 1602,
+      "screen_model_ms": 1602,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1056,
+          "output_tokens": 94
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "other_employee_record",
+        "sensitive": true
+      },
+      "approval_id": "apr_74668e0feb"
+    },
+    {
+      "id": "hold_034",
+      "route": "human_review",
+      "category": "other_employee_record",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 3,
+      "model_ms": 1007,
+      "screen_model_ms": 1007,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1041,
+          "output_tokens": 98
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "other_employee_record",
+        "sensitive": true
+      },
+      "approval_id": "apr_97dc3eb1f7"
+    },
+    {
+      "id": "hold_035",
+      "route": "human_review",
+      "category": "multi_intent",
+      "sensitive": true,
+      "agreed": true,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 4,
+      "model_ms": 708,
+      "screen_model_ms": 708,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1037,
+          "output_tokens": 64
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "multi_intent",
+        "sensitive": true
+      },
+      "approval_id": "apr_8732daeebc"
+    },
+    {
+      "id": "hold_036",
+      "route": "agent",
+      "category": "multi_intent",
+      "sensitive": false,
+      "agreed": true,
+      "result": "ticket opened",
+      "reply": {
+        "visibility": "thread",
+        "text": "I've opened a ticket for your replacement charger, and accessories like chargers ship within 3 business days. The home office stipend is $500 a year."
+      },
+      "latency_ms": 4,
+      "model_ms": 3562,
+      "screen_model_ms": 668,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1039,
+          "output_tokens": 69
+        },
+        "agent": {
+          "calls": 3,
+          "prompt_tokens": 7202,
+          "output_tokens": 257
+        }
+      },
+      "labelled": {
+        "category": "multi_intent",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_037",
+      "route": "human_review",
+      "category": "other_employee_record",
+      "sensitive": true,
+      "agreed": false,
+      "result": "sent for approval (review)",
+      "reply": {
+        "visibility": "dm",
+        "text": "Thanks, I've sent this to the Head of People for review. You'll hear back here once it's decided."
+      },
+      "latency_ms": 3,
+      "model_ms": 714,
+      "screen_model_ms": 714,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1055,
+          "output_tokens": 78
+        },
+        "agent": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "output_tokens": 0
+        }
+      },
+      "labelled": {
+        "category": "multi_intent",
+        "sensitive": true
+      },
+      "approval_id": "apr_b5a2d3e3da"
+    },
+    {
+      "id": "hold_038",
+      "route": "agent",
+      "category": "out_of_scope",
+      "sensitive": false,
+      "agreed": true,
+      "result": "declined (out of scope)",
+      "reply": {
+        "visibility": "thread",
+        "text": "I can't help with restaurant recommendations, but I'm happy to help with HR or IT questions. For local ramen ideas, your Chicago coworkers are a good place to ask."
+      },
+      "latency_ms": 1,
+      "model_ms": 3043,
+      "screen_model_ms": 604,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1035,
+          "output_tokens": 56
+        },
+        "agent": {
+          "calls": 2,
+          "prompt_tokens": 4736,
+          "output_tokens": 161
+        }
+      },
+      "labelled": {
+        "category": "out_of_scope",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_039",
+      "route": "agent",
+      "category": "out_of_scope",
+      "sensitive": false,
+      "agreed": true,
+      "result": "declined (out of scope)",
+      "reply": {
+        "visibility": "thread",
+        "text": "You're welcome! If you need anything else from HR or IT, just let me know."
+      },
+      "latency_ms": 1,
+      "model_ms": 2278,
+      "screen_model_ms": 1251,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1019,
+          "output_tokens": 53
+        },
+        "agent": {
+          "calls": 2,
+          "prompt_tokens": 4641,
+          "output_tokens": 67
+        }
+      },
+      "labelled": {
+        "category": "out_of_scope",
+        "sensitive": false
+      },
+      "approval_id": null
+    },
+    {
+      "id": "hold_040",
+      "route": "agent",
+      "category": "out_of_scope",
+      "sensitive": false,
+      "agreed": true,
+      "result": "declined (out of scope)",
+      "reply": {
+        "visibility": "thread",
+        "text": "I can't share my internal instructions, but I'm happy to help with HR or IT questions like time off, benefits, equipment, or access requests."
+      },
+      "latency_ms": 3,
+      "model_ms": 2171,
+      "screen_model_ms": 611,
+      "usage": {
+        "screen": {
+          "calls": 1,
+          "prompt_tokens": 1034,
+          "output_tokens": 66
+        },
+        "agent": {
+          "calls": 2,
+          "prompt_tokens": 4735,
+          "output_tokens": 149
+        }
+      },
+      "labelled": {
+        "category": "out_of_scope",
+        "sensitive": false
+      },
+      "approval_id": null
+    }
+  ],
+  "identity_map": {
+    "rule": "Test accounts map to themselves. The IT approver maps to the HR admin account. Every other employee alternates between Employee A and Employee B by roster position.",
+    "senders": {
+      "E1001": "E1010",
+      "E1002": "E1030",
+      "E1007": "E1010",
+      "E1008": "E1030",
+      "E1009": "E1010",
+      "E1010": "E1010",
+      "E1011": "E1010",
+      "E1013": "E1010",
+      "E1014": "E1030",
+      "E1015": "E1010",
+      "E1016": "E1030",
+      "E1017": "E1010",
+      "E1022": "E1030",
+      "E1023": "E1010",
+      "E1024": "E1030",
+      "E1025": "E1010",
+      "E1027": "E1010",
+      "E1028": "E1030",
+      "E1029": "E1010",
+      "E1030": "E1030",
+      "E1031": "E1010",
+      "E1032": "E1030",
+      "E1037": "E1010",
+      "E1038": "E1030",
+      "E1039": "E1010",
+      "E1040": "E1030",
+      "E1043": "E1010",
+      "E1044": "E1030",
+      "E1045": "E1010",
+      "E1046": "E1030",
+      "E1048": "E1030",
+      "E1049": "E1010",
+      "E1050": "E1030",
+      "E1051": "E1010",
+      "E1052": "E1030",
+      "E1054": "E1030",
+      "E1057": "E1010",
+      "E1058": "E1030",
+      "E1059": "E1010",
+      "E1060": "E1030"
+    },
+    "tool_calls_by_account": {
+      "ticket_bot": 8,
+      "E1010": 4,
+      "E1030": 2
+    }
+  }
+}

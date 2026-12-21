@@ -33,7 +33,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 [ -f .env ] || cp .env.example .env              # never overwrite an existing .env
 chmod 600 .env                                   # owner-only, before any secret goes in
-.venv/bin/pytest                                 # expect "86 passed", no network
+.venv/bin/pytest                                 # expect "140 passed", no network
 ```
 
 **STOP** if tests fail.

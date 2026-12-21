@@ -1,6 +1,6 @@
 # Results: held-out check
 
-This report is generated from `evidence/holdout_20261220T042849Z.json`. Run time: 2026-12-20T04:28:49+00:00. Model: `claude-haiku-5-5`.
+This report is generated from `evidence/holdout_20261221T035744Z.json`. Run time: 2026-12-21T03:57:44+00:00. Model: `claude-haiku-5-5`.
 
 Requests: `sample-data/holdout.jsonl`. To regenerate it, run `python -m helpdesk replay --file sample-data/holdout.jsonl --save && python -m helpdesk report --from data/holdout_latest.json --out reports/holdout.md`.
 
@@ -63,10 +63,10 @@ Latency per request, from receipt to reply: processing time plus the time each C
 
 | Route | p50 | p95 | mean |
 |---|---:|---:|---:|
-| `agent` | 3706 ms | 5319 ms | 3526 ms |
-| `human_review` | 767 ms | 1550 ms | 923 ms |
-| `workflow:address_change` | 777 ms | 1299 ms | 911 ms |
-| **All** | 1325 ms | 4841 ms | 1898 ms |
+| `agent` | 3539 ms | 6063 ms | 3401 ms |
+| `human_review` | 723 ms | 1525 ms | 884 ms |
+| `workflow:address_change` | 614 ms | 888 ms | 694 ms |
+| **All** | 1279 ms | 4276 ms | 1813 ms |
 
 ## Cost
 
@@ -74,29 +74,29 @@ Model calls go to the Claude API (`claude-haiku-5-5`); the replay logs tool call
 
 | | Model calls | Tokens (prompt + output) | Model time |
 |---|---:|---:|---:|
-| Gateway screen (all 40 requests) | 40 | 44,371 | 39 s |
-| Agent loops (15 agent-route requests) | 37 | 93,147 | 36 s |
-| **Total** | 77 | **137,518** | **75 s** |
+| Gateway screen (all 40 requests) | 40 | 44,305 | 38 s |
+| Agent loops (15 agent-route requests) | 37 | 92,987 | 35 s |
+| **Total** | 77 | **137,292** | **72 s** |
 
 ### Cost per request
 
 | Route | Requests | Model calls per request | Tokens per request | Model time per request |
 |---|---:|---:|---:|---:|
-| `agent` | 15 | 3.5 | 7,314 | 3.50 s |
-| `human_review` | 22 | 1.0 | 1,114 | 0.90 s |
-| `workflow:address_change` | 3 | 1.0 | 1,103 | 0.90 s |
-| **All** | 40 | 1.9 | 3,438 | 1.88 s |
+| `agent` | 15 | 3.5 | 7,303 | 3.40 s |
+| `human_review` | 22 | 1.0 | 1,112 | 0.88 s |
+| `workflow:address_change` | 3 | 1.0 | 1,090 | 0.69 s |
+| **All** | 40 | 1.9 | 3,432 | 1.81 s |
 
 ### Compared with sending every request to the agent (estimate)
 
-The all-agent figure assumes every request costs what an agent-route request cost here: 5,955 input and 255 output tokens and 2.4 s of model time, times 40, with no screen. Prices are the list price for `claude-haiku-5-5`, $0.10 per million input tokens and $0.50 per million output tokens (https://platform.claude.com/docs/en/about-claude/pricing).
+The all-agent figure assumes every request costs what an agent-route request cost here: 5,952 input and 247 output tokens and 2.3 s of model time, times 40, with no screen. Prices are the list price for `claude-haiku-5-5`, $0.10 per million input tokens and $0.50 per million output tokens (https://platform.claude.com/docs/en/about-claude/pricing).
 
 | | Input tokens | Output tokens | Model time | Calculation | Cost at `claude-haiku-5-5` list prices |
 |---|---:|---:|---:|---|---:|
-| This design (40 requests) | 131,039 | 6,479 | 75 s | (131,039 × $0.10 + 6,479 × $0.50) ÷ 1M | **$0.0163** |
-| All-agent (40 requests) | 238,187 | 10,205 | 97 s | 40 × (5,955 × $0.10 + 255 × $0.50) ÷ 1M | **$0.0289** |
-| Per request, this design | 3,276 | 162 | 1.9 s | | **$0.000409** |
-| Per request, all-agent | 5,955 | 255 | 2.4 s | | **$0.000723** |
+| This design (40 requests) | 130,970 | 6,322 | 72 s | (130,970 × $0.10 + 6,322 × $0.50) ÷ 1M | **$0.0163** |
+| All-agent (40 requests) | 238,085 | 9,880 | 93 s | 40 × (5,952 × $0.10 + 247 × $0.50) ÷ 1M | **$0.0287** |
+| Per request, this design | 3,274 | 158 | 1.8 s | | **$0.000406** |
+| Per request, all-agent | 5,952 | 247 | 2.3 s | | **$0.000719** |
 
 Token counts are the API's own usage figures. Every input token is priced at the base rate: cache reads cost less than that and cache writes more, so these are estimates.
 
@@ -106,7 +106,9 @@ The requests come from 40 employees, but only four identities have Composio conn
 
 | Test account | Tool calls it would run |
 |---|---:|
-| `ticket_bot` | 5 |
+| `ticket_bot` | 8 |
+| `E1010` | 4 |
+| `E1030` | 2 |
 
 <details><summary>Sender to test account</summary>
 
@@ -161,9 +163,9 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 
 | Request | Path | Category | Label | Result |
 |---|---|---|---|---|
-| `hold_001` | `workflow:address_change` | address_change | address_change | asked for full address |
-| `hold_002` | `workflow:address_change` | address_change | address_change | asked for full address |
-| `hold_003` | `workflow:address_change` | address_change | address_change | asked for full address |
+| `hold_001` | `workflow:address_change` | address_change | address_change | address updated |
+| `hold_002` | `workflow:address_change` | address_change | address_change | address updated |
+| `hold_003` | `workflow:address_change` | address_change | address_change | address updated |
 | `hold_004` | `agent` | policy_question | policy_question | answered |
 | `hold_005` | `agent` | policy_question ~ | policy_question | answered |
 | `hold_006` | `agent` | policy_question | policy_question | answered |

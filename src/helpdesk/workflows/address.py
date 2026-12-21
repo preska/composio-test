@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta
 
+from ..addresses import PO_BOX, find_address
 from ..envelope import Envelope, Reply
 from ..gateway.access import (
     ADDRESS_COL,
@@ -26,12 +27,6 @@ from ..gateway.access import (
 )
 from ..gateway.access import Access as Gateway
 
-ADDRESS = re.compile(
-    r"(?P<street>\d{2,6}\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Way|Place|Pl|Court|Ct|Lane|Ln|Parkway|Pkwy)\.?)"
-    r"(?P<unit>,?\s*(?i:apt|unit|suite|#)\s*[\w-]+)?"
-    r",\s*(?P<city>[A-Z][A-Za-z .'-]+?),\s*(?P<state>[A-Z]{2})\s+(?P<zip>\d{5})"
-    r"(?:\s*\((?P<unit2>(?i:apt|unit|suite)[^)]*)\))?",
-)
 MONTHS = {
     m: i
     for i, m in enumerate(
@@ -41,12 +36,9 @@ MONTHS = {
 
 
 def extract_address(text: str) -> str | None:
-    m = ADDRESS.search(text)
-    if not m:
-        return None
-    unit = (m.group("unit") or "").strip(" ,") or (m.group("unit2") or "")
-    street = m.group("street") + (f" {unit}" if unit else "")
-    return f"{street}, {m.group('city').strip()}, {m.group('state')} {m.group('zip')}"
+    """The full home address in the message, normalized, or None."""
+    a = find_address(text)
+    return str(a) if a else None
 
 
 def extract_effective_date(text: str, received_at: str) -> date | None:
@@ -84,6 +76,16 @@ def run(env: Envelope, gw: Gateway) -> tuple[Reply, str, dict]:
     me = env.employee_id
     s = gw.s
     address = extract_address(env.text)
+    if not address and PO_BOX.search(env.text):
+        return (
+            Reply(
+                "dm",
+                "I can update your home address, but it needs to be a street address, not a PO box. "
+                "Please send your home address, including street, city, state and ZIP.",
+            ),
+            "asked for a street address (PO box given)",
+            {},
+        )
     if not address:
         return (
             Reply(
