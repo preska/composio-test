@@ -4,7 +4,7 @@ A Slack helpdesk prototype for Northwind's HR and IT requests. Code routes each 
 agent on Claude Haiku answers routine ones; sensitive changes wait for a named approver. Every
 tool call runs through [Composio](https://docs.composio.dev) as the employee who asked.
 
-**Contents:** [1. Setup](#1-setup) · [2. Results](#2-results) · [3. Architecture](#3-architecture) ·
+**Contents:** [1. Setup](#1-setup) ([with a coding agent](#set-up-with-a-coding-agent)) · [2. Results](#2-results) · [3. Architecture](#3-architecture) ·
 [4. Security review](#4-security-review-northwind-deployment-considerations) ·
 [How AI tools were used](#how-ai-tools-were-used)
 
@@ -17,6 +17,21 @@ tool call runs through [Composio](https://docs.composio.dev) as the employee who
 | **Purpose** | Handle routine HR and IT requests in Slack without the agent ever exceeding the requester's own access |
 | **Capabilities** | Answer policy questions, read the requester's own record, change their home address, open IT tickets, route sensitive requests to an approver |
 | **Out of scope** | A production HR system and identity provider (a CSV roster stands in), private ticketing, multiple instances, automatic retry |
+
+### Set up with a coding agent
+
+Open the repository in Claude Code, Codex, Cursor or another coding agent and paste:
+
+```text
+Set up this repository by following AGENTS.md, stage by stage. Do everything you can
+yourself, stop where it says STOP, and tell me exactly what I need to do at each step
+that needs my accounts. Never show or commit secrets, and keep DRY_RUN=1 unless I ask
+for a live run.
+```
+
+The agent installs, tests and replays without accounts. For live runs it prepares each step
+and hands you the sign-ins and console work. [`AGENTS.md`](AGENTS.md) is the runbook it follows;
+the manual steps are below.
 
 ### Prerequisites
 
@@ -36,7 +51,7 @@ tool call runs through [Composio](https://docs.composio.dev) as the employee who
 | `src/helpdesk/workflows/`, `adapters/` | Address-change workflow; Slack bot |
 | `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
 | `reports/`, `evidence/` | Generated reports and live-run records |
-| `scripts/`, `tests/` | Live isolation check, diagram script; 76 offline tests |
+| `scripts/`, `tests/` | Live isolation check, diagram script; 86 offline tests |
 
 ### Configuration
 
@@ -59,9 +74,9 @@ Copy `.env.example` to `.env` (git-ignored); each variable is documented there.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt   # installs src/helpdesk in editable mode
-cp .env.example .env
+[ -f .env ] || cp .env.example .env              # never overwrites an existing .env
 ant auth login                                  # or set ANTHROPIC_API_KEY in .env
-.venv/bin/pytest                                # 76 tests, no network
+.venv/bin/pytest                                # 86 tests, no network
 ```
 
 ### Connect the live accounts
@@ -72,33 +87,32 @@ ant auth login                                  # or set ANTHROPIC_API_KEY in .e
    client with redirect URI `https://backend.composio.dev/api/v3/toolkits/auth/callback`.
 3. In Composio **Auth Configs**, create these and put each `ac_...` ID in `.env`:
 
-   | Auth config | Toolkit | Authentication |
-   |---|---|---|
-   | `googlesheets-employee-read` | googlesheets | Your client from step 2, `spreadsheets.readonly` only |
-   | `googlesheets-employee-write` | googlesheets | Composio managed |
-   | `googlesheets-hr-admin` | googlesheets | Composio managed |
-   | `github-tickets` | github | `repo` scope |
+   | Auth config | Toolkit | Authentication | `.env` setting |
+   |---|---|---|---|
+   | `googlesheets-employee-read` | googlesheets | Your client from step 2, `spreadsheets.readonly` only | `SHEETS_EMPLOYEE_READ_AUTH_CONFIG_ID` |
+   | `googlesheets-employee-write` | googlesheets | Composio managed | `SHEETS_EMPLOYEE_WRITE_AUTH_CONFIG_ID` |
+   | `googlesheets-hr-admin` | googlesheets | Composio managed | `SHEETS_READWRITE_AUTH_CONFIG_ID` |
+   | `github-tickets` | github | `repo` scope | `GITHUB_AUTH_CONFIG_ID` |
+
+   Set `GITHUB_TICKETS_REPO` to the `owner/repo` that tickets go to.
 
 4. In the HR admin's Google account, import `sample-data/employees.csv` as the master sheet
    (keep the row order). Create a record sheet per test employee (header in row 1, their row in
    row 2), shared only with them. Put the sheet IDs in `.env`.
-5. Connect each identity through a Connect Link (valid about 10 minutes). Run both calls per row
-   below and put each `ca_...` ID in `.env`:
+5. Connect each identity. Each command prints a Connect Link (valid about 10 minutes), waits
+   while you sign in as that identity, then prints the `ca_...` ID and the `.env` setting it
+   belongs in:
 
    ```bash
-   curl -s -X POST https://backend.composio.dev/api/v3.1/tool_router/session \
-     -H "x-api-key: $COMPOSIO_API_KEY" -H "Content-Type: application/json" \
-     -d '{"user_id":"E1010","toolkits":{"enable":["googlesheets"]},"auth_configs":{"googlesheets":"ac_..."}}'
-   curl -s -X POST https://backend.composio.dev/api/v3.1/tool_router/session/<session_id>/link \
-     -H "x-api-key: $COMPOSIO_API_KEY" -H "Content-Type: application/json" -d '{"toolkit":"googlesheets"}'
+   .venv/bin/python -m helpdesk connect E1010 --config read     # repeat per row below
    ```
 
-   | `user_id` | Auth config | `.env` setting |
-   |---|---|---|
-   | `E1010` (Employee A) | employee-read · employee-write | `CONNECTION_A_ID` · `CONNECTION_A_WRITE_ID` |
-   | `E1030` (Employee B) | employee-read · employee-write | `CONNECTION_B_ID` · `CONNECTION_B_WRITE_ID` |
-   | `E1005` (HR admin) | hr-admin | `CONNECTION_ADMIN_ID` |
-   | `ticket_bot` | github-tickets (`"toolkit":"github"`) | `CONNECTION_TICKET_BOT_ID` |
+   | `user_id` | `--config` | Sign in as | `.env` setting |
+   |---|---|---|---|
+   | `E1010` (Employee A) | `read` · `write` | Employee A's Google account | `CONNECTION_A_ID` · `CONNECTION_A_WRITE_ID` |
+   | `E1030` (Employee B) | `read` · `write` | Employee B's Google account | `CONNECTION_B_ID` · `CONNECTION_B_WRITE_ID` |
+   | `E1005` (HR admin) | `admin` | The HR admin's Google account | `CONNECTION_ADMIN_ID` |
+   | `ticket_bot` | `github` | The GitHub account that opens tickets | `CONNECTION_TICKET_BOT_ID` |
 
 6. Verify isolation; expect `12/12 checks passed`:
 
@@ -106,9 +120,11 @@ ant auth login                                  # or set ANTHROPIC_API_KEY in .e
    .venv/bin/python scripts/isolation_check.py
    ```
 
-7. Create the Slack app from [`slack-manifest.yaml`](slack-manifest.yaml) (Socket Mode) and an
-   app-level token with `connections:write`. Create `#ask-hr-it` and a private `#hr-approvals`,
-   invite `@helpdesk` to both, and fill in the Slack section of `.env`.
+7. At [api.slack.com/apps](https://api.slack.com/apps), create the app from
+   [`slack-manifest.yaml`](slack-manifest.yaml) (Socket Mode) and install it to the workspace
+   (the bot token, `xoxb-`). Under **Basic Information → App-Level Tokens**, create a token with
+   `connections:write` (`xapp-`). Create `#ask-hr-it` and a private `#hr-approvals`, run
+   `/invite @helpdesk` in both, and fill in the Slack section of `.env`.
 
 ### Run the bot
 
@@ -121,7 +137,7 @@ missing. A call runs live only if `DRY_RUN=0` and its identity is in `LIVE_USERS
 
 | Symptom | Fix |
 |---|---|
-| Startup lists missing settings | Fill in the named `.env` values |
+| Startup lists missing settings | Run `helpdesk check` and fill in the named `.env` values |
 | `no connected account configured for <user> / <tool>` | Set that identity's `CONNECTION_*_ID` |
 | Calls are logged but nothing changes | Set `DRY_RUN=0` and add the identity to `LIVE_USERS` |
 | Connect Link fails | It expired; request a new one |
@@ -134,6 +150,8 @@ Other commands (`.venv/bin/python -m helpdesk <command>`):
 | `demo` | One request per route, then the agent's failure cases |
 | `approvals` · `approve <id> --as <emp>` · `reject <id> --as <emp> --reason "…"` | Decide approval items |
 | `trail <request_id>` | The audit record for one request |
+| `check [--model]` | Name every setting still missing, never values; `--model` also verifies model credentials |
+| `connect <user> --config <read\|write\|admin\|github>` · `connections <user>` | Connect an identity · list its connected accounts |
 | `revoke <emp> [--yes]` | Delete an employee's Composio connections |
 
 ### Replay the sample requests
@@ -289,7 +307,7 @@ one-page [`SECURITY.md`](SECURITY.md).
 
 Claude Code wrote and ran the code; I made the design decisions and checked the results. The
 Composio skill reviewed the integration against current docs and found the sandbox still
-enabled (now off); the Claude API skill guided the model integration. Verification (76 tests,
+enabled (now off); the Claude API skill guided the model integration. Verification (86 tests,
 labelled and held-out sets, the live isolation check, a live run of every route) caught an
 isolation check passing for the wrong reason, write scopes on the read-only connection, the open
 sandbox, and a resumed agent that ignored the approver; all were fixed and re-verified.

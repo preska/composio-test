@@ -267,16 +267,10 @@ def run() -> None:
     from slack_bolt.adapter.socket_mode import SocketModeHandler
 
     logging.basicConfig(level=logging.INFO)
-    for k in (
-        "SLACK_BOT_TOKEN",
-        "SLACK_APP_TOKEN",
-        "SLACK_HELPDESK_CHANNEL",
-        "SLACK_APPROVALS_CHANNEL",
-        "SLACK_USER_MAP",
-    ):
-        if not os.environ.get(k):
-            raise SystemExit(f"Missing {k} in .env (see .env.example)")
     settings = load_settings()
+    missing = settings.missing_for_slack()
+    if missing:
+        raise SystemExit(f"Missing or placeholder Slack settings in .env (see .env.example): {', '.join(missing)}")
     if not settings.dry_run:
         settings.require_live()
     from ..llm import Claude

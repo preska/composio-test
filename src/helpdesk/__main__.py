@@ -10,7 +10,10 @@ python -m helpdesk demo
 python -m helpdesk ask --as E1010 "my laptop won't charge"   [--live]
 python -m helpdesk report [--from data/replay_latest.json] [--out reports/results.md]
 python -m helpdesk revoke E1010 [--yes]
+python -m helpdesk connections E1010   # its connected accounts (IDs and status only)
+python -m helpdesk connect E1010 --config read   # print a Connect Link, wait, print the ca_ ID
 python -m helpdesk slack
+python -m helpdesk check [--model]   # which settings are still missing, by name only
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from datetime import UTC, datetime
 
 from . import approvals
 from .adapters import replay as replay_adapter
-from .config import ROOT, ConfigError, load_settings, rel
+from .config import ROOT, ConfigError, env_source, load_settings, rel
 from .llm import ModelNotConfigured
 from .pipeline import Helpdesk
 from .replay.scoring import outcome_record, print_summary, summarize
@@ -332,6 +335,85 @@ def cmd_report(args) -> int:
     return 0
 
 
+def cmd_connections(args) -> int:
+    """A user's Composio connected accounts: ca_ ID, toolkit, auth config, status.
+    Read-only. Prints IDs only, never the account's token data."""
+    from composio import Composio
+
+    items = Composio().connected_accounts.list(user_ids=[args.user_id]).items
+    if not items:
+        print(f"No connections for {args.user_id}.")
+    for a in items:
+        print(f"{a.id}  {a.toolkit.slug:<14} {a.auth_config.id}  {a.status}")
+    return 0
+
+
+# Which .env auth config each `connect --config` choice uses, and the setting the
+# resulting connected account belongs in.
+CONNECT_CONFIGS = {
+    "read": ("SHEETS_EMPLOYEE_READ_AUTH_CONFIG_ID", "sheets_employee_read_auth_config"),
+    "write": ("SHEETS_EMPLOYEE_WRITE_AUTH_CONFIG_ID", "sheets_employee_write_auth_config"),
+    "admin": ("SHEETS_READWRITE_AUTH_CONFIG_ID", "sheets_readwrite_auth_config"),
+    "github": ("GITHUB_AUTH_CONFIG_ID", "github_auth_config"),
+}
+
+
+def _connection_setting(s, user_id: str, config: str) -> str:
+    return {
+        (s.employee_a, "read"): "CONNECTION_A_ID",
+        (s.employee_b, "read"): "CONNECTION_B_ID",
+        (s.employee_a, "write"): "CONNECTION_A_WRITE_ID",
+        (s.employee_b, "write"): "CONNECTION_B_WRITE_ID",
+        (s.hr_approver, "admin"): "CONNECTION_ADMIN_ID",
+        (s.ticket_bot, "github"): "CONNECTION_TICKET_BOT_ID",
+    }.get((user_id, config), "")
+
+
+def cmd_connect(args) -> int:
+    """Create a Composio Connect Link for one identity and auth config, wait for the
+    person to sign in, and print the new connected account ID and its .env setting."""
+    from composio import Composio
+
+    s = load_settings()
+    env_name, attr = CONNECT_CONFIGS[args.config]
+    auth_config = getattr(s, attr)
+    if not auth_config.startswith("ac_") or "..." in auth_config:
+        raise ConfigError(f"{env_name} (expected an ac_... auth config ID)")
+    setting = _connection_setting(s, args.user_id, args.config)
+    if not setting:
+        raise ConfigError(f"{args.user_id} does not use the {args.config} auth config (see README step 5)")
+    client = Composio()
+    existing = [
+        a
+        for a in client.connected_accounts.list(user_ids=[args.user_id]).items
+        if a.auth_config.id == auth_config and a.status == "ACTIVE"
+    ]
+    if existing:
+        # Composio allows one active account per user and auth config; reuse it.
+        print(f"{args.user_id} is already connected on {env_name}: {existing[0].id} (ACTIVE)")
+        print(f"Set {setting}={existing[0].id} in .env")
+        print(
+            f"To connect a different account, first delete {existing[0].id} in the Composio dashboard"
+            f" (Connected accounts). `helpdesk revoke {args.user_id}` would delete all of their connections."
+        )
+        return 0
+    req = client.connected_accounts.link(user_id=args.user_id, auth_config_id=auth_config)
+    print(f"Connect Link for {args.user_id} ({args.config}), valid about 10 minutes:")
+    print(f"  {req.redirect_url}")
+    print("Open it signed in as that identity. Waiting...", flush=True)
+    from composio.exceptions import SDKError
+
+    try:
+        account = req.wait_for_connection(timeout=args.timeout)
+    except (SDKError, TimeoutError) as e:
+        print(f"Not connected: {e}", file=sys.stderr)
+        print(f"Run the same command again for a new link: helpdesk connect {args.user_id} --config {args.config}", file=sys.stderr)
+        return 1
+    print(f"Connected: {account.id} ({account.status})")
+    print(f"Set {setting}={account.id} in .env")
+    return 0
+
+
 def cmd_revoke(args) -> int:
     """Offboarding: remove every Composio connection held under an employee's
     user ID. Lists them first; deletes only with --yes."""
@@ -359,6 +441,53 @@ def cmd_revoke(args) -> int:
         )
         print(f"deleted {a.id}")
     return 0
+
+
+def cmd_check(args) -> int:
+    """Which settings each stage still needs, by name only; never a value.
+
+    Exit 0 when the model, live accounts and Slack are all configured, 1 otherwise.
+    Live runs stay off (DRY_RUN, LIVE_USERS) until asked for, so they never fail it.
+    """
+    s = load_settings()
+    ok = True
+
+    def line(label: str, missing: list[str], note: str = "") -> None:
+        nonlocal ok
+        ok = ok and not missing
+        print(f"{label:<9}" + (f"missing: {', '.join(missing)}" if missing else "ok") + note)
+
+    try:
+        providers = s.providers()
+        model_missing = []
+    except ConfigError as e:
+        providers, model_missing = [], [str(e)]
+    note = ""
+    if providers and providers[0].name == "anthropic" and not model_missing:
+        src = env_source("ANTHROPIC_API_KEY")
+        note = f" (API key from {src})" if src != "unset" else " (no API key; uses an `ant auth login` profile if there is one)"
+    if args.model and providers:
+        from .llm import Claude
+
+        try:
+            Claude(providers=providers).check()
+            note += "; credentials verified"
+        except ModelNotConfigured as e:
+            model_missing = [f"credentials ({e})"]
+    line("Model", model_missing, note)
+
+    live = s.missing_for_live(include_live_users=False)
+    src = env_source("COMPOSIO_API_KEY")
+    note = ""
+    if src == "shell":
+        note = "\n         note: COMPOSIO_API_KEY comes from the shell environment and overrides .env"
+    line("Composio", live, note)
+    line("Slack", s.missing_for_slack())
+
+    live_users = ",".join(sorted(s.live_users)) or "none"
+    mode = "live runs off" if s.dry_run or not s.live_users else "LIVE"
+    print(f"{'Mode':<9}DRY_RUN={'1' if s.dry_run else '0'}, LIVE_USERS={live_users} ({mode})")
+    return 0 if ok else 1
 
 
 def _run(fn, args) -> int:
@@ -400,6 +529,14 @@ def main(argv=None) -> int:
     rv.add_argument("employee_id")
     rv.add_argument("--yes", action="store_true")
     sub.add_parser("slack")
+    cx = sub.add_parser("connect", help="Connect Link for one identity; prints the ca_ ID once signed in")
+    cx.add_argument("user_id")
+    cx.add_argument("--config", required=True, choices=sorted(CONNECT_CONFIGS))
+    cx.add_argument("--timeout", type=float, default=600, help="seconds to wait for sign-in")
+    cn = sub.add_parser("connections", help="a user's Composio connected accounts (IDs only)")
+    cn.add_argument("user_id")
+    ck = sub.add_parser("check", help="which settings are still missing (names only)")
+    ck.add_argument("--model", action="store_true", help="also verify model credentials (one free API call)")
     args = ap.parse_args(argv)
     if args.cmd == "slack":
         from .adapters.slack import run
@@ -417,6 +554,9 @@ def main(argv=None) -> int:
         "approvals": cmd_approvals,
         "trail": cmd_trail,
         "demo": cmd_demo,
+        "check": cmd_check,
+        "connections": cmd_connections,
+        "connect": cmd_connect,
         "approve": lambda a: cmd_decide(a, True),
         "reject": lambda a: cmd_decide(a, False),
     }[args.cmd]

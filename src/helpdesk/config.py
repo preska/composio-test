@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -31,6 +32,38 @@ class ConfigError(RuntimeError):
 
 
 _PLACEHOLDER_REPO = "example-org/helpdesk-tickets"
+# Values that mean "not filled in yet": the code's default and .env.example's sample.
+_PLACEHOLDER_REPOS = {_PLACEHOLDER_REPO, "owner/repo"}
+
+
+def _is_id(value: str, prefix: str) -> bool:
+    """A Composio ID such as ac_1a2B or ca_x9Y8, not a placeholder such as ac_..."""
+    return re.fullmatch(re.escape(prefix) + r"[A-Za-z0-9_-]+", value) is not None
+
+
+def _is_token(value: str, prefix: str) -> bool:
+    """A Slack token such as xoxb-123-abc, not the placeholder xoxb-..."""
+    return value.startswith(prefix) and len(value) > len(prefix) and "..." not in value
+
+
+def _slack_user_map_ok(raw: str) -> bool:
+    pairs = [p.strip() for p in raw.split(",") if p.strip()]
+    return bool(pairs) and all(re.fullmatch(r"[UW][A-Z0-9]+:\S+", p) for p in pairs)
+
+
+def env_source(name: str) -> str:
+    """Where a variable's value comes from: "unset", ".env" or "shell".
+
+    load_dotenv never overrides a variable the shell already exports, so a key in
+    the shell silently wins over .env. Only the source is returned, never a value.
+    """
+    from dotenv import dotenv_values
+
+    current = _env(name)
+    if not current:
+        return "unset"
+    in_file = (dotenv_values(ROOT / ".env").get(name) or "").strip()
+    return ".env" if in_file == current else "shell"
 
 
 @dataclass(frozen=True)
@@ -60,7 +93,7 @@ class Settings:
     ticket_bot: str = _env("TICKET_BOT_USER_ID", "ticket_bot")
 
     # Sheets
-    master_sheet: str = _env("SHEET_ADMIN_ID", "dryrun-master-sheet")
+    master_sheet: str = _env("SHEET_ADMIN_ID") or "dryrun-master-sheet"
     record_sheets: dict[str, str] = field(
         default_factory=lambda: {
             k: v
@@ -170,10 +203,12 @@ class Settings:
             raise ConfigError("Model provider settings missing or invalid: " + ", ".join(missing))
         return out
 
-    def missing_for_live(self) -> list[str]:
-        """Names of settings live execution needs that are unset or malformed.
+    def missing_for_live(self, include_live_users: bool = True) -> list[str]:
+        """Names of settings live execution needs that are unset, malformed or still
+        the placeholder from .env.example.
 
-        Values are never returned or printed, only the variable names.
+        Values are never returned or printed, only the variable names. Pass
+        include_live_users=False to check the accounts without asking for live runs.
         """
         problems = [] if _env("COMPOSIO_API_KEY") else ["COMPOSIO_API_KEY"]
         for name, value in {
@@ -182,7 +217,7 @@ class Settings:
             "SHEETS_READWRITE_AUTH_CONFIG_ID": self.sheets_readwrite_auth_config,
             "GITHUB_AUTH_CONFIG_ID": self.github_auth_config,
         }.items():
-            if not value.startswith("ac_"):
+            if not _is_id(value, "ac_"):
                 problems.append(f"{name} (expected an ac_... auth config ID)")
         for name, value in {
             "CONNECTION_A_ID": self.connection_a_read,
@@ -192,18 +227,33 @@ class Settings:
             "CONNECTION_ADMIN_ID": self.connection_hr_admin,
             "CONNECTION_TICKET_BOT_ID": self.connection_ticket_bot,
         }.items():
-            if not value.startswith("ca_"):
+            if not _is_id(value, "ca_"):
                 problems.append(f"{name} (expected a ca_... connected account ID)")
-        if self.master_sheet.startswith("dryrun-"):
+        if not self.master_sheet or self.master_sheet.startswith("dryrun-"):
             problems.append("SHEET_ADMIN_ID")
         for name, emp in (("SHEET_A_ID", self.employee_a), ("SHEET_B_ID", self.employee_b)):
             if emp not in self.record_sheets:
                 problems.append(name)
-        if self.tickets_repo == _PLACEHOLDER_REPO or "/" not in self.tickets_repo:
+        if self.tickets_repo in _PLACEHOLDER_REPOS or "/" not in self.tickets_repo:
             problems.append("GITHUB_TICKETS_REPO (expected owner/repo)")
-        if not self.live_users:
+        if include_live_users and not self.live_users:
             problems.append("LIVE_USERS")
         return problems
+
+    @staticmethod
+    def missing_for_slack() -> list[str]:
+        """Names of Slack settings that are unset or still placeholders, never values."""
+        def channel(name: str) -> bool:
+            return re.fullmatch(r"[CG][A-Z0-9]+", _env(name)) is not None
+
+        checks = {
+            "SLACK_BOT_TOKEN (expected an xoxb- bot token)": _is_token(_env("SLACK_BOT_TOKEN"), "xoxb-"),
+            "SLACK_APP_TOKEN (expected an xapp- app-level token)": _is_token(_env("SLACK_APP_TOKEN"), "xapp-"),
+            "SLACK_HELPDESK_CHANNEL (expected a C... channel ID, not a name)": channel("SLACK_HELPDESK_CHANNEL"),
+            "SLACK_APPROVALS_CHANNEL (expected a C... channel ID, not a name)": channel("SLACK_APPROVALS_CHANNEL"),
+            "SLACK_USER_MAP (expected U...:E... pairs, comma-separated)": _slack_user_map_ok(_env("SLACK_USER_MAP")),
+        }
+        return [name for name, ok in checks.items() if not ok]
 
     def require_live(self) -> None:
         """Fail fast, naming every missing setting, before any live call is attempted."""
