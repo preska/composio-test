@@ -160,6 +160,7 @@ class Gateway(Access):
             "rejected": "rejected",
         }.get(a["status"], a["status"])
         decision = {
+            "request_type": a["kind"],  # set by code, e.g. title_change; never names
             "decision": "approved" if approved else "rejected",
             "decided_by": who,
             "outcome": outcome,
@@ -187,7 +188,9 @@ class Gateway(Access):
                 "The helpdesk recorded this decision on the employee's approval request: "
                 + json.dumps(decision)
                 + ". Tell the employee the decision and what happens next, in 1-2 sentences. "
-                "No tool is needed: the request has already been handled."
+                "The approver saw the whole message, so this decision covers all of it: don't "
+                "answer, refuse or redirect parts of it separately, and don't ask the employee "
+                "to contact anyone. No tool is needed: the request has already been handled."
             ),
         }
         return s, run["messages"], msg

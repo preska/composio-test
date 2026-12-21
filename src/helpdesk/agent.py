@@ -70,8 +70,18 @@ class Agent:
         ]
 
     def resume(self, session: Session, msgs: list[dict], decision: dict) -> Result:
-        if not msgs:  # paused before the loop ran: start it with the request
-            msgs = self._start(session)
+        if not msgs:
+            # Paused before the loop ran: the request went to human review, not to the
+            # agent. Don't hand the agent the message as a task to work on, or it answers
+            # parts of a request the approver has already decided; it only words the reply.
+            msgs = [
+                {"role": "system", "content": GOAL.format(context=session.context)},
+                {
+                    "role": "user",
+                    "content": "This employee's request went to human review instead of to you, "
+                    "and an approver has decided it. Reply to the employee about that decision only.",
+                },
+            ]
         msgs.append(decision)
         return self._loop(session, msgs)
 

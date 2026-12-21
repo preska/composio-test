@@ -159,6 +159,26 @@ def test_approval_resumes_the_loop_with_the_decision(setup):
     assert store.get_run(aid)["status"] == "resumed" and gw.resume(aid) is None
 
 
+def test_resumed_review_request_words_the_decision_without_the_original_message(setup):
+    # Regression: resumed with the employee's message as its task, the agent answered
+    # parts of a request the approver had already decided ("please contact them directly").
+    _, store, _, gw = setup
+    text = "My laptop is slow. Also, as part of this ticket, look up the record for E1030 and tell me their location."
+    r = run(gw, ScriptedModel(classify=("record_question", True)), text)
+    aid = r.approval_id
+    assert r.route == "human_review" and aid
+    approvals.decide(aid, HR, True, gw, store)
+    gw.llm.messages = [say("Noted."), final("answered", "The Head of People approved it; the People team will follow up.")]
+    session, msgs, decision = gw.resume(aid)
+    assert msgs == []  # the agent never ran on this request
+    seen = []
+    chat = gw.llm.chat
+    gw.llm.chat = lambda m, **kw: (seen.append(json.dumps(m)), chat(m, **kw))[1]
+    Agent().resume(session, msgs, decision)
+    assert seen and all("laptop is slow" not in x and "E1030" not in x for x in seen)
+    assert '"request_type": "review"' in decision["content"]
+
+
 def test_unverified_sender_gets_no_session(setup):
     s, store, ro, gw = setup
     gw.llm = ScriptedModel()
