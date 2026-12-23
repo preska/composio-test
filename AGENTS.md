@@ -33,7 +33,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 [ -f .env ] || cp .env.example .env              # never overwrite an existing .env
 chmod 600 .env                                   # owner-only, before any secret goes in
-.venv/bin/pytest                                 # expect "140 passed", no network
+.venv/bin/pytest                                 # expect "168 passed", no network
 ```
 
 **STOP** if tests fail.
@@ -127,3 +127,12 @@ DRY_RUN=0 LIVE_USERS=E1010,E1030,E1005,ticket_bot .venv/bin/python -m helpdesk s
 ```
 
 Use the README's troubleshooting table for startup errors.
+
+## Hosting on AWS AgentCore (only when the operator asks)
+
+Follow [`deploy/agentcore/README.md`](deploy/agentcore/README.md). A dry run
+needs only AWS and Slack, so Stage 3 can wait until the operator wants live calls. The operator signs
+in to AWS, creates the two secrets and changes the Slack app. `deploy.sh` creates billed resources:
+run it only after the operator confirms the AWS account and Region, and leave `DRY_RUN` unset (dry
+run) unless they ask for a live run. Never run commands in the runtime session that approve or
+reject.

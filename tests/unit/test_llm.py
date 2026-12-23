@@ -138,3 +138,26 @@ def test_a_cloud_provider_without_its_sdk_extra_is_a_configuration_error(monkeyp
     monkeypatch.setattr(builtins, "__import__", no_botocore)
     with pytest.raises(ModelNotConfigured, match=r"anthropic\[bedrock\]"):
         Claude(providers=[Provider("bedrock", "id", "us-west-2")]).check()
+
+
+def test_the_bedrock_model_id_picks_the_endpoint(monkeypatch):
+    """anthropic.* goes to the Messages API; an inference profile goes to InvokeModel,
+    which rejects the top-level cache_control field."""
+    import sys
+
+    import anthropic
+
+    from helpdesk.llm import Provider
+
+    monkeypatch.setitem(sys.modules, "botocore", object())
+    for name in ("AnthropicBedrockMantle", "AnthropicBedrock"):
+        monkeypatch.setattr(anthropic, name, lambda name=name, **kw: name)
+    ids = {"anthropic.claude-haiku-5-5": "AnthropicBedrockMantle", "us.anthropic.claude-haiku-5-5": "AnthropicBedrock"}
+    for model, client in ids.items():
+        p = Provider("bedrock", model, "us-west-2")
+        assert p.client(1.0) == client
+        fake = FakeClient()
+        llm = Claude(providers=[p])
+        llm._clients = {0: fake}
+        llm.chat([{"role": "user", "content": "hi"}])
+        assert ("cache_control" in fake.bodies[0]) == (client == "AnthropicBedrockMantle")

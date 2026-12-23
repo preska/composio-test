@@ -1,4 +1,5 @@
-"""Draws architecture.svg: the as-is solution architecture of this repository.
+"""Draws architecture.svg, the as-is solution architecture of this repository, and
+deploy/agentcore/architecture.svg, how the same process is hosted on AWS.
 
 Run: python scripts/draw_architecture.py
 
@@ -144,6 +145,30 @@ def i_flow(cx, cy, c):
 
 
 
+def i_cloud(cx, cy, c):
+    a(f'<path d="M{cx - 14},{cy + 13} a10,10 0 0 1 -1,-20 a14,14 0 0 1 26,-3 a11,11 0 0 1 4,23 z" fill="{c}"/>')
+
+
+def i_gate(cx, cy, c):
+    a(f'<rect x="{cx - 19}" y="{cy - 17}" width="38" height="34" rx="5" fill="{c}"/>'
+      f'<path d="M{cx - 11},{cy} h20 M{cx + 3},{cy - 7} l7,7 l-7,7" fill="none" stroke="#fff" stroke-width="3"/>')
+
+
+def i_function(cx, cy, c):
+    a(f'<rect x="{cx - 19}" y="{cy - 19}" width="38" height="38" rx="6" fill="{c}"/>'
+      f'<path d="M{cx - 8},{cy - 10} h4 l11,20 h3 M{cx - 1},{cy - 2} l-7,12" fill="none" stroke="#fff" stroke-width="3"/>')
+
+
+def i_queue(cx, cy, c):
+    for k in (-16, -4, 8):
+        a(f'<rect x="{cx + k}" y="{cy - 14}" width="9" height="28" rx="2" fill="{c}"/>')
+
+
+def i_disk(cx, cy, c):
+    a(f'<path d="M{cx - 17},{cy - 11} v22 a17,7 0 0 0 34,0 v-22 z" fill="{c}"/>'
+      f'<ellipse cx="{cx}" cy="{cy - 11}" rx="17" ry="7" fill="{c}" stroke="#fff" stroke-width="2"/>')
+
+
 def i_docs(cx, cy, c):
     a(f'<rect x="{cx - 10}" y="{cy - 19}" width="26" height="32" rx="3" fill="{c}" opacity="0.5"/>'
       f'<rect x="{cx - 16}" y="{cy - 13}" width="26" height="32" rx="3" fill="{c}"/>')
@@ -188,16 +213,20 @@ def badge(cx, cy, n):
     text(cx, cy + 5, str(n), 13.5, 700, "#fff")
 
 
-a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">')
-a('<defs>')
-for mid, c in (("ah", INK), (f"ah{GREEN[1:]}", GREEN), (f"ah{GREY[1:]}", GREY), (f"ah{TOKEN[1:]}", TOKEN)):
-    a(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
-      f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>')
-a(f'</defs><rect width="{W}" height="{H}" fill="{BG}"/>')
+def begin():
+    a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">')
+    a('<defs>')
+    for mid, c in (("ah", INK), (f"ah{GREEN[1:]}", GREEN), (f"ah{GREY[1:]}", GREY), (f"ah{TOKEN[1:]}", TOKEN)):
+        a(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+          f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>')
+    a(f'</defs><rect width="{W}" height="{H}" fill="{BG}"/>')
+
+
+begin()
 
 # ------------------------------------------------------------------ the helpdesk process
 a(f'<rect x="180" y="70" width="980" height="780" rx="6" fill="none" stroke="{LINE}" stroke-width="1.2" stroke-dasharray="8 6"/>')
-text(200, 838, "Helpdesk · src/helpdesk/ · one Python process", 12.5, 500, MUTED, "start")
+text(200, 838, "Helpdesk · src/helpdesk/ · one Python process, on your machine or on Amazon Bedrock AgentCore ◐", 12.5, 500, MUTED, "start")
 
 PT, PB = 100, 650  # panel top and bottom
 panel(210, PT, 170, PB - PT, "Channel")
@@ -241,7 +270,8 @@ def group(x, y, w, h, title):
 
 
 group(1225, 106, 495, 134, "Model provider")
-node(1472, 164, brand("claude", 34), "Claude API", "claude-haiku-5-5")
+node(1350, 164, brand("claude", 34), "Claude API", "claude-haiku-5-5")
+node(1594, 164, i_cloud, "Amazon Bedrock ◐", "anthropic.claude-haiku-5-5", ORANGE)
 # Enterprise AI integration platform: Composio and the parts of it this repo uses
 # (gateway/access.py ComposioExecutor; README "Connect the live accounts").
 CPX, CPY, CPW, CPH = 1225, 284, 270, 366
@@ -343,3 +373,70 @@ for (k, c, t), w in zip(entries, widths):
 
 a("</svg>")
 (Path(__file__).resolve().parent.parent / "architecture.svg").write_text("\n".join(o))
+
+
+# ================================================================== hosted on AWS
+# Every box is a resource in deploy/agentcore/template.yaml or a service it calls.
+o.clear()
+W, H = 1440, 640
+begin()
+YM = 250  # the row a Slack request travels along
+a(f'<rect x="190" y="50" width="1000" height="530" rx="6" fill="none" stroke="{LINE}" stroke-width="1.2" stroke-dasharray="8 6"/>')
+text(210, 568, "Your AWS account · deploy/agentcore/template.yaml", 12.5, 500, MUTED, "start")
+panel(220, 120, 200, 240, "Public endpoint")
+panel(440, 120, 300, 240, "Relay")
+panel(770, 120, 390, 240, "AgentCore Runtime")
+panel(220, 400, 520, 140, "Secrets Manager")
+panel(770, 400, 390, 140, "Storage")
+
+node(90, YM, brand("slack", 38), "Slack", "HTTP events")
+node(270, YM, i_gate, "API Gateway", "HTTPS", BLUE)
+node(375, YM, i_function, "receive", "Lambda", BLUE)
+node(520, YM, i_queue, "SQS queue", "FIFO, one at a time", ORANGE)
+node(670, YM, i_function, "deliver", "Lambda", BLUE)
+RTX = 790
+a(f'<rect x="{RTX}" y="160" width="350" height="180" rx="8" fill="#fff" stroke="#E5E7EB"/>')
+text(RTX + 14, 182, "one session = one microVM = one process", 11.5, 500, MUTED, "start")
+node(875, YM, i_shield, "AgentCore adapter", "adapters/agentcore.py", RED)
+node(1060, YM, i_window, "Slack adapter, helpdesk", "same code as local", BLUE)
+node(375, 465, i_key, "Signing secret", "Slack only", TOKEN)
+node(610, 465, i_key, "Settings", "Slack bot and Composio keys", TOKEN)
+node(880, 465, i_queue, "Dead-letter queue", "failed requests, 14 days", ORANGE)
+node(1060, 465, i_disk, "EFS", "SQLite audit log, approvals", GREEN)
+
+group(1235, 120, 180, 160, "Model")
+node(1325, 190, i_cloud, "Amazon Bedrock", "Claude Haiku 5.5", ORANGE)
+group(1235, 320, 180, 160, "Tools (live only)")
+i_composio(1325, 390)
+text(1325, 432, "Composio", 13.5, 700)
+text(1325, 449, "Google Sheets, GitHub", 11.5, 500, MUTED)
+
+arrow(f"M{90 + 26},{YM} H{270 - 23}", "event / click", (160, YM - 10), dash=True)
+arrow(f"M{270 + 22},{YM} H{375 - 23}")
+arrow(f"M{375 + 22},{YM} H{520 - 21}", "enqueue", (459, YM - 10))
+arrow(f"M{520 + 21},{YM} H{670 - 23}", "in order", (595, YM - 10))
+arrow(f"M{670 + 22},{YM} H{875 - 20}", "invoke", (740, YM - 10))
+arrow(f"M{875 + 20},{YM} H{1060 - 24}", "dispatch", (965, YM - 10))
+arrow(f"M1060,{YM - 22} V84 H90 V{YM - 26}", "replies and approval cards · Slack Web API", (575, 76))
+arrow(f"M375,{465 - 14} V{YM + 68}", "reads", (383, 382), color=TOKEN, anchor="start")
+arrow(f"M{610 + 26},465 H755 V318 H{RTX - 2}", "reads both", (695, 457), color=TOKEN)
+arrow(f"M1060,{YM + 68} V{465 - 23}", "reads and writes", (1068, 382), color=GREEN, both=True, anchor="start")
+arrow(f"M520,{YM + 68} V380 H880 V{465 - 18}", None)
+text(865, 374, "after 5 failed tries", 12, 500, SOFT, "end")
+arrow(f"M{1060 + 24},{YM - 6} H1212 V190 H{1325 - 26}", None, both=True)
+arrow(f"M{1060 + 24},{YM + 6} H1212 V390 H{1325 - 26}", None, both=True)
+
+badge(60, YM - 46, 1)
+badge(348, YM - 46, 2)
+badge(643, YM - 46, 3)
+badge(848, YM - 46, 4)
+badge(1033, YM - 46, 5)
+
+x = 330
+for k, c, t in (("dash", INK, "Slack event"), ("call", INK, "call"), ("both", INK, "request and response"),
+                ("call", TOKEN, "secret"), ("call", GREEN, "data")):
+    arrow(f"M{x},{H - 24} H{x + 34}", color=c, both=(k == "both"), dash=(k == "dash"))
+    text(x + 42, H - 19, t, 12, 500, SOFT, "start")
+    x += 42 + len(t) * CW + 34
+a("</svg>")
+(Path(__file__).resolve().parent.parent / "deploy/agentcore/architecture.svg").write_text("\n".join(o))

@@ -4,6 +4,10 @@ A Slack helpdesk prototype for Northwind's HR and IT requests. Code routes each 
 agent on Claude Haiku answers routine ones; sensitive changes wait for a named approver. Every
 tool call runs through [Composio](https://docs.composio.dev) as the employee who asked.
 
+**Want to try it in your own AWS account?** Follow the
+[AWS deployment guide](deploy/agentcore/README.md): it needs an AWS account and a Slack workspace,
+starts in dry run, and ends with a 10-minute demo script.
+
 **Contents:** [1. Setup](#1-setup) ([with a coding agent](#set-up-with-a-coding-agent)) · [2. Results](#2-results) · [3. Architecture](#3-architecture) ·
 [4. Security review](#4-security-review-northwind-deployment-considerations) ·
 [How AI tools were used](#how-ai-tools-were-used)
@@ -51,7 +55,8 @@ the manual steps are below.
 | `src/helpdesk/workflows/`, `adapters/` | Address-change workflow; Slack bot |
 | `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
 | `reports/`, `evidence/` | Generated reports and live-run records |
-| `scripts/`, `tests/` | Live isolation check, diagram script; 140 offline tests |
+| `scripts/`, `tests/` | Live isolation check, diagram script; 168 offline tests |
+| `deploy/agentcore/` | Hosting on Amazon Bedrock AgentCore: step-by-step guide, demo script, image, stack |
 
 ### Configuration
 
@@ -76,7 +81,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt   # installs src/helpdesk in editable mode
 [ -f .env ] || cp .env.example .env              # never overwrites an existing .env
 ant auth login                                  # or set ANTHROPIC_API_KEY in .env
-.venv/bin/pytest                                # 140 tests, no network
+.venv/bin/pytest                                # 168 tests, no network
 ```
 
 ### Connect the live accounts
@@ -154,6 +159,13 @@ Other commands (`.venv/bin/python -m helpdesk <command>`):
 | `connect <user> --config <read\|write\|admin\|github>` · `connections <user>` | Connect an identity · list its connected accounts |
 | `revoke <emp> [--yes]` | Delete an employee's Composio connections |
 
+### Host on AWS (Amazon Bedrock AgentCore)
+
+Follow **[Deploy the helpdesk to your AWS account](deploy/agentcore/README.md)**, step by step. The
+bot is the same, with the model on Bedrock, secrets in Secrets Manager and the audit log on EFS;
+see [Hosted on AWS](#hosted-on-aws). It is tested offline but has not yet been deployed to a live
+account.
+
 ### Replay the sample requests
 
 ```bash
@@ -219,7 +231,7 @@ sandbox code.
 
 ## 3. Architecture
 
-![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to a SQLite store.](architecture.svg)
+![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process, on your machine or on Amazon Bedrock AgentCore; the model is called on the Claude API or Amazon Bedrock; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to a SQLite store.](architecture.svg)
 
 1. **Message:** the Slack adapter calls `Helpdesk.handle()`.
 2. **Intake:** the gateway checks the roster, masks personal data, classifies (rules and model)
@@ -234,6 +246,7 @@ sandbox code.
 | Component | Code | Role |
 |---|---|---|
 | Slack adapter · CLI | `adapters/slack.py` · `__main__.py` | Entry points |
+| AgentCore adapter ◐ | `adapters/agentcore.py`, `deploy/agentcore/` | Hosts the Slack adapter on AWS; coded, not deployed |
 | Helpdesk | `pipeline.py` | Opens a gateway session, runs the agent, records the outcome |
 | Intake | `gateway/screen.py`, `policy.route()`, `redact.py` | Roster check, masking, classification, routing |
 | Agent | `agent.py` | Tool loop; no client, tool or credential of its own |
@@ -252,6 +265,17 @@ sandbox code.
 either marks it sensitive, or the sender can't be verified, it goes to human review. The fixed
 workflow runs only when both say `address_change`. Anything else, including requests the
 classifiers disagree on, goes to the agent, which can only answer, read, ticket or hand off.
+
+### Hosted on AWS
+
+◐ Coded and tested offline; not yet deployed to a live account.
+
+![Hosted on AWS: Slack sends signed events to API Gateway; a Lambda function checks the signature and queues each request in SQS; a second Lambda function delivers them in order to one AgentCore session running the helpdesk, which checks the signature again, calls Claude on Amazon Bedrock and, when live, Composio, keeps its SQLite database on EFS, and replies to Slack directly.](deploy/agentcore/architecture.svg)
+
+The helpdesk process above runs unchanged inside one AgentCore session. AgentCore stops when idle,
+so Slack reaches it over HTTPS through a small relay and a queue instead of Socket Mode. A request
+that stops midway is never repeated: it may already have changed a record.
+[How it works](deploy/agentcore/README.md#how-it-works) explains each choice.
 
 ### Key design decisions
 
@@ -287,8 +311,9 @@ US street addresses (for a PO box or an address outside the US, the helpdesk ask
 record sheet holds the employee's row in row 2 with the address in column M; the People team
 updates payroll from the address ticket.
 
-Not implemented: running the model on Bedrock or Vertex AI, the HR system and identity provider
-as sources of truth, a secret manager, Northwind's ticketing system, multiple instances.
+Not implemented: the HR system and identity provider as sources of truth, Northwind's ticketing
+system, multiple instances. Coded but not run live: AgentCore hosting (which adds a secret
+manager), and the model on Bedrock or Vertex AI.
 
 ## 4. Security review: Northwind deployment considerations
 
@@ -308,7 +333,7 @@ one-page [`SECURITY.md`](SECURITY.md).
 
 Claude Code wrote and ran the code; I made the design decisions and checked the results. The
 Composio skill reviewed the integration against current docs and found the sandbox still
-enabled (now off); the Claude API skill guided the model integration. Verification (140 tests,
+enabled (now off); the Claude API skill guided the model integration. Verification (168 tests,
 labelled and held-out sets, the live isolation check, a live run of every route) caught an
 isolation check passing for the wrong reason, write scopes on the read-only connection, the open
 sandbox, and a resumed agent that ignored the approver; all were fixed and re-verified.
