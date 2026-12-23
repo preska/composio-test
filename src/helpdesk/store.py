@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   approval_id TEXT PRIMARY KEY, request_id TEXT, messages_json TEXT, facts_json TEXT,
   screen_json TEXT, pending_tool INTEGER, status TEXT, created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS deliveries (
+  key TEXT PRIMARY KEY, status TEXT, created_at TEXT
+);
 CREATE TABLE IF NOT EXISTS llm_cache (
   key TEXT PRIMARY KEY, response_json TEXT, model_ms INTEGER, created_at TEXT
 );
@@ -282,6 +285,20 @@ class Store:
             r["text"],
             json.loads(r["label_json"]) if r["label_json"] else None,
         )
+
+    # ---- queued deliveries (AgentCore) -------------------------------------
+    def claim_delivery(self, key: str) -> str | None:
+        """Claim a delivery before acting on it. Returns None if it is new, otherwise
+        the status an earlier attempt left: "started", "done" or "failed"."""
+        cur = self.db.execute("INSERT OR IGNORE INTO deliveries VALUES (?,?,?)", (key, "started", now()))
+        self.db.commit()
+        if cur.rowcount:
+            return None
+        return self.db.execute("SELECT status FROM deliveries WHERE key=?", (key,)).fetchone()[0]
+
+    def finish_delivery(self, key: str, status: str) -> None:
+        self.db.execute("UPDATE deliveries SET status=? WHERE key=?", (status, key))
+        self.db.commit()
 
     # ---- llm cache -------------------------------------------------------
     def cache_get(self, key: str) -> tuple[dict, int] | None:

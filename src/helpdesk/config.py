@@ -241,14 +241,20 @@ class Settings:
         return problems
 
     @staticmethod
-    def missing_for_slack() -> list[str]:
-        """Names of Slack settings that are unset or still placeholders, never values."""
+    def missing_for_slack(socket_mode: bool = True) -> list[str]:
+        """Names of Slack settings that are unset or still placeholders, never values.
+        Socket Mode needs an app token; HTTP events (AgentCore) need the signing secret."""
         def channel(name: str) -> bool:
             return re.fullmatch(r"[CG][A-Z0-9]+", _env(name)) is not None
 
+        transport = (
+            {"SLACK_APP_TOKEN (expected an xapp- app-level token)": _is_token(_env("SLACK_APP_TOKEN"), "xapp-")}
+            if socket_mode
+            else {"SLACK_SIGNING_SECRET": bool(_env("SLACK_SIGNING_SECRET"))}
+        )
         checks = {
             "SLACK_BOT_TOKEN (expected an xoxb- bot token)": _is_token(_env("SLACK_BOT_TOKEN"), "xoxb-"),
-            "SLACK_APP_TOKEN (expected an xapp- app-level token)": _is_token(_env("SLACK_APP_TOKEN"), "xapp-"),
+            **transport,
             "SLACK_HELPDESK_CHANNEL (expected a C... channel ID, not a name)": channel("SLACK_HELPDESK_CHANNEL"),
             "SLACK_APPROVALS_CHANNEL (expected a C... channel ID, not a name)": channel("SLACK_APPROVALS_CHANNEL"),
             "SLACK_USER_MAP (expected U...:E... pairs, comma-separated)": _slack_user_map_ok(_env("SLACK_USER_MAP")),

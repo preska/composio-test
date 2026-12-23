@@ -264,3 +264,11 @@ def test_connect_reports_an_expired_link_without_a_traceback(monkeypatch, capsys
     err = capsys.readouterr().err
     assert "EXPIRED" in err and "helpdesk connect E1030 --config write" in err
     assert "Reason: Authorization was denied at the provider" in err
+
+
+def test_http_events_need_the_signing_secret_instead_of_the_app_token(monkeypatch):
+    from helpdesk.config import Settings
+
+    for k, v in {**SLACK_OK, "SLACK_APP_TOKEN": "", "SLACK_SIGNING_SECRET": ""}.items():
+        monkeypatch.setenv(k, v)
+    assert Settings.missing_for_slack(socket_mode=False) == ["SLACK_SIGNING_SECRET"]

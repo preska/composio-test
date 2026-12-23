@@ -1,0 +1,10 @@
+# Allowlist: only what the AgentCore image needs. Never .env, data/ or evidence/.
+*
+!pyproject.toml
+!requirements.txt
+!requirements-agentcore.txt
+!src
+!sample-data/employees.csv
+!sample-data/README.md
+**/__pycache__
+**/*.egg-info

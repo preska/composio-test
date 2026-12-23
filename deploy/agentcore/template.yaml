@@ -1,0 +1,315 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Northwind helpdesk on Amazon Bedrock AgentCore. Slack -> HTTP API -> Lambda -> SQS FIFO ->
+  Lambda -> AgentCore Runtime (one session), with SQLite on EFS. Deployed by deploy.sh.
+
+Parameters:
+  ImageUri:
+    Type: String
+    Description: The helpdesk image in ECR (linux/arm64).
+  RepositoryName:
+    Type: String
+  HelpdeskSecretArn:
+    Type: String
+    Description: Secrets Manager secret holding the .env file.
+  SigningSecretArn:
+    Type: String
+    Description: Secrets Manager secret holding only the Slack signing secret.
+  RuntimeName:
+    Type: String
+    Default: northwind_helpdesk
+    AllowedPattern: "[a-zA-Z][a-zA-Z0-9_]{0,47}"
+  DryRun:
+    Type: String
+    Default: "1"
+    AllowedValues: ["0", "1"]
+    Description: 0 lets calls run for the identities in LiveUsers.
+  LiveUsers:
+    Type: String
+    Default: ""
+    Description: Comma-separated, such as E1010,E1030,E1005,ticket_bot.
+  ModelProviders:
+    Type: String
+    Default: bedrock
+    Description: Providers to try in order (bedrock, anthropic).
+  BedrockModel:
+    Type: String
+    Default: anthropic.claude-haiku-5-5
+    Description: A Messages API model ID, or an inference profile such as us.anthropic.claude-haiku-5-5.
+
+Resources:
+  # ---------------------------------------------------------------- storage
+  # Audit log, approvals and paused runs. EFS, not AgentCore session storage, which is
+  # wiped whenever the runtime is updated. Kept if the stack is deleted.
+  FileSystem:
+    Type: AWS::EFS::FileSystem
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Encrypted: true
+      BackupPolicy:
+        Status: ENABLED
+      FileSystemTags:
+        - Key: Name
+          Value: !Ref AWS::StackName
+
+  AccessPoint:
+    Type: AWS::EFS::AccessPoint
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      FileSystemId: !Ref FileSystem
+      PosixUser:
+        Uid: "1000"
+        Gid: "1000"
+      RootDirectory:
+        Path: /helpdesk
+        CreationInfo:
+          OwnerUid: "1000"
+          OwnerGid: "1000"
+          Permissions: "0700"
+
+  # ---------------------------------------------------------------- runtime
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: bedrock-agentcore.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:*
+      Policies:
+        - PolicyName: helpdesk
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: PullImage
+                Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}
+              - Sid: PullToken
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Sid: LogGroups
+                Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*
+              - Sid: WriteLogs
+                Effect: Allow
+                Action: [logs:CreateLogGroup, logs:DescribeLogStreams, logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/*
+              - Sid: ReadSecrets
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!Ref HelpdeskSecretArn, !Ref SigningSecretArn]
+              - Sid: ClaudeOnBedrockMessagesApi
+                Effect: Allow
+                Action: bedrock-mantle:CreateInference
+                Resource: !Sub arn:${AWS::Partition}:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/*
+              - Sid: ClaudeOnBedrockInvokeModel
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.*
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*.anthropic.*
+              - Sid: FindVolume
+                Effect: Allow
+                Action: elasticfilesystem:DescribeAccessPoints
+                Resource: [!GetAtt FileSystem.Arn, !GetAtt AccessPoint.Arn]
+              - Sid: OpenVolume
+                Effect: Allow
+                Action: elasticfilesystem:CreateMountSession
+                Resource: !GetAtt FileSystem.Arn
+              - Sid: UseVolume
+                Effect: Allow
+                Action:
+                  - elasticfilesystem:ClientMount
+                  - elasticfilesystem:ClientWrite
+                  - elasticfilesystem-endpoint:ClientMount
+                  - elasticfilesystem-endpoint:ClientWrite
+                Resource: !GetAtt FileSystem.Arn
+                Condition:
+                  ArnEquals:
+                    elasticfilesystem:AccessPointArn: !GetAtt AccessPoint.Arn
+
+  Runtime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Properties:
+      AgentRuntimeName: !Ref RuntimeName
+      Description: Northwind HR and IT helpdesk
+      AgentRuntimeArtifact:
+        ContainerConfiguration:
+          ContainerUri: !Ref ImageUri
+      RoleArn: !GetAtt RuntimeRole.Arn
+      PlatformVersion: V2 # needed to mount EFS without a VPC
+      NetworkConfiguration:
+        NetworkMode: PUBLIC
+      ProtocolConfiguration: HTTP
+      FilesystemConfigurations:
+        - EfsAccessPoint:
+            AccessPointArn: !GetAtt AccessPoint.Arn
+            MountPath: /mnt/helpdesk
+      LifecycleConfiguration:
+        IdleRuntimeSessionTimeout: 900
+        MaxLifetime: 28800
+      EnvironmentVariables:
+        HELPDESK_DB: /mnt/helpdesk/helpdesk.db
+        HELPDESK_SECRET_ARN: !Ref HelpdeskSecretArn
+        SLACK_SIGNING_SECRET_ARN: !Ref SigningSecretArn
+        AWS_REGION: !Ref AWS::Region
+        MODEL_PROVIDERS: !Ref ModelProviders
+        BEDROCK_MODEL: !Ref BedrockModel
+        BEDROCK_REGION: !Ref AWS::Region
+        DRY_RUN: !Ref DryRun
+        LIVE_USERS: !Ref LiveUsers
+
+  # ---------------------------------------------------------------- queue
+  Queue:
+    Type: AWS::SQS::Queue
+    Properties:
+      FifoQueue: true
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 86400 # agentcore.py accepts a request for a little longer
+      VisibilityTimeout: 660 # longer than DeliverFunction can run
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt DeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  DeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      FifoQueue: true
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600
+
+  # ---------------------------------------------------------------- relay
+  ReceiveRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: receive
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref SigningSecretArn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt Queue.Arn
+
+  ReceiveFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Verifies and queues Slack requests
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: relay.receive
+      Code: ./lambda
+      Role: !GetAtt ReceiveRole.Arn
+      Timeout: 10
+      MemorySize: 512 # more CPU, so a cold start stays under Slack's 3 seconds
+      Environment:
+        Variables:
+          QUEUE_URL: !Ref Queue
+          SLACK_SIGNING_SECRET_ARN: !Ref SigningSecretArn
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub ${AWS::StackName}-slack
+      ProtocolType: HTTP
+      RouteKey: POST /slack/events
+      Target: !GetAtt ReceiveFunction.Arn
+
+  ApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ReceiveFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/*/slack/events
+
+  DeliverRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: deliver
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:ChangeMessageVisibility
+                Resource: !GetAtt Queue.Arn
+              - Effect: Allow
+                Action: bedrock-agentcore:InvokeAgentRuntime
+                Resource:
+                  - !GetAtt Runtime.AgentRuntimeArn
+                  - !Sub ${Runtime.AgentRuntimeArn}/*
+
+  DeliverFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Delivers queued Slack requests to the AgentCore runtime
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: relay.deliver
+      Code: ./lambda
+      Role: !GetAtt DeliverRole.Arn
+      Timeout: 600
+      Environment:
+        Variables:
+          QUEUE_URL: !Ref Queue
+          RUNTIME_ARN: !GetAtt Runtime.AgentRuntimeArn
+          # One session for the whole helpdesk: one microVM, one process, one writer.
+          SESSION_ID: northwind-helpdesk-single-session-0001
+
+  DeliverFromQueue:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt Queue.Arn
+      FunctionName: !Ref DeliverFunction
+      BatchSize: 1
+
+Outputs:
+  SlackRequestUrl:
+    Description: Slack request URL, for both Event Subscriptions and Interactivity
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}/slack/events
+  RuntimeArn:
+    Value: !GetAtt Runtime.AgentRuntimeArn
+  SessionId:
+    Value: northwind-helpdesk-single-session-0001
+  DeadLetterQueueUrl:
+    Value: !Ref DeadLetterQueue
+  FileSystemId:
+    Value: !Ref FileSystem

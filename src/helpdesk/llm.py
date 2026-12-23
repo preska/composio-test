@@ -174,6 +174,13 @@ class Provider:
     region: str = ""  # bedrock: AWS region; vertex: Google Cloud region
     project: str = ""  # vertex: Google Cloud project ID
 
+    @property
+    def bedrock_messages_api(self) -> bool:
+        """Bedrock has two endpoints, told apart by the model ID: anthropic.<model> is
+        served by the Messages API (bedrock-mantle); IDs with a routing prefix, such as
+        global.anthropic.<model>, are inference profiles for InvokeModel (bedrock-runtime)."""
+        return self.name == "bedrock" and self.model.startswith("anthropic.")
+
     def client(self, timeout: float) -> Any:
         try:
             if self.name == "anthropic":
@@ -181,6 +188,8 @@ class Provider:
             if self.name == "bedrock":  # AWS credentials from the usual chain (IAM role, profile)
                 import botocore  # noqa: F401  (the SDK imports it only on the first call)
 
+                if self.bedrock_messages_api:
+                    return anthropic.AnthropicBedrockMantle(aws_region=self.region or None, timeout=timeout)
                 return anthropic.AnthropicBedrock(aws_region=self.region or None, timeout=timeout)
             if self.name == "vertex":  # Google application default credentials
                 import google.auth  # noqa: F401
@@ -254,6 +263,8 @@ class Claude:
         only_config = True
         for i, p in enumerate(self.providers):
             b = {**body, "model": p.model}
+            if p.name == "bedrock" and not p.bedrock_messages_api:
+                b.pop("cache_control", None)  # InvokeModel has no automatic prompt caching
             try:
                 client = self._client(i)
                 if p.name == "anthropic" and p.model in FALLBACK_MODELS:

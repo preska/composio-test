@@ -14,6 +14,17 @@ has been performed. The prototype is fit for evaluation with test accounts, not 
 | **What gets logged?** | A local SQLite database records each request, its route, every tool call (acting identity, arguments, result, refusal, Composio log ID), every approval decision and every reply. `helpdesk trail <request_id>` prints one request end to end. Token-shaped strings are masked before writing. | The file is owner-only but unencrypted, holds message text unmasked, has no retention policy and isn't exported. No monitoring or alerting. |
 | **How does access end when an employee leaves?** | Marking the employee inactive in the roster stops their requests and any call made as them. `helpdesk revoke <employee_id> --yes` deletes their Composio connections. | Both steps are manual. Whether `revoke` also revokes the tokens at Google and GitHub requires validation. `ticket_bot` and the Composio key keep working until rotated. Production: automatic revocation on leaver events. |
 
+## Hosted on Amazon Bedrock AgentCore
+
+What changes when the helpdesk runs from [`deploy/agentcore/`](deploy/agentcore/README.md). From
+the code and template; not yet deployed or tested in a live account.
+
+| Area | Change | Gaps and production needs |
+|---|---|---|
+| Identity | A public HTTPS endpoint replaces Socket Mode. Slack's signature is checked there and again in the runtime, so permission to invoke the runtime isn't enough to act as an employee. | Anyone allowed `InvokeAgentRuntimeCommand` can read the database and approve as anyone. No WAF or rate limit on the endpoint. |
+| Credentials | Keys are in Secrets Manager; the model uses the runtime's IAM role. The public function can read only the Slack signing secret. | No rotation. A new value is used once the session restarts. |
+| Data | The audit log is on encrypted EFS with backups. Queued requests hold message text for up to 1 day, failed ones for 14 days. | No retention policy for the audit log. No alarm on failed requests. |
+
 ## Questions for Northwind before rollout
 
 | Area | Question |

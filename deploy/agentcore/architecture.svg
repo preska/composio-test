@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="640" viewBox="0 0 1440 640" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
+<marker id="ah16A34A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
+<marker id="ah6B7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B7280"/></marker>
+<marker id="ah0284C7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0284C7"/></marker>
+</defs><rect width="1440" height="640" fill="#FFFFFF"/>
+<rect x="190" y="50" width="1000" height="530" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2" stroke-dasharray="8 6"/>
+<text xml:space="preserve" x="210" y="568" font-size="12.5" font-weight="500" fill="#6B7280" text-anchor="start">Your AWS account · deploy/agentcore/template.yaml</text>
+<rect x="220" y="120" width="200" height="240" fill="#F3F4F6"/>
+<text xml:space="preserve" x="320.0" y="146" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Public endpoint</text>
+<rect x="440" y="120" width="300" height="240" fill="#F3F4F6"/>
+<text xml:space="preserve" x="590.0" y="146" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Relay</text>
+<rect x="770" y="120" width="390" height="240" fill="#F3F4F6"/>
+<text xml:space="preserve" x="965.0" y="146" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">AgentCore Runtime</text>
+<rect x="220" y="400" width="520" height="140" fill="#F3F4F6"/>
+<text xml:space="preserve" x="480.0" y="426" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Secrets Manager</text>
+<rect x="770" y="400" width="390" height="140" fill="#F3F4F6"/>
+<text xml:space="preserve" x="965.0" y="426" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Storage</text>
+<path transform="translate(71.0,231.0) scale(1.5833333333333333)" fill="#4A154B" d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/>
+<text xml:space="preserve" x="90" y="292" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Slack</text>
+<text xml:space="preserve" x="90" y="309" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">HTTP events</text>
+<rect x="251" y="233" width="38" height="34" rx="5" fill="#2563EB"/><path d="M259,250 h20 M273,243 l7,7 l-7,7" fill="none" stroke="#fff" stroke-width="3"/>
+<text xml:space="preserve" x="270" y="292" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">API Gateway</text>
+<text xml:space="preserve" x="270" y="309" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">HTTPS</text>
+<rect x="356" y="231" width="38" height="38" rx="6" fill="#2563EB"/><path d="M367,240 h4 l11,20 h3 M374,248 l-7,12" fill="none" stroke="#fff" stroke-width="3"/>
+<text xml:space="preserve" x="375" y="292" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">receive</text>
+<text xml:space="preserve" x="375" y="309" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Lambda</text>
+<rect x="504" y="236" width="9" height="28" rx="2" fill="#EA580C"/>
+<rect x="516" y="236" width="9" height="28" rx="2" fill="#EA580C"/>
+<rect x="528" y="236" width="9" height="28" rx="2" fill="#EA580C"/>
+<text xml:space="preserve" x="520" y="292" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">SQS queue</text>
+<text xml:space="preserve" x="520" y="309" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">FIFO, one at a time</text>
+<rect x="651" y="231" width="38" height="38" rx="6" fill="#2563EB"/><path d="M662,240 h4 l11,20 h3 M669,248 l-7,12" fill="none" stroke="#fff" stroke-width="3"/>
+<text xml:space="preserve" x="670" y="292" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">deliver</text>
+<text xml:space="preserve" x="670" y="309" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Lambda</text>
+<rect x="790" y="160" width="350" height="180" rx="8" fill="#fff" stroke="#E5E7EB"/>
+<text xml:space="preserve" x="804" y="182" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">one session = one microVM = one process</text>
+<path d="M875,232 l15,6 v9 c0,10 -7,17 -15,21 c-8,-4 -15,-11 -15,-21 v-9 z" fill="#DC2626"/>
+<text xml:space="preserve" x="875" y="292" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">AgentCore adapter</text>
+<text xml:space="preserve" x="875" y="309" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">adapters/agentcore.py</text>
+<rect x="1040" y="233" width="40" height="34" rx="4" fill="#2563EB"/><rect x="1044" y="243" width="32" height="20" rx="2" fill="#fff"/><circle cx="1046" cy="238" r="1.8" fill="#fff"/><circle cx="1052" cy="238" r="1.8" fill="#fff"/><path d="M1049,249 h22 M1049,256 h14" stroke="#2563EB" stroke-width="2.4"/>
+<text xml:space="preserve" x="1060" y="292" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Slack adapter, helpdesk</text>
+<text xml:space="preserve" x="1060" y="309" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">same code as local</text>
+<circle cx="369" cy="465" r="7" fill="none" stroke="#0284C7" stroke-width="3"/><path d="M376,465 h14 M386,465 v6 M390,465 v5" stroke="#0284C7" stroke-width="3"/>
+<text xml:space="preserve" x="375" y="507" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Signing secret</text>
+<text xml:space="preserve" x="375" y="524" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Slack only</text>
+<circle cx="604" cy="465" r="7" fill="none" stroke="#0284C7" stroke-width="3"/><path d="M611,465 h14 M621,465 v6 M625,465 v5" stroke="#0284C7" stroke-width="3"/>
+<text xml:space="preserve" x="610" y="507" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Settings</text>
+<text xml:space="preserve" x="610" y="524" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Slack bot and Composio keys</text>
+<rect x="864" y="451" width="9" height="28" rx="2" fill="#EA580C"/>
+<rect x="876" y="451" width="9" height="28" rx="2" fill="#EA580C"/>
+<rect x="888" y="451" width="9" height="28" rx="2" fill="#EA580C"/>
+<text xml:space="preserve" x="880" y="507" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Dead-letter queue</text>
+<text xml:space="preserve" x="880" y="524" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">failed requests, 14 days</text>
+<path d="M1043,454 v22 a17,7 0 0 0 34,0 v-22 z" fill="#16A34A"/><ellipse cx="1060" cy="454" rx="17" ry="7" fill="#16A34A" stroke="#fff" stroke-width="2"/>
+<text xml:space="preserve" x="1060" y="507" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">EFS</text>
+<text xml:space="preserve" x="1060" y="524" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">SQLite audit log, approvals</text>
+<rect x="1235" y="120" width="180" height="160" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
+<text xml:space="preserve" x="1325.0" y="143" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Model</text>
+<path d="M1311,203 a10,10 0 0 1 -1,-20 a14,14 0 0 1 26,-3 a11,11 0 0 1 4,23 z" fill="#EA580C"/>
+<text xml:space="preserve" x="1325" y="232" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Amazon Bedrock</text>
+<text xml:space="preserve" x="1325" y="249" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Claude Haiku 5.5</text>
+<rect x="1235" y="320" width="180" height="160" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
+<text xml:space="preserve" x="1325.0" y="343" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Tools (live only)</text>
+<rect x="1303" y="368" width="44" height="44" rx="10" fill="#0F0F0F" stroke="#2A2A2A"/>
+<path transform="translate(1310.0,375.0) scale(0.46875)" fill="#31AAFF" d="M30.6983 4.73539C30.6984 1.34782 34.161 -0.917709 37.2617 0.379183L37.4093 0.443562L37.4126 0.445442L56.7025 9.35428C58.3954 10.1174 59.4565 11.8082 59.4569 13.6442V21.1912C59.4569 23.9444 57.112 26.1189 54.3726 25.9069L32.5258 24.2763V39.6193L54.3692 37.9887L54.6252 37.9755C57.2487 37.9116 59.456 40.0302 59.4406 42.6889V50.2358C59.4406 52.086 58.3516 53.7519 56.6895 54.5248L56.6867 54.5257L37.413 63.4183L37.4135 63.4188C34.2705 64.8735 30.6983 62.5825 30.6983 59.1294V51.9373C30.5567 51.9931 30.405 52.0302 30.2458 52.0417L19.585 52.8093C18.6942 52.8733 17.9362 52.1673 17.9361 51.2742V43.3595C17.9361 43.0526 18.0277 42.7648 18.1851 42.5225L9.41491 43.1776H9.41164C6.67967 43.3713 4.33082 41.2037 4.33081 38.4614V25.4342C4.33101 22.6801 6.67776 20.5047 9.41823 20.7185H9.41775L17.9939 21.3585C17.9567 21.2261 17.9361 21.0869 17.9361 20.9431V12.6057C17.9361 11.3884 19.025 10.4599 20.227 10.6522L30.3783 12.2763C30.4899 12.2941 30.5967 12.3247 30.6983 12.3646V4.73539ZM54.5116 39.8111H54.5083L32.5258 41.452V50.9913L57.6135 45.7476V42.6823L57.6106 42.5272C57.5355 40.9328 56.1381 39.6842 54.5116 39.8111ZM17.5836 23.1607C17.7369 23.4005 17.8261 23.6847 17.8261 23.9882V40.1889C17.8261 40.3767 17.7909 40.5566 17.7289 40.7236L30.6983 39.7556V24.1395L17.5836 23.1607ZM32.5258 22.4436L54.5083 24.0845L54.5116 24.085L54.6675 24.093C56.2752 24.1322 57.6293 22.8309 57.6293 21.1912V18.0187L32.5258 12.7711V22.4436Z"/>
+<text xml:space="preserve" x="1325" y="432" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Composio</text>
+<text xml:space="preserve" x="1325" y="449" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Google Sheets, GitHub</text>
+<path d="M116,250 H247" fill="none" stroke="#1F2937" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="160" y="240" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">event / click</text>
+<path d="M292,250 H352" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M397,250 H499" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="459" y="240" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">enqueue</text>
+<path d="M541,250 H647" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="595" y="240" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">in order</text>
+<path d="M692,250 H855" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="740" y="240" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">invoke</text>
+<path d="M895,250 H1036" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="965" y="240" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">dispatch</text>
+<path d="M1060,228 V84 H90 V224" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="575" y="76" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">replies and approval cards · Slack Web API</text>
+<path d="M375,451 V318" fill="none" stroke="#0284C7" stroke-width="1.6" marker-end="url(#ah0284C7)"/>
+<text xml:space="preserve" x="383" y="382" font-size="12" font-weight="500" fill="#0284C7" text-anchor="start">reads</text>
+<path d="M636,465 H755 V318 H788" fill="none" stroke="#0284C7" stroke-width="1.6" marker-end="url(#ah0284C7)"/>
+<text xml:space="preserve" x="695" y="457" font-size="12" font-weight="500" fill="#0284C7" text-anchor="middle">reads both</text>
+<path d="M1060,318 V442" fill="none" stroke="#16A34A" stroke-width="1.6" marker-start="url(#ah16A34A)" marker-end="url(#ah16A34A)"/>
+<text xml:space="preserve" x="1068" y="382" font-size="12" font-weight="500" fill="#16A34A" text-anchor="start">reads and writes</text>
+<path d="M520,318 V380 H880 V447" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="865" y="374" font-size="12" font-weight="500" fill="#4B5563" text-anchor="end">after 5 failed tries</text>
+<path d="M1084,244 H1212 V190 H1299" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<path d="M1084,256 H1212 V390 H1299" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<circle cx="60" cy="204" r="13" fill="#15803D"/>
+<text xml:space="preserve" x="60" y="209" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<circle cx="348" cy="204" r="13" fill="#15803D"/>
+<text xml:space="preserve" x="348" y="209" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="643" cy="204" r="13" fill="#15803D"/>
+<text xml:space="preserve" x="643" y="209" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="848" cy="204" r="13" fill="#15803D"/>
+<text xml:space="preserve" x="848" y="209" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<circle cx="1033" cy="204" r="13" fill="#15803D"/>
+<text xml:space="preserve" x="1033" y="209" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<path d="M330,616 H364" fill="none" stroke="#1F2937" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="372" y="621" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">Slack event</text>
+<path d="M478.6,616 H512.6" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="520.6" y="621" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">call</text>
+<path d="M581.0,616 H615.0" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text xml:space="preserve" x="623.0" y="621" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">request and response</text>
+<path d="M789.0,616 H823.0" fill="none" stroke="#0284C7" stroke-width="1.6" marker-end="url(#ah0284C7)"/>
+<text xml:space="preserve" x="831.0" y="621" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">secret</text>
+<path d="M904.6,616 H938.6" fill="none" stroke="#16A34A" stroke-width="1.6" marker-end="url(#ah16A34A)"/>
+<text xml:space="preserve" x="946.6" y="621" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">data</text>
+</svg>

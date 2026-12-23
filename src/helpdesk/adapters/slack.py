@@ -1,4 +1,7 @@
-"""Slack adapter: Socket Mode listener, replies, and approval buttons.
+"""Slack adapter: listener, replies, and approval buttons.
+
+run() listens over Socket Mode. On AgentCore, agentcore.py feeds the same app from
+Slack's HTTP events instead.
 
 Inbound
   A message in SLACK_HELPDESK_CHANNEL becomes an envelope. The sender's Slack user
@@ -32,7 +35,7 @@ import threading
 from datetime import UTC, datetime
 
 from .. import approvals
-from ..config import load_settings
+from ..config import ConfigError, load_settings
 from ..envelope import Envelope
 from ..pipeline import Helpdesk
 from ..store import Store
@@ -89,7 +92,7 @@ def approval_blocks(a: dict, requester_name: str, approver_label: str = "") -> l
     ]
 
 
-def build_app():
+def build_app(**app_options):
     from slack_bolt import App
 
     settings = load_settings()
@@ -100,7 +103,7 @@ def build_app():
     helpdesk_channel = os.environ["SLACK_HELPDESK_CHANNEL"]
     approvals_channel = os.environ["SLACK_APPROVALS_CHANNEL"]
     lock = threading.Lock()
-    app = App(token=os.environ["SLACK_BOT_TOKEN"])
+    app = App(token=os.environ["SLACK_BOT_TOKEN"], **app_options)
 
     def approver_label(employee_id: str) -> str:
         role = "IT Manager" if employee_id == settings.it_approver else "Head of People"
@@ -263,17 +266,22 @@ def build_app():
     return app
 
 
-def run() -> None:
-    from slack_bolt.adapter.socket_mode import SocketModeHandler
-
-    logging.basicConfig(level=logging.INFO)
+def preflight(socket_mode: bool = True) -> None:
+    """Fail at startup, naming what is missing, rather than on the first message."""
     settings = load_settings()
-    missing = settings.missing_for_slack()
+    missing = settings.missing_for_slack(socket_mode)
     if missing:
-        raise SystemExit(f"Missing or placeholder Slack settings in .env (see .env.example): {', '.join(missing)}")
+        raise ConfigError(f"Missing or placeholder Slack settings (see .env.example): {', '.join(missing)}")
     if not settings.dry_run:
         settings.require_live()
     from ..llm import Claude
 
-    Claude(providers=settings.providers()).check()  # fail at startup, not on the first message
+    Claude(providers=settings.providers()).check()
+
+
+def run() -> None:
+    from slack_bolt.adapter.socket_mode import SocketModeHandler
+
+    logging.basicConfig(level=logging.INFO)
+    preflight()
     SocketModeHandler(build_app(), os.environ["SLACK_APP_TOKEN"]).start()
