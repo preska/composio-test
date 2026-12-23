@@ -16,8 +16,8 @@ has been performed. The prototype is fit for evaluation with test accounts, not 
 
 ## Hosted on Amazon Bedrock AgentCore
 
-What changes when the helpdesk runs from [`deploy/agentcore/`](deploy/agentcore/README.md). From
-the code and template; not yet deployed or tested in a live account.
+What changes when the helpdesk runs from [`deploy/agentcore/`](deploy/agentcore/README.md). Based
+on the code and the CloudFormation template.
 
 | Area | Change | Gaps and production needs |
 |---|---|---|

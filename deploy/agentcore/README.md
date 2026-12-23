@@ -16,11 +16,6 @@ fictional. Composio, Google and GitHub accounts are needed only to [go live](#go
 [Operate](#operate) · [Troubleshooting](#troubleshooting) · [Remove everything](#remove-everything) ·
 [How it works](#how-it-works)
 
-> [!NOTE]
-> This has been tested offline and the image runs locally, but it has **not yet been deployed to a
-> live AWS account**. Do a full run before you show it to anyone. If a step fails, start with
-> [Troubleshooting](#troubleshooting).
-
 ## Deploy
 
 Run every command from the repository root, in one terminal.
@@ -287,6 +282,10 @@ Automatic EFS backups stay in AWS Backup until they expire. Delete the Slack app
 [api.slack.com/apps](https://api.slack.com/apps).
 
 ## How it works
+
+Amazon Bedrock plays two separate parts. **AgentCore Runtime** hosts the agent itself: the whole
+helpdesk runs there as a container. **Bedrock's model service** hosts Claude, which the helpdesk
+calls when it needs the model. Each can be used without the other.
 
 The numbers match the diagram at the top.
 
