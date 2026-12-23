@@ -163,8 +163,7 @@ Other commands (`.venv/bin/python -m helpdesk <command>`):
 
 Follow **[Deploy the helpdesk to your AWS account](deploy/agentcore/README.md)**, step by step. The
 bot is the same, with the model on Bedrock, secrets in Secrets Manager and the audit log on EFS;
-see [Hosted on AWS](#hosted-on-aws). It is tested offline but has not yet been deployed to a live
-account.
+see [Hosted on AWS](#hosted-on-aws).
 
 ### Replay the sample requests
 
@@ -246,11 +245,11 @@ sandbox code.
 | Component | Code | Role |
 |---|---|---|
 | Slack adapter · CLI | `adapters/slack.py` · `__main__.py` | Entry points |
-| AgentCore adapter ◐ | `adapters/agentcore.py`, `deploy/agentcore/` | Hosts the Slack adapter on AWS; coded, not deployed |
+| AgentCore adapter | `adapters/agentcore.py`, `deploy/agentcore/` | Hosts the helpdesk on AWS |
 | Helpdesk | `pipeline.py` | Opens a gateway session, runs the agent, records the outcome |
 | Intake | `gateway/screen.py`, `policy.route()`, `redact.py` | Roster check, masking, classification, routing |
 | Agent | `agent.py` | Tool loop; no client, tool or credential of its own |
-| Model client ◐ | `llm.py` | Claude API; Bedrock and Vertex coded, not run |
+| Model client ◐ | `llm.py` | Claude API and Amazon Bedrock; Vertex AI coded, not run |
 | Tool authorization | `policy.decide()`, `access.authorize()` | Allowlist, budgets, identity × tool × target |
 | Tool execution | `gateway/tools.py`, `access.ComposioExecutor` | Composio sessions and calls |
 | Result check | `checks.verify_result()` | Rejects false claims and unsupported numbers |
@@ -267,8 +266,6 @@ workflow runs only when both say `address_change`. Anything else, including requ
 classifiers disagree on, goes to the agent, which can only answer, read, ticket or hand off.
 
 ### Hosted on AWS
-
-◐ Coded and tested offline; not yet deployed to a live account.
 
 ![Hosted on AWS: Slack sends signed events to API Gateway; a Lambda function checks the signature and queues each request in SQS; a second Lambda function delivers them in order to one AgentCore session running the helpdesk, which checks the signature again, calls Claude on Amazon Bedrock and, when live, Composio, keeps its SQLite database on EFS, and replies to Slack directly.](deploy/agentcore/architecture.svg)
 
@@ -312,8 +309,7 @@ record sheet holds the employee's row in row 2 with the address in column M; the
 updates payroll from the address ticket.
 
 Not implemented: the HR system and identity provider as sources of truth, Northwind's ticketing
-system, multiple instances. Coded but not run live: AgentCore hosting (which adds a secret
-manager), and the model on Bedrock or Vertex AI.
+system, multiple instances. Coded but not run: the model on Vertex AI.
 
 ## 4. Security review: Northwind deployment considerations
 

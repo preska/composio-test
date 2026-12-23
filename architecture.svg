@@ -6,7 +6,7 @@
 <marker id="ah0284C7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0284C7"/></marker>
 </defs><rect width="1750" height="910" fill="#FFFFFF"/>
 <rect x="180" y="70" width="980" height="780" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2" stroke-dasharray="8 6"/>
-<text xml:space="preserve" x="200" y="838" font-size="12.5" font-weight="500" fill="#6B7280" text-anchor="start">Helpdesk · src/helpdesk/ · one Python process, on your machine or on Amazon Bedrock AgentCore ◐</text>
+<text xml:space="preserve" x="200" y="838" font-size="12.5" font-weight="500" fill="#6B7280" text-anchor="start">Helpdesk · src/helpdesk/ · one Python process, on your machine or on Amazon Bedrock AgentCore</text>
 <rect x="210" y="100" width="170" height="550" fill="#F3F4F6"/>
 <text xml:space="preserve" x="295.0" y="126" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Channel</text>
 <rect x="410" y="100" width="170" height="550" fill="#F3F4F6"/>
@@ -82,7 +82,7 @@
 <text xml:space="preserve" x="1350" y="206" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Claude API</text>
 <text xml:space="preserve" x="1350" y="223" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">claude-haiku-5-5</text>
 <path d="M1580,177 a10,10 0 0 1 -1,-20 a14,14 0 0 1 26,-3 a11,11 0 0 1 4,23 z" fill="#EA580C"/>
-<text xml:space="preserve" x="1594" y="206" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Amazon Bedrock ◐</text>
+<text xml:space="preserve" x="1594" y="206" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Amazon Bedrock</text>
 <text xml:space="preserve" x="1594" y="223" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">anthropic.claude-haiku-5-5</text>
 <rect x="1225" y="284" width="270" height="366" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
 <text xml:space="preserve" x="1360.0" y="307" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Enterprise AI integration platform</text>

@@ -226,7 +226,7 @@ begin()
 
 # ------------------------------------------------------------------ the helpdesk process
 a(f'<rect x="180" y="70" width="980" height="780" rx="6" fill="none" stroke="{LINE}" stroke-width="1.2" stroke-dasharray="8 6"/>')
-text(200, 838, "Helpdesk · src/helpdesk/ · one Python process, on your machine or on Amazon Bedrock AgentCore ◐", 12.5, 500, MUTED, "start")
+text(200, 838, "Helpdesk · src/helpdesk/ · one Python process, on your machine or on Amazon Bedrock AgentCore", 12.5, 500, MUTED, "start")
 
 PT, PB = 100, 650  # panel top and bottom
 panel(210, PT, 170, PB - PT, "Channel")
@@ -271,7 +271,7 @@ def group(x, y, w, h, title):
 
 group(1225, 106, 495, 134, "Model provider")
 node(1350, 164, brand("claude", 34), "Claude API", "claude-haiku-5-5")
-node(1594, 164, i_cloud, "Amazon Bedrock ◐", "anthropic.claude-haiku-5-5", ORANGE)
+node(1594, 164, i_cloud, "Amazon Bedrock", "anthropic.claude-haiku-5-5", ORANGE)
 # Enterprise AI integration platform: Composio and the parts of it this repo uses
 # (gateway/access.py ComposioExecutor; README "Connect the live accounts").
 CPX, CPY, CPW, CPH = 1225, 284, 270, 366
