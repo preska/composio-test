@@ -349,6 +349,6 @@ sandbox, and a resumed agent that ignored the approver; all were fixed and re-ve
 
 ## Hosting on AWS
 
-`main` runs on one machine. The [`postgres`](https://github.com/preska/composio-test/tree/postgres)
+`main` runs on one machine. The [`aws-hosting`](https://github.com/preska/composio-test/tree/aws-hosting)
 branch adds hosting on Amazon Bedrock AgentCore, with the same database on Amazon RDS in private
 subnets.
