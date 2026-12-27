@@ -76,7 +76,7 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     w("")
     w(
         "The gateway assigns each request one route in code. The rule is in the "
-        "[README](../README.md#3-architecture), under \"Ambiguous requests\"."
+        "[architecture document](../docs/architecture.md#how-requests-are-routed)."
     )
     w("")
     w("| Route | Requests |")

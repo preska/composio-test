@@ -2,6 +2,9 @@
 
 Branch: `main`, 2026-12-27. Only documentation changed; no source code.
 
+**Since then:** the README was reduced to setup, the example environment file and the run commands. The
+README sections named below are now in `docs/` and `reports/README.md`.
+
 ## 1. Summary of changes
 
 The documentation was already specific, but it introduced the project and went straight to setup. Its
