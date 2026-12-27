@@ -7,7 +7,7 @@ The overview, architecture and setup are in the [main README](../README.md).
 | [Architecture](architecture.md) | Components mapped to code, routing, database, trust boundaries |
 | [Usage](usage.md) | All commands, configuration, troubleshooting |
 | [Results](../reports/README.md) | Accuracy, latency, cost and live runs |
-| [Security](../SECURITY.md) | How each control works, its limits, and questions for Northwind |
+| [Security](../SECURITY.md) | How each control works, its limits, and a production reference architecture |
 | [Evidence](../evidence/README.md) | Records of real runs |
 | [AWS deployment guide](../deploy/agentcore/README.md) | Hosting on Amazon Bedrock AgentCore, with a demo script |
 
