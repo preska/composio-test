@@ -5,7 +5,7 @@ Run: python scripts/draw_architecture.py
 
 Style: icons with short labels, grey panels for groups, a dashed boundary around the
 helpdesk process, external systems on the right, grouped by role, numbered steps. Every component and
-arrow traces to code; the README's traceability table gives the details.
+arrow traces to code; the component table in the README's Architecture section gives the details.
 Icon colours: blue application, purple LLM and agent, orange integration, green data,
 red runtime control, grey external. Brand logos mark third-party systems.
 """

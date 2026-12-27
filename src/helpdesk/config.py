@@ -71,18 +71,12 @@ def env_source(name: str) -> str:
 
 @dataclass(frozen=True)
 class Settings:
-    # Composio auth configs. Employees hold two Sheets connections:
-    #  - employee read: your own Google OAuth app, spreadsheets.readonly scope only,
-    #    so Google itself refuses any write made with it;
-    #  - employee write: used only for the address workflow's single-cell write.
+    # Composio auth configs and connected accounts. .env.example explains each one.
     sheets_employee_read_auth_config: str = _env("SHEETS_EMPLOYEE_READ_AUTH_CONFIG_ID")
     sheets_employee_write_auth_config: str = _env("SHEETS_EMPLOYEE_WRITE_AUTH_CONFIG_ID")
     sheets_readwrite_auth_config: str = _env("SHEETS_READWRITE_AUTH_CONFIG_ID")
     github_auth_config: str = _env("GITHUB_AUTH_CONFIG_ID")
 
-    # Connected accounts (ca_...), one per identity and purpose. Each live session is
-    # pinned to exactly one of these, so Composio never has to choose between an
-    # employee's read and write connections.
     connection_a_read: str = _env("CONNECTION_A_ID")
     connection_b_read: str = _env("CONNECTION_B_ID")
     connection_a_write: str = _env("CONNECTION_A_WRITE_ID")

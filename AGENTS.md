@@ -90,34 +90,22 @@ If it says `COMPOSIO_API_KEY comes from the shell environment and overrides .env
 operator whether that key belongs to the Composio project they want to use. If not, they
 should unset it in their shell before continuing.
 
+Follow the README's [Connect the live accounts](README.md#connect-the-live-accounts), which has the
+values, links and tables for each step. This is who does what:
+
 | Step (README) | You do | Operator does |
 |---|---|---|
-| 1. Composio API key | Confirm `check` no longer lists `COMPOSIO_API_KEY` | Paste the key into `.env` (Composio dashboard: Platform, your project, API keys) |
-| 2. Google Cloud OAuth client | Send them to [console.cloud.google.com](https://console.cloud.google.com) (the consent screen is now under **Google Auth Platform**: Audience, Data Access, Clients). Give them the scope `https://www.googleapis.com/auth/spreadsheets.readonly` and redirect URI `https://backend.composio.dev/api/v3/toolkits/auth/callback`; consent screen External, in Testing, with the 3 Google accounts as test users | Enable the Sheets API, create the consent screen and a Web client; keep the client ID and secret for step 3 (not for you) |
-| 3. Auth configs | List the 4 configs from the README table, which also names the `.env` setting for each; write the `ac_...` IDs they give you into `.env` | Create them in Composio, Auth Configs |
-| 3b. Tickets repository | Write `GITHUB_TICKETS_REPO=owner/repo` | Name the GitHub repository tickets go to (a private one is best: tickets name employees) |
-| 4. Sheets | Explain: the master sheet imports `sample-data/employees.csv` in row order (approvals write by row number) and is shared with no one. There are two record sheets, for Employee A (`E1010`, `SHEET_A_ID`) and Employee B (`E1030`, `SHEET_B_ID`); each has the CSV header in row 1 and only that employee's row in row 2, on the first tab, and is shared only with that employee. Write the 3 sheet IDs into `.env` (`SHEET_ADMIN_ID` for the master) | Do it in the HR admin's Google account; give you the IDs (the part of the URL between `/d/` and `/edit`) |
-| 5. Connections | Run `connect` once per row below and send the link it prints; when it prints `Set CONNECTION_..._ID=ca_...`, write that line into `.env` | Open each link within 10 minutes, signed in as that identity's account (a private window helps) |
+| 1. Composio API key | Confirm `check` no longer lists `COMPOSIO_API_KEY` | Pastes the key into `.env` |
+| 2. Google Cloud OAuth client | Send the link, scope and redirect URI | All the console work; keeps the client ID and secret for step 3 (not for you) |
+| 3. Auth configs and tickets repository | Write the `ac_...` IDs and `GITHUB_TICKETS_REPO` into `.env` | Creates the 4 configs in Composio; names the GitHub repository (a private one is best: tickets name employees) |
+| 4. Sheets | Explain the layout and sharing; write the 3 sheet IDs into `.env` | Creates and shares the sheets in the HR admin's Google account; gives you the IDs (the part of the URL between `/d/` and `/edit`) |
+| 5. Connections | Run `connect` for each of the 6 connections in the README table and send the link it prints; when it prints `Set CONNECTION_..._ID=ca_...`, write that line into `.env` | Opens each link within 10 minutes, signed in as that identity's account |
 | 6. Isolation check | Run `.venv/bin/python scripts/isolation_check.py`; expect `12/12 checks passed`. It writes `evidence/isolation_*.txt` and `.json`; don't commit them unless asked | Nothing |
-| 7. Slack | Send them to [api.slack.com/apps](https://api.slack.com/apps) with `docs/slack-manifest.yaml`; write the channel IDs and `SLACK_USER_MAP` they give you | Create the app from the manifest (Socket Mode) and install it to the workspace (bot token `xoxb-`); under Basic Information → App-Level Tokens create one with `connections:write` (`xapp-`); create `#ask-hr-it` and a private `#hr-approvals` and run `/invite @helpdesk` in both; paste `SLACK_BOT_TOKEN` and `SLACK_APP_TOKEN` into `.env`; give you the channel IDs (channel details → About, `C…`) and the Slack member IDs (`U…`) of the people acting as each employee |
-
-Step 5, one command per connection (6 sign-ins):
-
-| Command | Sign in as |
-|---|---|
-| `.venv/bin/python -m helpdesk connect E1010 --config read` | Employee A's Google account |
-| `.venv/bin/python -m helpdesk connect E1010 --config write` | Employee A's Google account |
-| `.venv/bin/python -m helpdesk connect E1030 --config read` | Employee B's Google account |
-| `.venv/bin/python -m helpdesk connect E1030 --config write` | Employee B's Google account |
-| `.venv/bin/python -m helpdesk connect E1005 --config admin` | The HR admin's Google account |
-| `.venv/bin/python -m helpdesk connect ticket_bot --config github` | The GitHub account that opens tickets |
+| 7. Slack | Send the link and `docs/slack-manifest.yaml`; write the channel IDs and `SLACK_USER_MAP` into `.env` | Creates the app and channels; pastes `SLACK_BOT_TOKEN` and `SLACK_APP_TOKEN` into `.env`; gives you the channel IDs (channel details → About, `C…`) and the Slack member IDs (`U…`) of the people acting as each employee |
 
 `connect` waits up to 10 minutes for the sign-in. If a link expires, run the same command again.
 `.venv/bin/python -m helpdesk connections <user_id>` lists a user's connected accounts (IDs and
 status only).
-
-In `SLACK_USER_MAP`, map at least E1010, E1030 and E1005 (`U…:E1010,U…:E1030,U…:E1005`). For
-privileged-access approvals to work in Slack, also map someone to the IT Manager, `E1006`.
 
 **STOP** if the isolation check is not 12/12. **STOP** when `check --model` exits 0 (every
 line `ok`, credentials verified): tell the operator setup is complete and ask before starting

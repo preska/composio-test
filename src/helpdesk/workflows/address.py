@@ -6,7 +6,7 @@
 3. Write only the home_address cell (as them).
 4. Open a ticket for the People team to update payroll and benefits (as the
    ticket service user). The ticket names the employee but not the address:
-   the repo is public, and personal details stay out of public places.
+   anyone with access to the repo can read it, and it may be public.
 5. Confirm to the employee by DM.
 """
 

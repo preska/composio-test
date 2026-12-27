@@ -65,7 +65,7 @@ def write_report(source: Path, out: Path | None = None) -> Path:
         w("To regenerate it, run `python -m helpdesk replay --save && python -m helpdesk report`.")
     w("")
     w(
-        "The replay runs in log-only mode, as the brief asks. The gateway authorizes and records "
+        "The replay runs in log-only mode: the gateway authorizes and records "
         "each tool call with its acting user, but does not send it to Composio, so no sheet or "
         "ticket is modified. Live runs through Composio are in `evidence/`."
     )
@@ -75,9 +75,8 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     w("## Routes")
     w("")
     w(
-        "The gateway assigns each request one initial route in code: `human_review` if either "
-        "classifier marks it sensitive or the sender can't be verified; `workflow:address_change` "
-        "if both classifiers say `address_change`; otherwise `agent`."
+        "The gateway assigns each request one route in code. The rule is in the "
+        "[README](../README.md#3-architecture), under \"Ambiguous requests\"."
     )
     w("")
     w("| Route | Requests |")
@@ -183,10 +182,7 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     w("")
     priced = run.get("model") if run.get("model") in PRICES else DEFAULT_PRICED
     p_in_usd, p_out_usd = PRICES[priced]
-    w(
-        f"Model calls go to the Claude API (`{run.get('model')}`); the replay logs tool calls instead of "
-        "sending them to Composio. Responses served from the replay's cache cost nothing."
-    )
+    w("Responses served from the replay's cache cost nothing.")
     w("")
     w("| | Model calls | Tokens (prompt + output) | Model time |")
     w("|---|---:|---:|---:|")
