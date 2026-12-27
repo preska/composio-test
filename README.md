@@ -307,6 +307,19 @@ the helpdesk serves several companies, remembers past conversations, or runs man
 | Which account a call uses | Session pinned to one connected account; OAuth scopes at Google |
 | What the model sees | Masked message text, employee ID, policies, the record fields it asks for, ticket links and approval decisions |
 
+How each connection authenticates:
+
+| Connection | Method |
+|---|---|
+| Employee, HR admin and `ticket_bot` accounts | OAuth 2.0 through Composio, one sign-in per connection: employees two (read-only and write), the others one |
+| Helpdesk to Composio | Project API key |
+| Helpdesk to Slack | Bot token, and an app token for Socket Mode |
+| Helpdesk to Claude | `ant auth login` or an API key |
+| Helpdesk to PostgreSQL | Password for the restricted `helpdesk_app` role |
+
+Employees don't sign in to the helpdesk. Slack authenticates them, and `SLACK_USER_MAP` matches their
+Slack ID to an employee.
+
 ### Known limitations
 
 - The result check catches unsupported claims, such as a ticket that was never opened; it can't judge advice.

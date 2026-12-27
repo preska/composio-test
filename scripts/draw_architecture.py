@@ -255,7 +255,7 @@ i_composio(RX + 22, Y3 - 4)
 text(RX + 56, Y3 - 7, "Composio", 15, 700, INK, "start")
 text(RX + 56, Y3 + 11, "acts as the user", 11.5, 500, MUTED, "start")
 a(f'<path d="M{RX},{Y3 + 30} H{RX + RW}" stroke="#E5E7EB" stroke-width="1.2"/>')
-row(RX, Y4, RW, i_link, GREY, "Connect Link", "each user signs in once")
+row(RX, Y4, RW, i_link, GREY, "Connect Link", "one sign-in per connection")
 row(RX, Y5, RW, i_session, GREY, "Session", "user_id · one tool · one ca_…")
 row(RX, Y6, RW, i_key, TOKEN, "Connected account", "ca_… · access + refresh token")
 APX = 1540  # enterprise applications
@@ -305,9 +305,9 @@ arrow(f"M{695 + G},{Y5} H{GX - 2}", "calls", (796, Y5 - 8))
 arrow(f"M{GR + 2},{Y3 + 10} H{GUT_R} V{Y5 - 12} H{GR + 2}", None)
 arrow(f"M{GR - 40},{Y6 - 27} V{Y5 + 29}", "approved calls", (GR - 48, Y5 + 44), anchor="end")
 # external systems
-arrow(f"M{GR + 2},{Y2} H1472 V{240 + 2}", "Messages API", (1300, Y2 - 8), both=True)
+arrow(f"M{GR + 2},{Y2} H1472 V{240 + 2}", "Messages API · API key or sign-in", (1300, Y2 - 8), both=True)
 arrow(f"M{GR + 2},{Y5} H{RX - 2}", "execute()", (1196, Y5 - 8), both=True)
-# OAuth: each user signs in once through a Connect Link; Composio keeps the tokens on the
+# OAuth: each user signs in through a Connect Link, once per connection; Composio keeps the tokens on the
 # connected account, and each session uses its account's token to call the API
 RE = RX + RW  # right edge of the Composio rows
 arrow(f"M{RE + 2},{Y4} H{CPX + CPW + 12} V{Y3} H{APX - 2}", None, color=GREY, dot=True)
@@ -324,6 +324,11 @@ text(555, 700, "writes", 12, 500, GREEN, "start")
 dot(1060, 755, GREEN)
 arrow(f"M885,{755 - G} V{PB}", "reads", (895, 680), color=GREEN, anchor="start")
 
+# how the helpdesk signs in to each service (README, Trust boundaries)
+text(187, YU + 17, "bot token + app token", 11, 500, MUTED)
+text(1194, Y5 + 17, "API key", 11, 500, MUTED)
+text(1110, 747, "password", 11, 500, MUTED)
+
 # ------------------------------------------------------------------ steps
 badge(60, YU - 48, 1)
 badge(GX, Y1 - 27, 2)
@@ -336,7 +341,7 @@ LY = 884
 CW = 6.6  # approximate width of one 12px character
 entries = [("sq", c, t) for c, t in ((BLUE, "Application"), (PURPLE, "LLM and agent"), (ORANGE, "Integration"),
                                      (GREEN, "Data"), (RED, "Runtime control"), (GREY, "External"))]
-entries += [("call", None, "call"), ("both", None, "request and response"), ("dash", None, "Slack event"), ("oauth", None, "OAuth sign-in (once)"), ("token", None, "OAuth token"),
+entries += [("call", None, "call"), ("both", None, "request and response"), ("dash", None, "Slack event"), ("oauth", None, "OAuth sign-in"), ("token", None, "OAuth token"),
             ("none", None, "◐ partially implemented")]
 widths = [(0 if k == "none" else 22 if k == "sq" else 42) + len(t) * CW for k, _, t in entries]
 GAP = 22
