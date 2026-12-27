@@ -1,363 +1,225 @@
-"""Draws docs/architecture.svg: the as-is solution architecture of this repository.
+"""Draws docs/architecture.svg: the working prototype in this repository, as it is today.
 
 Run: python scripts/draw_architecture.py
 
-Style: icons with short labels, grey panels for groups, a dashed boundary around the
-helpdesk process, external systems on the right, grouped by role, numbered steps. Every component and
-arrow traces to code; the component table in docs/architecture.md gives the details.
-Icon colours: blue application, purple LLM and agent, orange integration, green data,
-red runtime control, grey external. Brand logos mark third-party systems.
+Everything shown exists in the code; the component table in docs/architecture.md says where.
+Each agent card carries its own guardrail policy (policy.AGENTS) for before, during and after
+it runs; the grey framework below holds the checks every agent shares. Blue marks the controlled
+path to models and tools. All of it is one module, src/helpdesk/gateway/, drawn by role.
+The production design is docs/security-architecture.svg.
 """
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from brand_icons import BRANDS
-
-W, H = 1750, 910
-FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
-INK, MUTED, SOFT, BG, LINE, PANEL = "#1F2937", "#6B7280", "#4B5563", "#FFFFFF", "#9CA3AF", "#F3F4F6"
-BLUE, PURPLE, ORANGE, GREEN, RED, GREY = "#2563EB", "#7C3AED", "#EA580C", "#16A34A", "#DC2626", "#6B7280"
-CP_DARK = "#0F0F0F"  # composio.dev
-TOKEN = "#0284C7"  # OAuth token flows
-STEP = "#15803D"
-o: list[str] = []
-a = o.append
-
-
-def esc(t: str) -> str:
-    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "&#8217;")
-
-
-def text(x, y, t, size=13, weight=400, fill=INK, anchor="middle"):
-    a(f'<text xml:space="preserve" x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" '
-      f'fill="{fill}" text-anchor="{anchor}">{esc(t)}</text>')
-
-
-# ------------------------------------------------------------------ icons (centred on cx, cy; ~40px)
-def i_person(cx, cy, c):
-    a(f'<circle cx="{cx}" cy="{cy - 12}" r="10" fill="{c}"/>'
-      f'<path d="M{cx - 20},{cy + 22} a20,18 0 0 1 40,0 z" fill="{c}"/>')
-
-
-
-
-def i_terminal(cx, cy, c):
-    a(f'<rect x="{cx - 20}" y="{cy - 16}" width="40" height="32" rx="5" fill="{c}"/>'
-      f'<path d="M{cx - 12},{cy - 6} l7,6 l-7,6" fill="none" stroke="#fff" stroke-width="2.6"/>'
-      f'<path d="M{cx - 1},{cy + 7} h11" stroke="#fff" stroke-width="2.6"/>')
-
-
-def i_app(cx, cy, c):
-    for dx in (-10, 10):
-        for dy in (-10, 10):
-            a(f'<rect x="{cx + dx - 8}" y="{cy + dy - 8}" width="16" height="16" rx="3" fill="{c}"/>')
-
-
-def i_agent(cx, cy, c):
-    a(f'<circle cx="{cx}" cy="{cy}" r="21" fill="{c}"/>'
-      f'<path d="M{cx + 10},{cy - 6} a11,11 0 1 0 1,9" fill="none" stroke="#fff" stroke-width="3"/>'
-      f'<path d="M{cx + 5},{cy - 9} l6,3 l1,-7" fill="none" stroke="#fff" stroke-width="3"/>')
-
-
-def i_shield(cx, cy, c):
-    a(f'<path d="M{cx},{cy - 18} l15,6 v9 c0,10 -7,17 -15,21 c-8,-4 -15,-11 -15,-21 v-9 z" fill="{c}"/>')
-
-
-def i_funnel(cx, cy, c):
-    a(f'<path d="M{cx - 17},{cy - 15} h34 l-12,15 v14 l-10,5 v-19 z" fill="{c}"/>')
-
-
-def i_chip(cx, cy, c):
-    a(f'<rect x="{cx - 13}" y="{cy - 13}" width="26" height="26" rx="4" fill="{c}"/>')
-    for k in (-7, 0, 7):
-        a(f'<path d="M{cx + k},{cy - 19} v5 M{cx + k},{cy + 14} v5 M{cx - 19},{cy + k} h5 M{cx + 14},{cy + k} h5" '
-          f'stroke="{c}" stroke-width="2.4"/>')
-
-
-def i_check(cx, cy, c):
-    a(f'<circle cx="{cx}" cy="{cy}" r="17" fill="{c}"/>'
-      f'<path d="M{cx - 8},{cy} l6,6 l10,-12" fill="none" stroke="#fff" stroke-width="3"/>')
-
-
-def i_plug(cx, cy, c):
-    a(f'<rect x="{cx - 13}" y="{cy - 6}" width="26" height="18" rx="5" fill="{c}"/>'
-      f'<path d="M{cx - 6},{cy - 6} v-10 M{cx + 6},{cy - 6} v-10 M{cx},{cy + 12} v8" stroke="{c}" stroke-width="3.4"/>')
-
-
-def i_approve(cx, cy, c):
-    i_person(cx - 4, cy, c)
-    a(f'<circle cx="{cx + 13}" cy="{cy + 10}" r="9" fill="#fff" stroke="{c}" stroke-width="2"/>'
-      f'<path d="M{cx + 8},{cy + 10} l4,4 l6,-7" fill="none" stroke="{c}" stroke-width="2.2"/>')
-
-
-
-
-def brand(name, size=40):
-    """A brand mark centred on (cx, cy), in its own colour."""
-    vb, colour, d = BRANDS[name]
-
-    def draw(cx, cy, *_):
-        k = size / vb
-        a(f'<path transform="translate({cx - size / 2},{cy - size / 2}) scale({k})" fill="{colour}" d="{d}"/>')
-    return draw
-
-
-def i_composio(cx, cy, *_):
-    a(f'<rect x="{cx - 22}" y="{cy - 22}" width="44" height="44" rx="10" fill="{CP_DARK}" stroke="#2A2A2A"/>')
-    brand("composio", 30)(cx, cy)
-
-
-
-
-def i_link(cx, cy, c):
-    a(f'<rect x="{cx - 17}" y="{cy - 7}" width="20" height="14" rx="7" fill="none" stroke="{c}" stroke-width="3"/>'
-      f'<rect x="{cx - 3}" y="{cy - 7}" width="20" height="14" rx="7" fill="none" stroke="{c}" stroke-width="3"/>')
-
-
-def i_key(cx, cy, c):
-    a(f'<circle cx="{cx - 6}" cy="{cy}" r="7" fill="none" stroke="{c}" stroke-width="3"/>'
-      f'<path d="M{cx + 1},{cy} h14 M{cx + 11},{cy} v6 M{cx + 15},{cy} v5" stroke="{c}" stroke-width="3"/>')
-
-
-def i_session(cx, cy, c):
-    a(f'<rect x="{cx - 16}" y="{cy - 13}" width="32" height="26" rx="4" fill="none" stroke="{c}" stroke-width="3"/>'
-      f'<path d="M{cx - 9},{cy - 3} h18 M{cx - 9},{cy + 5} h11" stroke="{c}" stroke-width="2.6"/>')
-
-
-def i_window(cx, cy, c):
-    a(f'<rect x="{cx - 20}" y="{cy - 17}" width="40" height="34" rx="4" fill="{c}"/>'
-      f'<rect x="{cx - 16}" y="{cy - 7}" width="32" height="20" rx="2" fill="#fff"/>'
-      f'<circle cx="{cx - 14}" cy="{cy - 12}" r="1.8" fill="#fff"/><circle cx="{cx - 8}" cy="{cy - 12}" r="1.8" fill="#fff"/>'
-      f'<path d="M{cx - 11},{cy - 1} h22 M{cx - 11},{cy + 6} h14" stroke="{c}" stroke-width="2.4"/>')
-
-
-def i_flow(cx, cy, c):
-    a(f'<rect x="{cx - 20}" y="{cy - 17}" width="14" height="12" rx="2" fill="{c}"/>'
-      f'<rect x="{cx - 7}" y="{cy - 6}" width="14" height="12" rx="2" fill="{c}"/>'
-      f'<rect x="{cx + 6}" y="{cy + 5}" width="14" height="12" rx="2" fill="{c}"/>'
-      f'<path d="M{cx - 13},{cy - 5} v5 h6 M{cx},{cy + 6} v5 h6" fill="none" stroke="{c}" stroke-width="2"/>')
-
-
-
-
-
-
-def i_docs(cx, cy, c):
-    a(f'<rect x="{cx - 10}" y="{cy - 19}" width="26" height="32" rx="3" fill="{c}" opacity="0.5"/>'
-      f'<rect x="{cx - 16}" y="{cy - 13}" width="26" height="32" rx="3" fill="{c}"/>')
-    for k in (-4, 3, 10):
-        a(f'<path d="M{cx - 11},{cy + k} h16" stroke="#fff" stroke-width="2"/>')
-
-
-def node(cx, cy, icon, name, ref="", *args):
-    """An icon with its name and code reference underneath."""
-    icon(cx, cy, *args)
-    text(cx, cy + 42, name, 13.5, 700)
-    if ref:
-        text(cx, cy + 59, ref, 11.5, 500, MUTED)
-
-
-def row(x, y, w, icon, color, name, ref):
-    """A component inside the gateway: icon on the left, name and reference on the right."""
-    a(f'<rect x="{x}" y="{y - 27}" width="{w}" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>')
-    icon(x + 30, y, color)
-    text(x + 60, y - 3, name, 13.5, 700, INK, "start")
-    text(x + 60, y + 15, ref, 11.5, 500, MUTED, "start")
-
-
-def panel(x, y, w, h, title):
-    a(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{PANEL}"/>')
-    text(x + w / 2, y + 26, title, 13.5, 600, INK)
-
-
-def arrow(d, label=None, at=None, color=INK, dash=False, both=False, anchor="middle", dot=False):
-    st = ' stroke-dasharray="6 4"' if dash else ""
-    if dot:
-        st = ' stroke-dasharray="2 4" stroke-linecap="round"'
-    s = ' marker-start="url(#ah)"' if both and color == INK else (f' marker-start="url(#ah{color[1:]})"' if both else "")
-    e = ' marker-end="url(#ah)"' if color == INK else f' marker-end="url(#ah{color[1:]})"'
-    a(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="1.6"{st}{s}{e}/>')
-    if label:
-        text(at[0], at[1], label, 12, 500, SOFT if color == INK else color, anchor)
-
-
-def badge(cx, cy, n):
-    a(f'<circle cx="{cx}" cy="{cy}" r="13" fill="{STEP}"/>')
-    text(cx, cy + 5, str(n), 13.5, 700, "#fff")
-
-
-def begin():
-    a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">')
-    a('<defs>')
-    for mid, c in (("ah", INK), (f"ah{GREEN[1:]}", GREEN), (f"ah{GREY[1:]}", GREY), (f"ah{TOKEN[1:]}", TOKEN)):
-        a(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
-          f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>')
-    a(f'</defs><rect width="{W}" height="{H}" fill="{BG}"/>')
-
-
-begin()
-
-# ------------------------------------------------------------------ the helpdesk process
-a(f'<rect x="180" y="70" width="980" height="780" rx="6" fill="none" stroke="{LINE}" stroke-width="1.2" stroke-dasharray="8 6"/>')
-text(200, 90, "Helpdesk · src/helpdesk/ · one Python process", 12.5, 500, MUTED, "start")
-
-PT, PB = 100, 650  # panel top and bottom
-panel(210, PT, 170, PB - PT, "Channel")
-panel(410, PT, 170, PB - PT, "Application")
-panel(610, PT, 170, PB - PT, "Agent")
-panel(810, PT, 320, PB - PT, "Gateway")
-a(f'<rect x="810" y="690" width="150" height="130" fill="{PANEL}"/>')
-
-Y1, Y2, Y3, Y4, Y5, Y6 = 190, 270, 350, 430, 510, 590  # gateway rows
-YU = 220  # first user-facing row
-GX, GW_ = 828, 274
-GR = GX + GW_  # gateway rows' right edge
-GUT_L, GUT_R = 600, GR + 14  # routing gutters left of the agent column and right of the gateway rows
-
-node(295, YU, brand("slack", 36), "Slack adapter", "adapters/slack.py")
-node(495, YU, i_window, "Helpdesk", "pipeline.py", BLUE)
-node(495, Y5, i_terminal, "CLI", "__main__.py", BLUE)
-AX, AW = 625, 140  # agent card spans the model, tool and answer rows
-a(f'<rect x="{AX}" y="{Y2 - 27}" width="{AW}" height="{Y4 - Y2 + 54}" rx="8" fill="#fff" stroke="#E5E7EB"/>')
-node(695, Y3 - 22, i_agent, "Agent", "agent.py", PURPLE)
-node(695, Y5, i_flow, "Deterministic workflows", "workflows/ · address.py", BLUE)
-
-row(GX, Y1, GW_, i_funnel, RED, "Intake", "screen.py · policy.py")
-row(GX, Y2, GW_, i_chip, PURPLE, "Model client ◐", "llm.py")
-row(GX, Y3, GW_, i_shield, RED, "Tool authorization", "policy.py · access.py")
-row(GX, Y4, GW_, i_check, RED, "Result check", "checks.py")
-row(GX, Y5, GW_, i_plug, ORANGE, "Tool execution", "tools.py · access.py")
-row(GX, Y6, GW_, i_approve, RED, "Human approval", "approvals.py")
-
-node(885, 755, i_docs, "Sample data", "roster, policies", GREEN)
-
-# ------------------------------------------------------------------ users
-node(90, YU, i_person, "Employee", "Slack", GREY)
-node(90, Y6, i_person, "Approver", "Slack", GREY)
-
-# ------------------------------------------------------------------ external systems
-def group(x, y, w, h, title):
-    a(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="none" stroke="{LINE}" stroke-width="1.2"/>')
-    text(x + w / 2, y + 23, title, 13.5, 600, INK)
-
-
-group(1225, 106, 495, 134, "Model provider")
-node(1472, 164, brand("claude", 34), "Claude API", "claude-haiku-5-5")
-# Enterprise AI integration platform: Composio and the parts of it this repo uses
-# (gateway/access.py ComposioExecutor; README "Connect the live accounts").
-CPX, CPY, CPW, CPH = 1225, 284, 270, 366
-RX, RW = CPX + 15, CPW - 30
-group(CPX, CPY, CPW, CPH, "Enterprise AI integration platform")
-# Composio is the box: its logo and name head it, and the rows below are its parts.
-i_composio(RX + 22, Y3 - 4)
-text(RX + 56, Y3 - 7, "Composio", 15, 700, INK, "start")
-text(RX + 56, Y3 + 11, "acts as the user", 11.5, 500, MUTED, "start")
-a(f'<path d="M{RX},{Y3 + 30} H{RX + RW}" stroke="#E5E7EB" stroke-width="1.2"/>')
-row(RX, Y4, RW, i_link, GREY, "Connect Link", "one sign-in per connection")
-row(RX, Y5, RW, i_session, GREY, "Session", "user_id · one tool · one ca_…")
-row(RX, Y6, RW, i_key, TOKEN, "Connected account", "ca_… · access + refresh token")
-APX = 1540  # enterprise applications
-group(APX, CPY, 180, CPH, "Enterprise applications")
-node(APX + 90, 400, brand("googlesheets", 38), "Google Sheets", "System of record · HR")
-node(APX + 90, 560, brand("github", 38), "GitHub", "Ticketing")
-
-group(1225, 690, 495, 130, "Database")
-node(1350, 748, brand("postgresql", 36), "PostgreSQL", "store.py · db.py")
-for k, (name, what) in enumerate((("helpdesk", "requests, approvals, paused runs"), ("audit", "tool calls, events · append-only"),
-                                  ("cache", "model responses"))):
-    text(1452, 742 + 24 * k, name, 12.5, 700, INK, "start")
-    text(1520, 742 + 24 * k, what, 11.5, 500, MUTED, "start")
-
-
-def dot(x, y, c=INK):
-    a(f'<circle cx="{x}" cy="{y}" r="3.2" fill="{c}"/>')
-
-
-# ------------------------------------------------------------------ messages (orthogonal)
-G = 24  # clearance between an icon's centre and an arrow end
-LB = YU + 70  # just below the Slack adapter's label
-# employee and approver use Slack; the adapter turns events into calls
-arrow(f"M{90 + G},{YU} H{295 - G - 4}", "message", (192, YU - 8), both=True, dash=True)
-arrow(f"M{90 + G},{Y6} H283 V{LB}", "card / click", (192, Y6 - 8), both=True, dash=True)
-arrow(f"M{295 + G + 4},{YU} H{495 - G}", "handle() · resume()", (397, YU - 8), both=True)
-arrow(f"M495,{Y5 - G} V{YU + 68}", "handle() · resume()", (482, 410), anchor="end")
-# approvals.decide(): from the adapter's buttons and the CLI's approve / reject
-arrow(f"M307,{LB} V{Y6} H{GX - 2}", "decide()", (350, Y6 - 8), both=True)
-a(f'<path d="M495,{Y5 + 72} V{Y6}" stroke="{INK}" stroke-width="1.6"/>')
-dot(495, Y6)
-# helpdesk opens the gateway, then runs the agent on the session it returns
-arrow(f"M495,{YU - G} V150 H{GX + 140} V{Y1 - 29}", "gw.open()", (503, 176), anchor="start")
-arrow(f"M{495 + G},{YU} H{GUT_L - 6} a6,6 0 0 1 12,0 H695 V{Y2 - 29}", None)
-text(557, YU - 8, "run()", 12, 500, SOFT)
-# intake routes: a workflow, or human approval (the agent route returns to the helpdesk)
-arrow(f"M{GX - 2},{Y1} H{GUT_L} V{Y5} H{695 - G - 2}", "route", (720, Y1 - 8))
-a(f'<path d="M{GUT_L},{Y5} V{Y6}" stroke="{INK}" stroke-width="1.6"/>')
-dot(GUT_L, Y5)
-dot(GUT_L, Y6)
-arrow(f"M{GR - 40},{Y1 + 27} V{Y2 - 29}", "classify", (GR - 48, Y1 + 44), anchor="end")
-# the agent loop: every model call, tool call and answer passes through the gateway
-arrow(f"M{AX + AW + 2},{Y2} H{GX - 2}", "model", (796, Y2 - 8), both=True)
-arrow(f"M{AX + AW + 2},{Y3} H{GX - 2}", "tool", (796, Y3 - 8), both=True)
-arrow(f"M{AX + AW + 2},{Y4} H{GX - 2}", "answer", (796, Y4 - 8), both=True)
-arrow(f"M{695 + G},{Y5} H{GX - 2}", "calls", (796, Y5 - 8))
-arrow(f"M{GR + 2},{Y3 + 10} H{GUT_R} V{Y5 - 12} H{GR + 2}", None)
-arrow(f"M{GR - 40},{Y6 - 27} V{Y5 + 29}", "approved calls", (GR - 48, Y5 + 44), anchor="end")
-# external systems
-arrow(f"M{GR + 2},{Y2} H1472 V{240 + 2}", "Messages API · API key or sign-in", (1300, Y2 - 8), both=True)
-arrow(f"M{GR + 2},{Y5} H{RX - 2}", "execute()", (1196, Y5 - 8), both=True)
-# OAuth: each user signs in through a Connect Link, once per connection; Composio keeps the tokens on the
-# connected account, and each session uses its account's token to call the API
-RE = RX + RW  # right edge of the Composio rows
-arrow(f"M{RE + 2},{Y4} H{CPX + CPW + 12} V{Y3} H{APX - 2}", None, color=GREY, dot=True)
-arrow(f"M{APX - 2},{Y6} H{RE + 2}", None, color=TOKEN, dot=True)
-arrow(f"M{RE - 40},{Y6 - 27} V{Y5 + 29}", None, color=TOKEN, dot=True)
-JX = CPX + CPW + 28  # where the session's calls branch to the two applications
-arrow(f"M{RE + 2},{Y5} H{JX} V400 H{APX + 90 - G}", None, color=TOKEN, dot=True)
-arrow(f"M{JX},{Y5} V560 H{APX + 90 - G}", None, color=TOKEN, dot=True)
-dot(JX, Y5, TOKEN)
+from diagram_style import (
+    BOX,
+    IDENT,
+    INK,
+    MUTED,
+    PANEL,
+    ZONE,
+    a,
+    agent,
+    approve,
+    badge,
+    begin,
+    box,
+    branch,
+    brand,
+    composio,
+    database,
+    dot,
+    gauge,
+    key,
+    label,
+    ledger,
+    lens,
+    line,
+    lock,
+    node,
+    panel,
+    person,
+    save,
+    server,
+    shield,
+    small,
+    steps,
+    text,
+    verdict,
+)
+
+W, H = 1510, 1000
+begin(W, H)
+
+R1, R2, R3 = 136, 322, 425  # rows: model calls; requests and tool calls; workflows and the LLM classifier
+UX, SX = 65, 174  # people; Slack
+G1, G2, AX = 372, 505, 702  # rules; router; agents
+T1, T2 = 925, 1040  # tool authorization, tool execution
+CX, PX = 1227, 1406  # Composio; business systems
+XL, XT, XR = 580, 832, 1317  # shared routes: from the router, to the tool gateway, to business systems
+TOP, MID, BOTTOM = 72, 230, 506  # the upper half
+FW, FR, FE = 548, 655, 750  # the shared framework: top, icon row, bottom
+APPR = 775  # lane for approvals
+BEFORE, DURING, AFTER = 317, 578, 839  # the framework's three columns
+APX = 645  # human approval
+
+
+def mark(name, size=42):
+    return lambda x, y: brand(name, x, y, size)
+
+
+# ---------------------------------------------------------------- boundaries
+box(130, TOP, 88, 758, "#fff", BOX)
+box(288, 20, 834, 780, "none", ZONE, 1.4, "8 5")
+text(304, 48, "Helpdesk: one Python process", 15, 500, MUTED, "start")
+box(305, 170, 255, BOTTOM - 170, "#fff", BOX)
+text(432, 197, "Intake and routing", 16, 600)
+box(600, TOP, 205, BOTTOM - TOP, "#fff", BOX)
+text(AX, TOP + 27, "Agents and workflows", 16, 600)
+box(860, TOP, 247, 128, "#E6F1FB", "#0F62AE", 1.8)
+box(860, MID, 247, BOTTOM - MID, "#E6F1FB", "#0F62AE", 1.8)
+text(983, MID + 28, "Tool gateway", 16, 600)
+box(1152, TOP, 328, 128, "#fff", BOX)
+box(1152, MID, 150, 412, "#E6F1FB", "#0F62AE", 1.8)
+box(1332, MID, 148, 197, "#fff", BOX)
+box(1332, 445, 148, 197, "#fff", BOX)
+panel(305, FW, 802, FE - FW, "")
+text(1095, FW + 27, "Shared guardrail framework, used by every agent", 16, 600, INK, "end")
+
+# ---------------------------------------------------------------- components
+node(UX, 245, person, "Employee")
+node(UX, APPR, person, "Approver")
+node(SX, 245, mark("slack"), "Slack")
+
+node(G1, R2, ledger, "Rules")
+node(G2, R2, branch, "Router")
+node(G1, R3, lens, "LLM classifier")
+
+# each agent, with its own policy for the three stages
+for y, name in ((110, "HR Agent"), (204, "IT Agent"), (298, "General Agent")):
+    box(612, y, 181, 84, "#fff", "#7C5CD6", 1.4)
+    small(agent, 0.6)(637, y + 29)
+    text(660, y + 33, name, 16.5, 500, INK, "start")
+    for k, stage in enumerate(("before", "during", "after")):
+        x = 620 + 56 * k
+        a(f'<rect x="{x}" y="{y + 53}" width="53" height="22" rx="11" fill="{PANEL}"/>')
+        text(x + 26.5, y + 68.5, stage, 13, 500, MUTED)
+node(AX, R3, steps, "Fixed workflows")
+label(AX, R3 + 70, "address, onboarding")
+
+small(shield, 0.9)(917, R1)
+text(953, R1 + 6, "LLM gateway", 16, 600, INK, "start")
+node(T1, R2, verdict, "Authorization")
+node(T2, R2, gauge, "Execution")
+
+# the checks every agent shares
+for x, title in ((BEFORE, "Before execution"), (DURING, "During execution"), (AFTER, "After execution")):
+    box(x, 590, 249 if x != AFTER else 256, 148, "#fff", "#D1D5DB")
+    text(x + (165 if x == DURING else 125), 612, title, 15, 600)  # clear of the approved-calls line
+for x, icon, name, note in (
+    (380, person, "Identity", "active employee"),
+    (505, shield, "Screening", "mask and flag"),
+    (APX, approve, "Human approval", "sensitive changes"),
+    (768, gauge, "Limits", "tools, turns"),
+    (903, verdict, "Answer check", "claims, numbers"),
+    (1030, lock, "Leak check", "personal data"),
+):
+    small(icon, 0.85)(x, FR - 3)
+    text(x, FR + 44, name, 16.5, 500)
+    label(x, FR + 65, note)
+
+brand("claude", 1282, R1, 46)
+text(1318, R1 + 6, "Claude", 16.5, 600, INK, "start")
+composio(1168, MID + 12)
+node(CX, R2 + 10, person, "User session")
+node(CX, R2 + 126, server, "Tool execution")
+node(CX, R2 + 234, key, "OAuth tokens")
+label(CX, R2 + 305, "from user sign-in")
+node(PX, 310, mark("googlesheets"), "Google Sheets")
+label(PX, 381, "HR records")
+node(PX, 525, mark("github"), "GitHub")
+label(PX, 596, "IT tickets")
+
+box(305, 840, 270, 86, "#fff", "#334155", 1.4)
+small(ledger, 0.9)(344, 883)
+text(378, 879, "Sample data", 16.5, 600, INK, "start")
+label(378, 900, "roster, policies, PTO days", anchor="start")
+box(605, 840, 875, 86, "#fff", "#334155", 1.4)
+brand("postgresql", 652, 883, 40)
+text(684, 889, "PostgreSQL", 16.5, 600, INK, "start")
+for x, icon, name, note in (
+    (850, database, "Working state", "requests, approvals"),
+    (1072, ledger, "Audit log", "every agent, append-only"),
+    (1312, database, "Model cache", "past responses"),
+):
+    small(icon, 0.8)(x, 883)
+    text(x + 30, 879, name, 16.5, 500, INK, "start")
+    label(x + 30, 900, note, anchor="start")
+
+# ---------------------------------------------------------------- flows
+# request in, checked reply out
+line(f"M{UX + 36},245 H{SX - 28}", both=True)
+line(f"M221,{R2} H{G1 - 26}")
+label(253, R2 - 12, "request")
+line(f"M597,{R1} H221")
+label(432, R1 - 12, "checked reply")
+# rules decide the clear requests, the model the rest
+line(f"M{G1 + 26},{R2} H{G2 - 32}")
+label(434, R2 - 12, "clear")
+line(f"M{G1},{R2 + 58} V{R3 - 26}")
+label(G1 + 12, R2 + 78, "unclear", anchor="start")
+line(f"M{G1 + 30},{R3} H{G2} V{R2 + 62}")
+line(f"M535,167 V54 H983 V{TOP - 3}", both=True)
+label(AX, 44, "classify")
+# the router picks an agent, a workflow or a person
+line(f"M{G2 + 34},{R2} H609")
+line(f"M{XL},{R2} V{R3} H{AX - 34}")
+line(f"M{XL},{R3} V{FR} H{APX - 26}")
+dot(XL, R2)
+dot(XL, R3)
+label(XL - 10, 533, "sensitive requests", anchor="end")
+# the shared framework wraps every agent
+line(f"M618,{FW - 3} V{BOTTOM + 3}", both=True)
+# model calls
+line(f"M796,{R1} H889", both=True)
+label(XT, R1 - 30, "model", "calls")
+line(f"M1110,{R1} H1252", both=True)
+label(1200, R1 - 12, "masked text")
+# tool calls: the agents', the workflows' and approved ones are all authorized first
+line(f"M796,{R2} H{T1 - 36}")
+line(f"M{AX + 34},{R3} H{XT} V{R2}", end=False)
+dot(XT, R2)
+label(XT, R2 - 30, "tool", "calls")
+line(f"M{APX},{FR - 30} V528 H{T1} V{R2 + 62}")
+label(APX + 200, 521, "approved calls")
+line(f"M{T1 + 40},{R2} H{T2 - 32}")
+line(f"M{T2 + 32},{R2} H{CX - 32}", both=True)
+line(f"M{CX},{R2 + 64} V{R2 + 96}")
+line(f"M{CX},{R2 + 206} V{R2 + 186}")
+line(f"M{CX + 32},{R2 + 126} H{XR}", both=True, end=False)
+line(f"M1329,310 H{XR} V525 H1329", both=True)
+dot(XR, R2 + 126)
+# approvals: from the approver in Slack, never through an agent
+line(f"M{UX + 36},{APPR} H127", "ident", both=True)
+line(f"M221,{APPR} H{APX} V{FR + 74}", "ident", both=True)
+label(432, APPR - 8, "approvals", fill=IDENT)
 # data
-arrow(f"M1060,{PB} V755 H1223", "reads and writes", (1052, 680), color=GREEN, anchor="end")
-a(f'<path d="M545,{PB} V836 H1060 V755" fill="none" stroke="{GREEN}" stroke-width="1.6"/>')
-text(555, 700, "writes", 12, 500, GREEN, "start")
-dot(1060, 755, GREEN)
-arrow(f"M885,{755 - G} V{PB}", "reads", (895, 680), color=GREEN, anchor="start")
+line("M440,837 V803")
+line("M983,803 V837", both=True)
+label(995, 826, "every step", anchor="start")
 
-# how the helpdesk signs in to each service (docs/architecture.md, Trust boundaries)
-text(187, YU + 17, "bot token + app token", 11, 500, MUTED)
-text(1194, Y5 + 17, "API key", 11, 500, MUTED)
-text(1110, 747, "password", 11, 500, MUTED)
+# ---------------------------------------------------------------- steps, as numbered in the README
+for x, y, n in ((UX - 40, 212, 1), (305, 170, 2), (600, TOP, 3), (1152, MID, 4), (1095, 590, 5), (605, 840, 6)):
+    badge(x, y, n)
 
-# ------------------------------------------------------------------ steps
-badge(60, YU - 48, 1)
-badge(GX, Y1 - 27, 2)
-badge(AX, Y2 - 27, 3)
-badge(CPX, CPY, 4)
-badge(60, Y6 - 48, 5)
-
-# ------------------------------------------------------------------ legend
-LY = 884
-CW = 6.6  # approximate width of one 12px character
-entries = [("sq", c, t) for c, t in ((BLUE, "Application"), (PURPLE, "LLM and agent"), (ORANGE, "Integration"),
-                                     (GREEN, "Data"), (RED, "Runtime control"), (GREY, "External"))]
-entries += [("call", None, "call"), ("both", None, "request and response"), ("dash", None, "Slack event"), ("oauth", None, "OAuth sign-in"), ("token", None, "OAuth token"),
-            ("none", None, "◐ partially implemented")]
-widths = [(0 if k == "none" else 22 if k == "sq" else 42) + len(t) * CW for k, _, t in entries]
-GAP = 22
-x = W / 2 - (sum(widths) + GAP * (len(entries) - 1)) / 2
-for (k, c, t), w in zip(entries, widths):
-    if k == "sq":
-        a(f'<rect x="{x}" y="{LY - 11}" width="14" height="14" rx="3" fill="{c}"/>')
-        text(x + 22, LY + 1, t, 12, 500, SOFT, "start")
-    elif k == "none":
-        text(x, LY + 1, t, 12, 500, SOFT, "start")
-    else:
-        colour = {"oauth": GREY, "token": TOKEN}.get(k, INK)
-        arrow(f"M{x},{LY - 4} H{x + 34}", color=colour, both=(k == "both"), dash=(k == "dash"),
-              dot=k in ("oauth", "token"))
-        text(x + 42, LY + 1, t, 12, 500, SOFT, "start")
-    x += w + GAP
-
-a("</svg>")
-(Path(__file__).resolve().parent.parent / "docs/architecture.svg").write_text("\n".join(o))
+# ---------------------------------------------------------------- legend
+for x, kind, t in ((250, "sync", "request, call or data"), (492, "ident", "approvals")):
+    line(f"M{x},965 H{x + 40}", kind)
+    text(x + 52, 970, t, 15, 400, MUTED, "start")
+a(f'<rect x="650" y="954" width="53" height="22" rx="11" fill="{PANEL}"/>')
+text(715, 970, "the agent's own guardrail policy", 15, 400, MUTED, "start")
+box(975, 954, 40, 22, "#E6F1FB", "#0F62AE", 1.8)
+text(1027, 970, "controlled path to models and tools", 15, 400, MUTED, "start")
+save("architecture.svg")

@@ -5,6 +5,7 @@ The overview, architecture and setup are in the [main README](../README.md).
 | Document | Contents |
 |---|---|
 | [Architecture](architecture.md) | Components mapped to code, routing, database, trust boundaries |
+| [Classification](classification.md) | How requests reach the HR, IT or General agent; what is mocked |
 | [Usage](usage.md) | All commands, configuration, troubleshooting |
 | [Results](../reports/README.md) | Accuracy, latency, cost and live runs |
 | [Security](../SECURITY.md) | How each control works, its limits, and a production reference architecture |

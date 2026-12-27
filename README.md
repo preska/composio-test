@@ -11,7 +11,8 @@ the AI agent broad access to employee data. It is a working prototype with sampl
 
 - **Acts as the user.** Calls to HR records run through the employee's or approver's own Google account,
   so Google enforces access too.
-- **Routes in code.** Keyword rules and Claude both classify each request; either can send it to a person.
+- **Routes in code.** Keyword rules classify clear requests, and Claude the rest; either can send one to a
+  person. The others go to an HR, IT or general agent ([how it works](docs/classification.md)).
 - **Asks before sensitive changes.** Approving runs only the calls fixed when the request was made.
 - **Records every step.** The audit log is append-only for the helpdesk.
 
@@ -21,8 +22,10 @@ In testing, all 70 labelled requests took the expected route; see the [results](
 
 | Request | Handled by |
 |---|---|
-| Policy question, or a look at your own HR record | Agent |
-| Laptop or standard access problem | Agent, which opens a ticket |
+| Policy question, your own HR record or PTO balance | HR Agent |
+| Laptop, VPN or standard access problem | IT Agent, which can open a ticket |
+| Both at once, or a general question | HR and IT agents together, or General Agent |
+| New employee joining | Fixed workflow: a task for the People team and a ticket for IT |
 | Home address change | Fixed workflow, not the agent |
 | Manager or title change, leave, offboarding | Head of People |
 | Admin or production access | IT Manager |
@@ -30,34 +33,61 @@ In testing, all 70 labelled requests took the expected route; see the [results](
 
 ## 3. Solution architecture
 
-![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to PostgreSQL, where the audit log is append-only.](docs/architecture.svg)
+![Architecture of the helpdesk, one Python process. Employees and approvers use Slack. Rules classify clear requests, an LLM classifier the unclear ones, and a router picks the HR, IT or General agent, a fixed workflow, or a person for approval. Each agent has its own guardrail policy for before, during and after it runs. A shared guardrail framework supplies the checks: identity and screening before execution; human approval and limits during execution; an answer check and a leak check after execution. Model calls go through the LLM gateway to Claude as masked text. Every tool call is authorized in the tool gateway, then Composio runs it in a user session with that user's OAuth token against Google Sheets for HR records and GitHub for IT tickets. PostgreSQL holds working state, an append-only audit log covering every agent, and a model cache.](docs/architecture.svg)
 
 1. An employee posts in Slack.
-2. The gateway checks who they are, masks personal details, classifies the request and picks a route.
-3. The agent, the address workflow or an approver handles it. Every model and tool call goes through the
-   gateway.
-4. Composio makes each call with the right person's OAuth token.
-5. The reply goes back to Slack, and every step is saved in PostgreSQL.
+2. The helpdesk checks who they are and masks personal details. Rules classify clear requests and Claude the
+   unclear ones; then code picks the route.
+3. An HR, IT or General agent, a fixed workflow or an approver handles it. Each agent works within its own
+   guardrail policy. Model calls go through the LLM gateway, and every tool call is authorized in the tool gateway.
+4. Composio makes each call with the right account's OAuth token.
+5. The agent's answer is checked, and the reply goes back to Slack.
+6. PostgreSQL keeps the working state and an append-only record of every step.
 
 **Stack:** Python, Claude Haiku, Composio, Slack, Google Sheets (HR records), GitHub Issues (tickets) and
 PostgreSQL. More detail: [architecture](docs/architecture.md) and [other documents](docs/README.md).
+
+### Guardrails
+
+Every agent has its own guardrail policy, set by what it does and how much harm it could do. A shared framework
+enforces those policies in code, so each agent gets the same standards and one audit log.
+
+| Stage | Shared framework |
+|---|---|
+| Before execution | Checks the sender is an active employee, masks personal details, and sends sensitive requests to a person |
+| During execution | Allows only the agent's own tools, limits calls and model turns, authorizes every tool call, and requires human approval for sensitive changes |
+| After execution | Holds back replies with personal details, false claims of actions, or numbers with no source, and passes the request to a person |
+
+| Agent | What reaches it | Its tools, and most calls per request | Turns |
+|---|---|---|---:|
+| HR | HR questions that aren't sensitive | Read the sender's own record (3) or PTO balance (1), hand off (1) | 4 |
+| IT | Device, sign-in, VPN and standard access requests | Open a ticket (1), hand off (1); no HR data | 3 |
+| General | Everything else | Hand off (1); no data, no tickets | 2 |
+
+To add an agent, give it a policy in `gateway/policy.py`; the shared checks apply automatically.
 
 ## 4. Technical design
 
 | Decision | Why | Trade-off |
 |---|---|---|
-| Route in code, before the agent runs | The agent can't choose its route or approve a change | One extra model call per request |
-| Two independent classifiers; either can send a request to a person | More checkable than a model's own confidence score | Some harmless questions go to review |
+| Route in code, before the agent runs | The agent can't choose its route or approve a change | Unclear requests need an extra model call |
+| Rules first, Claude when they can't decide; either can send a request to a person | Clear requests are fast and predictable, and every decision names its rule or reason | A clear, harmless-looking match gets no second opinion |
+| Separate HR, IT and general agents, each with its own guardrail policy | Each holds only the tools and limits it needs | A request sent to the wrong agent is handed off instead of finished |
 | One gateway for all model and tool calls | Access rules sit in one place | One critical component |
 | One Composio session per person and tool | Composio also enforces the tool and account limits | More sessions to manage |
 | Read-only Google connection for reads | Google refuses writes made with it | Two sign-ins per employee |
 
 **Known limits**
 
-- Prompt injection can influence the agent's wording and tool choice, but not its identity or reach.
+- Reply checks cover facts and common personal details (addresses, emails, phone, ID and account numbers), not
+  names, tone or legal compliance.
+- Prompt injection can influence the agent's wording and tool choice, but not its identity or reach. There is no
+  dedicated detector for it.
+- There is an audit log, but no live monitoring or alerts.
+- PTO balances are mock data, and the model's confidence score isn't calibrated.
 - Employee record sheets and the master sheet aren't synced.
 - Requests are handled one at a time.
-- Bedrock and Vertex AI support is coded but not run (◐ in the diagram).
+- Bedrock and Vertex AI support is coded but not run.
 - Use test accounts, not real employee data. [`SECURITY.md`](SECURITY.md) covers each control and its limits.
 
 ## 5. Deployment
@@ -83,9 +113,10 @@ python3 -m venv .venv
 chmod 600 .env
 docker compose up -d --wait                     # PostgreSQL on 127.0.0.1:5433
 .venv/bin/python -m helpdesk db init            # safe to repeat
-.venv/bin/pytest                                # 155 tests, no accounts needed
+.venv/bin/pytest                                # 237 tests, no accounts needed
 ant auth login                                  # or set ANTHROPIC_API_KEY in .env
 .venv/bin/python -m helpdesk ask --as E1010 "How many vacation days do I get?"   # dry run; expect 20
+.venv/bin/python -m helpdesk routing-demo       # 10 requests, how each is classified and routed
 ```
 
 ### Example environment file
@@ -133,6 +164,9 @@ GITHUB_TICKETS_REPO=owner/repo
 # Execution mode
 DRY_RUN=1
 LIVE_USERS=
+
+# Demo: show how each request was classified
+SHOW_CLASSIFICATION=0
 
 # Slack
 SLACK_BOT_TOKEN=xoxb-...

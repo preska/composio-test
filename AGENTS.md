@@ -35,7 +35,7 @@ python3 -m venv .venv
 chmod 600 .env                                   # owner-only, before any secret goes in
 docker compose up -d --wait                      # PostgreSQL on 127.0.0.1:5433; needs Docker running
 .venv/bin/python -m helpdesk db init             # databases, roles and tables; safe to repeat
-.venv/bin/pytest                                 # expect "155 passed", no accounts needed
+.venv/bin/pytest                                 # expect "237 passed", no accounts needed
 ```
 
 **STOP** if tests fail. If Docker isn't available, ask the operator for a PostgreSQL 16+ server; they
@@ -58,7 +58,7 @@ put `ANTHROPIC_API_KEY` in `.env` themselves, then run the check again. Then:
 ```
 
 On a fresh clone, the first `replay` has no cached model responses, so it calls Claude
-Haiku for every request: about 3 minutes and a few cents. Reruns use the cache and take seconds.
+Haiku for every request that needs it: up to 3 minutes and a few cents. Reruns use the cache and take seconds.
 
 Compare these lines of the replay summary with the published [Results](reports/README.md):
 

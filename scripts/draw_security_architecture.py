@@ -4,240 +4,207 @@ Run: python scripts/draw_security_architecture.py
 
 This is a target design, not the as-is system (that is docs/architecture.svg). Layout
 follows the Azure Architecture Center style: a dashed boundary per trust zone, grey panels
-for groups, labelled icons, numbered steps, and business systems on the right.
+for groups, labelled icons and numbered steps. Components carry only a name; SECURITY.md describes them.
 """
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from brand_icons import BRANDS
+from diagram_style import (
+    BOX,
+    IDENT,
+    INK,
+    MUTED,
+    PANEL,
+    ZONE,
+    a,
+    agent,
+    approve,
+    badge,
+    begin,
+    box,
+    branch,
+    brand,
+    chart,
+    composio,
+    database,
+    dot,
+    flask,
+    gauge,
+    identity,
+    key,
+    label,
+    ledger,
+    line,
+    lock,
+    monitor,
+    node,
+    panel,
+    people,
+    person,
+    save,
+    server,
+    shield,
+    small,
+    steps,
+    text,
+    ticket,
+    verdict,
+)
 
-W, H = 1500, 850
-FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
-INK, MUTED, PANEL, ZONE, BOX, STEP = "#111827", "#5B6472", "#F2F2F2", "#8FB3D9", "#A3A3A3", "#107C10"
-o: list[str] = []
-a = o.append
+W, H = 1440, 1190
+begin(W, H, top=40)
 
+Y1, Y2, Y3 = 165, 390, 540  # rows: model calls; tool calls; workflows and approvals
+UX, AX, XT = 95, 310, 424  # people; application; shared route for tool calls
+S1, S2, S3 = 540, 695, 850  # tool gateway
+CX, BX, XR = 1085, 1230, 1198  # Composio; business systems and the route to them
+LANE = 630  # identity and approvals
+BOTTOM, FW = 672, 704  # the upper half ends; the guardrail framework starts
+AUDIT, PLAT = 952, 1058  # audit trail; platform services
 
-def text(x, y, t, size=13, weight=400, fill=INK, anchor="middle"):
-    t = t.replace("&", "&amp;").replace("<", "&lt;")
-    a(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}">{t}</text>')
+# ---------------------------------------------------------------- boundaries
+box(200, 56, 748, 860, "none", ZONE, 1.4, "8 5")
+text(216, 906, "Your cloud", 15, 500, MUTED, "start")
+panel(225, 76, 170, BOTTOM - 76, "Application")
+box(232, 112, 156, 230, "#fff", "#D1D5DB")
+box(452, 76, 484, BOTTOM - 76, "#E6F1FB", "#0F62AE", 1.8)
+text(694, 103, "Security and governance layer", 18, 700)
+box(470, 120, 448, 90, "#fff", "#C7DCEF")
+box(470, 244, 448, 412, "#fff", "#C7DCEF")
+text(694, 274, "Tool gateway", 16, 600)
+box(1010, 62, 400, 148, "#fff", BOX, 1.4, "7 4")
+text(1210, 90, "Model set", 16, 600)
+box(1010, 244, 150, BOTTOM - 244, "#E6F1FB", "#0F62AE", 1.8)
+panel(225, FW, 711, 182, "Shared guardrail framework, used by every agent")
 
+# ---------------------------------------------------------------- components
+node(UX, Y2, person, "Employee")
+node(UX, 514, identity, "Identity provider")
+node(UX, LANE - 6, person, "Approver")
 
-def line(d, dash="", color=INK, both=False, end=True):
-    m = "k" if color == INK else "g"
-    ends = (f' marker-end="url(#{m})"' if end else "") + (f' marker-start="url(#{m})"' if both else "")
-    st = {"": "", "dash": ' stroke-dasharray="8 5"', "dot": ' stroke-dasharray="2 5" stroke-linecap="round"'}[dash]
-    a(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="1.8"{st}{ends}/>')
+# each agent, with its own policy for the three stages
+for y, name in ((118, "HR Agent"), (193, "IT Agent"), (268, "General Agent")):
+    box(238, y, 144, 68, "#fff", "#7C5CD6", 1.4)
+    small(agent, 0.5)(256, y + 25)
+    text(274, y + 28, name, 15, 500, INK, "start")
+    for k, stage in enumerate(("before", "during", "after")):
+        a(f'<rect x="{242 + 46 * k}" y="{y + 42}" width="44" height="20" rx="10" fill="{PANEL}"/>')
+        text(264 + 46 * k, y + 56, stage, 12, 500, MUTED)
+node(AX, Y2, branch, "Intake and routing")
+node(AX, Y3, steps, "Fixed workflows")
 
+shield(608, Y1)
+text(646, Y1 + 6, "LLM gateway", 16.5, 500, INK, "start")
+node(S1, Y2, person, "Verified identity")
+node(S2, Y2, verdict, "Authorization")
+node(S3, Y2, gauge, "Safe execution")
+node(S2, Y3, approve, "Human approval")
 
-def label(x, y, *lines, anchor="middle"):
-    for k, t in enumerate(lines):
-        text(x, y + 16 * k, t, 12, 400, MUTED, anchor)
+for x, mark, name in ((1058, "claude", "Claude"), (1134, "openai", "GPT"), (1210, "gemini", "Gemini"), (1286, "meta", "Llama"), (1362, "mistral", "Mistral")):
+    brand(mark, x, 142, 40)
+    text(x, 192, name, 15.5, 500)
 
+composio(1026, 256)
+node(CX, Y2, person, "User session")
+node(CX, 500, server, "Tool execution")
+node(CX, 606, key, "Token vault")
 
-def zone(x, y, w, h, title):
-    a(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="{ZONE}" stroke-width="1.4" stroke-dasharray="8 5"/>')
-    text(x + 14, y + h - 14, title, 13, 500, MUTED, "start")
+text(BX + 90, 235, "Business systems", 16, 600)
+for k, (icon, name) in enumerate(((people, "HR system"), (ticket, "IT service desk"), (lock, "Access management"), (database, "Data sources"))):
+    box(BX, 246 + 109 * k, 180, 99, "#fff", BOX)
+    node(BX + 90, 284 + 109 * k, small(icon, 0.9), name)
 
+# the checks every agent shares
+for x, title, first, second in (
+    (237, "Before execution", (monitor, "Threat", "detection"), (shield, "Input", "screening")),
+    (470, "During execution", (gauge, "Execution", "limits"), (steps, "Approval", "rules")),
+    (703, "After execution", (verdict, "Response", "check"), (lock, "Leak", "prevention")),
+):
+    box(x, FW + 38, 221, 132, "#fff", "#D1D5DB")
+    text(x + 110, FW + 59, title, 15, 600)
+    for dx, (icon, *name) in ((58, first), (163, second)):
+        small(icon, 0.75)(x + dx, FW + 91)
+        for k, word in enumerate(name):
+            text(x + dx, FW + 132 + 19 * k, word, 16, 500)
 
-def panel(x, y, w, h, title):
-    a(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{PANEL}"/>')
-    text(x + w / 2, y + 25, title, 14, 500)
+box(40, AUDIT, 1370, 86, "#F3F4F6", "#334155", 1.6)
+small(ledger, 0.95)(80, AUDIT + 43)
+text(114, AUDIT + 38, "End-to-end", 16.5, 600, INK, "start")
+text(114, AUDIT + 59, "audit trail", 16.5, 600, INK, "start")
+for k, name in enumerate(("Request", "Routing", "Model call", "Decision", "Approval", "Tool call", "Result")):
+    x = 232 + 134 * k
+    box(x, AUDIT + 24, 110, 38, "#fff", "#CBD5E1")
+    text(x + 55, AUDIT + 49, name, 15.5, 500)
+    if k:
+        line(f"M{x - 23},{AUDIT + 43} H{x - 2}")
+small(monitor, 0.95)(1296, AUDIT + 44)
+text(1334, AUDIT + 50, "SIEM", 16.5, 600, INK, "start")
 
-
-def badge(x, y, n):
-    a(f'<circle cx="{x}" cy="{y}" r="15" fill="{STEP}"/>')
-    text(x, y + 5, str(n), 14, 700, "#fff")
-
-
-# ---------------------------------------------------------------- icons, about 48px, centred on (x, y)
-def person(x, y):
-    a(f'<path d="M{x - 26},{y + 27} a26,27 0 0 1 52,0 z" fill="url(#blue)"/><path d="M{x - 8},{y + 2} l8,15 l8,-15 z" fill="#fff"/>'
-      f'<circle cx="{x}" cy="{y - 13}" r="14" fill="url(#cyan)"/>')
-
-
-def identity(x, y):
-    a(f'<path d="M{x},{y - 28} L{x + 28},{y} L{x},{y + 28} L{x - 28},{y} z" fill="url(#cyan)"/>'
-      f'<path d="M{x},{y - 28} L{x + 28},{y} L{x},{y + 28} z" fill="url(#navy)"/>'
-      f'<circle cx="{x}" cy="{y - 5}" r="6" fill="#fff"/><path d="M{x - 10},{y + 12} a10,10 0 0 1 20,0 z" fill="#fff"/>')
-
-
-def cloud(x, y):
-    a(f'<path d="M{x - 17},{y + 17} a13,13 0 0 1 -2,-26 a19,19 0 0 1 36,-3 a15,15 0 0 1 2,29 z" fill="#fff" stroke="url(#blue)" stroke-width="5"/>'
-      f'<path d="M{x - 9},{y + 4} h16 m-6,-6 l6,6 l-6,6" fill="none" stroke="#6D4AC7" stroke-width="3.4"/>')
-
-
-def shield(x, y):
-    a(f'<path d="M{x},{y - 28} l23,8 v15 c0,17 -11,27 -23,33 c-12,-6 -23,-16 -23,-33 v-15 z" fill="url(#cyan)"/>'
-      f'<path d="M{x},{y - 28} l23,8 v15 c0,17 -11,27 -23,33 z" fill="url(#blue)"/>'
-      f'<path d="M{x - 10},{y} l7,8 l13,-16" fill="none" stroke="#fff" stroke-width="4"/>')
-
-
-def agent(x, y):
-    a(f'<path d="M{x},{y - 17} v-9" stroke="#5B3DB8" stroke-width="3"/><circle cx="{x}" cy="{y - 27}" r="4" fill="#9B7BEA"/>'
-      f'<rect x="{x - 25}" y="{y - 17}" width="50" height="38" rx="10" fill="url(#violet)"/>'
-      f'<circle cx="{x - 10}" cy="{y - 1}" r="5" fill="#fff"/><circle cx="{x + 10}" cy="{y - 1}" r="5" fill="#fff"/>'
-      f'<path d="M{x - 8},{y + 12} h16" stroke="#fff" stroke-width="3"/>')
-
-
-def approve(x, y):
-    a(f'<rect x="{x - 21}" y="{y - 24}" width="42" height="50" rx="5" fill="url(#blue)"/>'
-      f'<rect x="{x - 10}" y="{y - 29}" width="20" height="10" rx="3" fill="#0B4A8F"/>'
-      f'<rect x="{x - 15}" y="{y - 14}" width="30" height="33" rx="2" fill="#fff"/>'
-      f'<path d="M{x - 8},{y + 2} l6,7 l11,-14" fill="none" stroke="{STEP}" stroke-width="4"/>')
-
-
-def key(x, y, s=1.0):
-    a(f'<g transform="translate({x},{y}) scale({s})"><circle cx="0" cy="-11" r="15" fill="url(#gold)"/><circle cx="0" cy="-15" r="4.5" fill="#fff"/>'
-      f'<path d="M-5,2 h10 v22 l-5,5 l-5,-5 z" fill="url(#gold)"/><path d="M5,10 h6 M5,18 h6" stroke="#D98E04" stroke-width="4"/></g>')
-
-
-def database(x, y, s=1.0):
-    a(f'<g transform="translate({x},{y}) scale({s})"><path d="M-21,-18 v36 a21,8 0 0 0 42,0 v-36 z" fill="url(#blue)"/>'
-      f'<ellipse cx="0" cy="-18" rx="21" ry="8" fill="#8BE3FA"/><path d="M-11,2 h22 M-11,11 h22" stroke="#fff" stroke-width="3"/></g>')
-
-
-def monitor(x, y):
-    a(f'<rect x="{x - 27}" y="{y - 24}" width="54" height="38" rx="4" fill="url(#navy)"/>'
-      f'<path d="M{x - 20},{y - 2} h9 l5,-12 l8,20 l5,-8 h12" fill="none" stroke="#7FE0F8" stroke-width="3"/>'
-      f'<path d="M{x - 11},{y + 24} h22 M{x},{y + 14} v10" stroke="#5B6472" stroke-width="4"/>')
-
-
-def people(x, y):
-    a(f'<rect x="{x - 26}" y="{y - 20}" width="52" height="40" rx="5" fill="url(#blue)"/><circle cx="{x - 11}" cy="{y - 5}" r="6" fill="#fff"/>'
-      f'<path d="M{x - 21},{y + 12} a10,10 0 0 1 20,0 z" fill="#fff"/><path d="M{x + 5},{y - 7} h14 M{x + 5},{y + 1} h14 M{x + 5},{y + 9} h9" stroke="#fff" stroke-width="3"/>')
-
-
-def ticket(x, y):
-    a(f'<path d="M{x - 27},{y - 17} h54 v11 a6,6 0 0 0 0,12 v11 h-54 v-11 a6,6 0 0 0 0,-12 z" fill="url(#cyan)"/>'
-      f'<path d="M{x - 13},{y - 5} h26 M{x - 13},{y + 5} h17" stroke="#fff" stroke-width="3.4"/>')
-
-
-def lock(x, y):
-    a(f'<path d="M{x - 11},{y - 4} v-9 a11,11 0 0 1 22,0 v9" fill="none" stroke="#5B6472" stroke-width="5"/>'
-      f'<rect x="{x - 19}" y="{y - 5}" width="38" height="29" rx="4" fill="url(#navy)"/><circle cx="{x}" cy="{y + 7}" r="4" fill="#fff"/><path d="M{x},{y + 8} v8" stroke="#fff" stroke-width="3"/>')
-
-
-def brand(name, x, y, size):
-    vb, colour, d = BRANDS[name]
-    a(f'<path transform="translate({x - size / 2},{y - size / 2}) scale({size / vb})" fill="{colour}" d="{d}"/>')
-
-
-def node(x, y, icon, name, *sub):
-    icon(x, y)
-    text(x, y + 47, name, 14, 600)
-    label(x, y + 64, *sub)
-
-
-def part(y, name, sub, icon):
-    """One Composio layer: a white row with its icon, name and role."""
-    a(f'<rect x="{PX + 16}" y="{y - 29}" width="{PW - 32}" height="58" fill="#fff" stroke="#D4D4D4"/>')
-    icon(PX + 46, y)
-    text(PX + 76, y - 4, name, 14, 600, INK, "start")
-    text(PX + 76, y + 14, sub, 12, 400, MUTED, "start")
-
-
-def small(draw, s):
-    return lambda x, y: (a(f'<g transform="translate({x},{y}) scale({s})">'), draw(0, 0), a("</g>"))
-
-
-a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H - 45}" viewBox="0 45 {W} {H - 45}" font-family="{FONT}"><defs>')
-for gid, c1, c2 in (("cyan", "#5FDDF7", "#2BB3DC"), ("blue", "#2FA4E7", "#0F62AE"), ("navy", "#1F6FBF", "#0A3D7A"),
-                    ("violet", "#9B7BEA", "#5B3DB8"), ("gold", "#FFD25A", "#EFA00B")):
-    a(f'<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient>')
-for mid, c in (("k", INK), ("g", "#7A7A7A")):
-    a(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
-      f'<path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>')
-a(f'</defs><rect width="{W}" height="{H}" fill="#fff"/>')
-GREY = "#7A7A7A"
-
-Y = 345  # the main request path
-UX, AX, GX, MX = 100, 330, 545, 725  # users, API gateway, policy gateway and agent, model
-PX, PW = 900, 290  # Composio panel
-BX, BW = 1300, 170  # business systems
-
-# ---------------------------------------------------------------- zones and panels
-zone(225, 70, 595, 745, "Company cloud · private network")
-panel(250, 95, 160, 495, "Entry")
-panel(440, 95, 355, 495, "Agent application")
-panel(250, 625, 545, 145, "Security services")
-zone(PX - 25, 70, PW + 50, 745, "Composio Enterprise · in your cloud (BYOC)")
-panel(PX, 95, PW, 675, "")
-
-# ---------------------------------------------------------------- nodes
-node(UX, 130, identity, "Identity provider", "SSO, MFA, leaver events")
-node(UX, Y, person, "Employee", "Slack or Teams")
-node(UX, 500, person, "Approver", "Slack or Teams")
-node(AX, Y, cloud, "API gateway", "WAF, rate limits,", "verified sender")
-node(GX, 170, agent, "Agent", "isolated, no credentials")
-node(MX, 170, lambda x, y: brand("claude", x, y, 48), "Claude", "private endpoint")
-node(GX, Y, shield, "Policy gateway", "")
-node(GX, 500, approve, "Approval service", "runs only what was approved")
-node(340, 690, key, "Secrets and keys", "vault, KMS")
-node(525, 690, database, "Audit log", "append-only")
-node(705, 690, monitor, "SIEM", "alerts, response")
-
-a(f'<rect x="{PX + 22}" y="112" width="48" height="48" rx="10" fill="#0F0F0F"/>')
-brand("composio", PX + 46, 136, 32)
-text(PX + 84, 133, "Composio", 18, 700, INK, "start")
-text(PX + 84, 152, "Agent infrastructure layer", 12.5, 400, MUTED, "start")
-part(Y, "Session policy", "one user, allowed tools only", small(shield, 0.62))
-part(255, "User connections", "OAuth consent, per person", small(person, 0.62))
-part(435, "Firewall *", "injection and content checks", small(lock, 0.7))
-part(525, "Tool execution", "calls run as the user", small(cloud, 0.68))
-part(615, "Token vault", "encrypted, never returned", lambda x, y: key(x, y, 0.68))
-part(705, "Execution logs", "every call, allowed or denied", lambda x, y: database(x, y, 0.68))
-
-text(BX + BW / 2, 165, "Business systems", 14.5, 700)
-for y, icon, name, sub in ((250, people, "HR system", "records"), (400, ticket, "IT service desk", "tickets"), (550, lock, "Access management", "roles, groups")):
-    a(f'<rect x="{BX}" y="{y - 62}" width="{BW}" height="130" fill="#fff" stroke="{BOX}" stroke-width="1.4"/>')
-    node(BX + BW / 2, y - 14, icon, name, sub)
+panel(40, PLAT, 1370, 76, "")
+text(62, PLAT + 44, "Platform services", 16, 600, INK, "start")
+for x, icon, name in ((318, database, "State store"), (580, key, "Secrets manager"), (860, chart, "Monitoring and alerts"), (1126, flask, "Model evaluation")):
+    small(icon, 0.9)(x, PLAT + 38)
+    text(x + 36, PLAT + 44, name, 16.5, 500, INK, "start")
 
 # ---------------------------------------------------------------- flows
-line(f"M{UX + 34},{Y} H{AX - 36}")
-label(190, Y - 10, "request")
-line(f"M{UX},{Y - 36} V206", "dot", GREY)
-label(UX + 10, 262, "sign in", anchor="start")
-line(f"M{AX},{Y - 34} V130 H{UX + 38}", "dot", GREY, both=True)
-label(AX + 10, 215, "verify user", anchor="start")
-line(f"M{AX + 36},{Y} H{GX - 32}")
-line(f"M{GX},{Y - 36} V246", both=True)
-label(GX + 10, 276, "model and", "tool calls", anchor="start")
-line(f"M{GX + 32},{Y - 14} H{MX} V246", both=True)
-label(MX - 10, 300, "masked text", anchor="end")
-line(f"M{GX + 32},{Y} H{PX + 13}")
-label(690, Y + 18, "authorized call, user ID")
-line(f"M{GX},{Y + 58} V466", both=True)
-label(GX + 10, 435, "sensitive changes", anchor="start")
-line(f"M{UX + 34},500 H{AX} V{Y + 88}", "dash", GREY)
-label(180, 490, "decision")
-line(f"M{GX - 60},590 V622", "dash", GREY)
-label(GX - 50, 612, "secrets, events", anchor="start")
-line(f"M{PX + PW / 2},{Y + 29} V{435 - 31}")
-line(f"M{PX + PW / 2},{435 + 29} V{525 - 31}")
-line(f"M{PX + PW / 2},{615 - 29} V{525 + 31}")
-line(f"M{PX + 13},705 H738", "dash", GREY)
-label(847, 690, "logs")
-XR = 1262
-line(f"M{PX + PW - 16},525 H{BX - 3}")
-line(f"M{XR},525 V240 H{BX - 3}")
-line(f"M{XR},400 H{BX - 3}")
-for y in (400, 525):
-    a(f'<circle cx="{XR}" cy="{y}" r="3.5" fill="{INK}"/>')
+# requests and model calls
+line(f"M{UX + 36},{Y2} H{AX - 34}", both=True)
+label(168, Y2 - 12, "request")
+line(f"M{AX},{Y2 - 26} V345")
+line(f"M{AX},{Y2 + 62} V{Y3 - 30}")
+line(f"M391,{Y1} H467", both=True)
+label(424, Y1 - 28, "model", "calls")
+line(f"M921,{Y1} H1007", both=True)
+label(979, Y1 - 28, "masked", "text")
+
+# tool calls: identity, authorization, approval when sensitive, then Composio
+line(f"M391,300 H{XT} V{Y3} H{AX + 34}", both=True)
+line(f"M{XT},{Y2} H{S1 - 32}")
+dot(XT, Y2)
+label(XT - 6, Y2 - 40, "tool", "calls", anchor="end")
+line(f"M{S1 + 32},{Y2} H{S2 - 36}")
+line(f"M{S2 + 40},{Y2} H{S3 - 32}")
+line(f"M{S2},{Y2 + 62} V{Y3 - 32}", both=True)
+label(S2 + 12, Y2 + 98, "sensitive calls", anchor="start")
+line(f"M{S3 + 34},{Y2} H{CX - 32}", both=True)
+line(f"M{CX},{Y2 + 60} V473")
+line(f"M{CX},577 V561")
+line(f"M{CX + 32},513 H{XR}", both=True, end=False)
+line(f"M{BX - 3},295 H{XR} V622 H{BX - 3}", both=True)
+line(f"M{XR},404 H{BX - 3}")
+line(f"M{XR},513 H{BX - 3}")
+for y in (404, 513):
+    dot(XR, y)
+
+# sign-in, identity and approvals: never through the agent
+line(f"M{UX},{Y2 + 62} V482", "ident")
+label(UX + 10, 472, "sign in", anchor="start", fill=IDENT)
+line(f"M{UX + 34},514 H178 V{LANE}", "ident", end=False)
+line(f"M{UX + 34},{LANE} H{S2} V{Y3 + 62}", "ident", both=True)
+line(f"M{S1},{LANE} V{Y2 + 62}", "ident")
+for x in (178, S1):
+    dot(x, LANE, IDENT)
+label(AX, LANE + 21, "identity, approvals", fill=IDENT)
+
+# audit trail
+for x, y in ((580, 919), (CX, BOTTOM + 3)):  # everything in your cloud, and Composio
+    line(f"M{x},{y} V{AUDIT - 3}", "logs")
+line(f"M1149,{AUDIT + 43} H1264", "logs")
+# the framework wraps every agent and sets what the gateways enforce
+for x in (AX, 694):
+    line(f"M{x},{FW - 3} V{BOTTOM + 3}", both=True)
 
 # ---------------------------------------------------------------- steps
-for x, y, n in ((UX + 42, Y - 38, 1), (AX - 46, Y - 40, 2), (GX - 46, Y - 40, 3), (GX - 46, 462, 4), (PX, 95, 5), (BX, 188, 6), (250, 625, 7)):
+for x, y, n in ((UX - 48, Y2 - 26, 1), (AX - 54, Y2 - 30, 2), (232, 112, 3), (470, 120, 4), (470, 244, 5),
+                (S2 - 48, Y3 - 22, 6), (1010, 244, 7), (BX, 246, 8), (225, FW, 9), (40, AUDIT, 10), (40, PLAT, 11)):
     badge(x, y, n)
 
 # ---------------------------------------------------------------- legend
-line("M250,836 H290")
-text(300, 840, "request and tool calls", 12, 400, MUTED, "start")
-line("M450,836 H490", "dash", GREY)
-text(500, 840, "approvals and logs", 12, 400, MUTED, "start")
-line("M630,836 H670", "dot", GREY)
-text(680, 840, "sign-in", 12, 400, MUTED, "start")
-text(PX - 25, 840, "* experimental Composio feature", 12, 400, MUTED, "start")
-a("</svg>")
-(Path(__file__).resolve().parent.parent / "docs/security-architecture.svg").write_text("\n".join(o) + "\n")
+for x, kind, t in ((230, "sync", "request or call"), (440, "ident", "identity and approvals"), (690, "logs", "audit events")):
+    line(f"M{x},1162 H{x + 40}", kind)
+    text(x + 52, 1167, t, 15, 400, MUTED, "start")
+a(f'<rect x="890" y="1151" width="44" height="20" rx="10" fill="{PANEL}"/>')
+text(946, 1167, "the agent's own guardrail policy", 15, 400, MUTED, "start")
+save("security-architecture.svg")

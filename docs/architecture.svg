@@ -1,205 +1,236 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1750" height="910" viewBox="0 0 1750 910" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
-<defs>
-<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
-<marker id="ah16A34A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
-<marker id="ah6B7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B7280"/></marker>
-<marker id="ah0284C7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0284C7"/></marker>
-</defs><rect width="1750" height="910" fill="#FFFFFF"/>
-<rect x="180" y="70" width="980" height="780" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2" stroke-dasharray="8 6"/>
-<text xml:space="preserve" x="200" y="90" font-size="12.5" font-weight="500" fill="#6B7280" text-anchor="start">Helpdesk · src/helpdesk/ · one Python process</text>
-<rect x="210" y="100" width="170" height="550" fill="#F3F4F6"/>
-<text xml:space="preserve" x="295.0" y="126" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Channel</text>
-<rect x="410" y="100" width="170" height="550" fill="#F3F4F6"/>
-<text xml:space="preserve" x="495.0" y="126" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Application</text>
-<rect x="610" y="100" width="170" height="550" fill="#F3F4F6"/>
-<text xml:space="preserve" x="695.0" y="126" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Agent</text>
-<rect x="810" y="100" width="320" height="550" fill="#F3F4F6"/>
-<text xml:space="preserve" x="970.0" y="126" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Gateway</text>
-<rect x="810" y="690" width="150" height="130" fill="#F3F4F6"/>
-<path transform="translate(277.0,202.0) scale(1.5)" fill="#4A154B" d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/>
-<text xml:space="preserve" x="295" y="262" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Slack adapter</text>
-<text xml:space="preserve" x="295" y="279" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">adapters/slack.py</text>
-<rect x="475" y="203" width="40" height="34" rx="4" fill="#2563EB"/><rect x="479" y="213" width="32" height="20" rx="2" fill="#fff"/><circle cx="481" cy="208" r="1.8" fill="#fff"/><circle cx="487" cy="208" r="1.8" fill="#fff"/><path d="M484,219 h22 M484,226 h14" stroke="#2563EB" stroke-width="2.4"/>
-<text xml:space="preserve" x="495" y="262" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Helpdesk</text>
-<text xml:space="preserve" x="495" y="279" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">pipeline.py</text>
-<rect x="475" y="494" width="40" height="32" rx="5" fill="#2563EB"/><path d="M483,504 l7,6 l-7,6" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M494,517 h11" stroke="#fff" stroke-width="2.6"/>
-<text xml:space="preserve" x="495" y="552" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">CLI</text>
-<text xml:space="preserve" x="495" y="569" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">__main__.py</text>
-<rect x="625" y="243" width="140" height="214" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<circle cx="695" cy="328" r="21" fill="#7C3AED"/><path d="M705,322 a11,11 0 1 0 1,9" fill="none" stroke="#fff" stroke-width="3"/><path d="M700,319 l6,3 l1,-7" fill="none" stroke="#fff" stroke-width="3"/>
-<text xml:space="preserve" x="695" y="370" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Agent</text>
-<text xml:space="preserve" x="695" y="387" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">agent.py</text>
-<rect x="675" y="493" width="14" height="12" rx="2" fill="#2563EB"/><rect x="688" y="504" width="14" height="12" rx="2" fill="#2563EB"/><rect x="701" y="515" width="14" height="12" rx="2" fill="#2563EB"/><path d="M682,505 v5 h6 M695,516 v5 h6" fill="none" stroke="#2563EB" stroke-width="2"/>
-<text xml:space="preserve" x="695" y="552" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Deterministic workflows</text>
-<text xml:space="preserve" x="695" y="569" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">workflows/ · address.py</text>
-<rect x="828" y="163" width="274" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<path d="M841,175 h34 l-12,15 v14 l-10,5 v-19 z" fill="#DC2626"/>
-<text xml:space="preserve" x="888" y="187" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Intake</text>
-<text xml:space="preserve" x="888" y="205" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">screen.py · policy.py</text>
-<rect x="828" y="243" width="274" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<rect x="845" y="257" width="26" height="26" rx="4" fill="#7C3AED"/>
-<path d="M851,251 v5 M851,284 v5 M839,263 h5 M872,263 h5" stroke="#7C3AED" stroke-width="2.4"/>
-<path d="M858,251 v5 M858,284 v5 M839,270 h5 M872,270 h5" stroke="#7C3AED" stroke-width="2.4"/>
-<path d="M865,251 v5 M865,284 v5 M839,277 h5 M872,277 h5" stroke="#7C3AED" stroke-width="2.4"/>
-<text xml:space="preserve" x="888" y="267" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Model client ◐</text>
-<text xml:space="preserve" x="888" y="285" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">llm.py</text>
-<rect x="828" y="323" width="274" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<path d="M858,332 l15,6 v9 c0,10 -7,17 -15,21 c-8,-4 -15,-11 -15,-21 v-9 z" fill="#DC2626"/>
-<text xml:space="preserve" x="888" y="347" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Tool authorization</text>
-<text xml:space="preserve" x="888" y="365" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">policy.py · access.py</text>
-<rect x="828" y="403" width="274" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<circle cx="858" cy="430" r="17" fill="#DC2626"/><path d="M850,430 l6,6 l10,-12" fill="none" stroke="#fff" stroke-width="3"/>
-<text xml:space="preserve" x="888" y="427" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Result check</text>
-<text xml:space="preserve" x="888" y="445" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">checks.py</text>
-<rect x="828" y="483" width="274" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<rect x="845" y="504" width="26" height="18" rx="5" fill="#EA580C"/><path d="M852,504 v-10 M864,504 v-10 M858,522 v8" stroke="#EA580C" stroke-width="3.4"/>
-<text xml:space="preserve" x="888" y="507" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Tool execution</text>
-<text xml:space="preserve" x="888" y="525" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">tools.py · access.py</text>
-<rect x="828" y="563" width="274" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<circle cx="854" cy="578" r="10" fill="#DC2626"/><path d="M834,612 a20,18 0 0 1 40,0 z" fill="#DC2626"/>
-<circle cx="871" cy="600" r="9" fill="#fff" stroke="#DC2626" stroke-width="2"/><path d="M866,600 l4,4 l6,-7" fill="none" stroke="#DC2626" stroke-width="2.2"/>
-<text xml:space="preserve" x="888" y="587" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Human approval</text>
-<text xml:space="preserve" x="888" y="605" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">approvals.py</text>
-<rect x="875" y="736" width="26" height="32" rx="3" fill="#16A34A" opacity="0.5"/><rect x="869" y="742" width="26" height="32" rx="3" fill="#16A34A"/>
-<path d="M874,751 h16" stroke="#fff" stroke-width="2"/>
-<path d="M874,758 h16" stroke="#fff" stroke-width="2"/>
-<path d="M874,765 h16" stroke="#fff" stroke-width="2"/>
-<text xml:space="preserve" x="885" y="797" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Sample data</text>
-<text xml:space="preserve" x="885" y="814" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">roster, policies</text>
-<circle cx="90" cy="208" r="10" fill="#6B7280"/><path d="M70,242 a20,18 0 0 1 40,0 z" fill="#6B7280"/>
-<text xml:space="preserve" x="90" y="262" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Employee</text>
-<text xml:space="preserve" x="90" y="279" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Slack</text>
-<circle cx="90" cy="578" r="10" fill="#6B7280"/><path d="M70,612 a20,18 0 0 1 40,0 z" fill="#6B7280"/>
-<text xml:space="preserve" x="90" y="632" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Approver</text>
-<text xml:space="preserve" x="90" y="649" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Slack</text>
-<rect x="1225" y="106" width="495" height="134" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
-<text xml:space="preserve" x="1472.5" y="129" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Model provider</text>
-<path transform="translate(1455.0,147.0) scale(1.4166666666666667)" fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/>
-<text xml:space="preserve" x="1472" y="206" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Claude API</text>
-<text xml:space="preserve" x="1472" y="223" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">claude-haiku-5-5</text>
-<rect x="1225" y="284" width="270" height="366" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
-<text xml:space="preserve" x="1360.0" y="307" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Enterprise AI integration platform</text>
-<rect x="1240" y="324" width="44" height="44" rx="10" fill="#0F0F0F" stroke="#2A2A2A"/>
-<path transform="translate(1247.0,331.0) scale(0.46875)" fill="#31AAFF" d="M30.6983 4.73539C30.6984 1.34782 34.161 -0.917709 37.2617 0.379183L37.4093 0.443562L37.4126 0.445442L56.7025 9.35428C58.3954 10.1174 59.4565 11.8082 59.4569 13.6442V21.1912C59.4569 23.9444 57.112 26.1189 54.3726 25.9069L32.5258 24.2763V39.6193L54.3692 37.9887L54.6252 37.9755C57.2487 37.9116 59.456 40.0302 59.4406 42.6889V50.2358C59.4406 52.086 58.3516 53.7519 56.6895 54.5248L56.6867 54.5257L37.413 63.4183L37.4135 63.4188C34.2705 64.8735 30.6983 62.5825 30.6983 59.1294V51.9373C30.5567 51.9931 30.405 52.0302 30.2458 52.0417L19.585 52.8093C18.6942 52.8733 17.9362 52.1673 17.9361 51.2742V43.3595C17.9361 43.0526 18.0277 42.7648 18.1851 42.5225L9.41491 43.1776H9.41164C6.67967 43.3713 4.33082 41.2037 4.33081 38.4614V25.4342C4.33101 22.6801 6.67776 20.5047 9.41823 20.7185H9.41775L17.9939 21.3585C17.9567 21.2261 17.9361 21.0869 17.9361 20.9431V12.6057C17.9361 11.3884 19.025 10.4599 20.227 10.6522L30.3783 12.2763C30.4899 12.2941 30.5967 12.3247 30.6983 12.3646V4.73539ZM54.5116 39.8111H54.5083L32.5258 41.452V50.9913L57.6135 45.7476V42.6823L57.6106 42.5272C57.5355 40.9328 56.1381 39.6842 54.5116 39.8111ZM17.5836 23.1607C17.7369 23.4005 17.8261 23.6847 17.8261 23.9882V40.1889C17.8261 40.3767 17.7909 40.5566 17.7289 40.7236L30.6983 39.7556V24.1395L17.5836 23.1607ZM32.5258 22.4436L54.5083 24.0845L54.5116 24.085L54.6675 24.093C56.2752 24.1322 57.6293 22.8309 57.6293 21.1912V18.0187L32.5258 12.7711V22.4436Z"/>
-<text xml:space="preserve" x="1296" y="343" font-size="15" font-weight="700" fill="#1F2937" text-anchor="start">Composio</text>
-<text xml:space="preserve" x="1296" y="361" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">acts as the user</text>
-<path d="M1240,380 H1480" stroke="#E5E7EB" stroke-width="1.2"/>
-<rect x="1240" y="403" width="240" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<rect x="1253" y="423" width="20" height="14" rx="7" fill="none" stroke="#6B7280" stroke-width="3"/><rect x="1267" y="423" width="20" height="14" rx="7" fill="none" stroke="#6B7280" stroke-width="3"/>
-<text xml:space="preserve" x="1300" y="427" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Connect Link</text>
-<text xml:space="preserve" x="1300" y="445" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">one sign-in per connection</text>
-<rect x="1240" y="483" width="240" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<rect x="1254" y="497" width="32" height="26" rx="4" fill="none" stroke="#6B7280" stroke-width="3"/><path d="M1261,507 h18 M1261,515 h11" stroke="#6B7280" stroke-width="2.6"/>
-<text xml:space="preserve" x="1300" y="507" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Session</text>
-<text xml:space="preserve" x="1300" y="525" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">user_id · one tool · one ca_…</text>
-<rect x="1240" y="563" width="240" height="54" rx="8" fill="#fff" stroke="#E5E7EB"/>
-<circle cx="1264" cy="590" r="7" fill="none" stroke="#0284C7" stroke-width="3"/><path d="M1271,590 h14 M1281,590 v6 M1285,590 v5" stroke="#0284C7" stroke-width="3"/>
-<text xml:space="preserve" x="1300" y="587" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="start">Connected account</text>
-<text xml:space="preserve" x="1300" y="605" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">ca_… · access + refresh token</text>
-<rect x="1540" y="284" width="180" height="366" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
-<text xml:space="preserve" x="1630.0" y="307" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Enterprise applications</text>
-<path transform="translate(1611.0,381.0) scale(1.5833333333333333)" fill="#34A853" d="M11.318 12.545H7.91v-1.909h3.41v1.91zM14.728 0v6h6l-6-6zm1.363 10.636h-3.41v1.91h3.41v-1.91zm0 3.273h-3.41v1.91h3.41v-1.91zM20.727 6.5v15.864c0 .904-.732 1.636-1.636 1.636H4.909a1.636 1.636 0 0 1-1.636-1.636V1.636C3.273.732 4.005 0 4.909 0h9.318v6.5h6.5zm-3.273 2.773H6.545v7.909h10.91v-7.91zm-6.136 4.636H7.91v1.91h3.41v-1.91z"/>
-<text xml:space="preserve" x="1630" y="442" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Google Sheets</text>
-<text xml:space="preserve" x="1630" y="459" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">System of record · HR</text>
-<path transform="translate(1611.0,541.0) scale(1.5833333333333333)" fill="#181717" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
-<text xml:space="preserve" x="1630" y="602" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">GitHub</text>
-<text xml:space="preserve" x="1630" y="619" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">Ticketing</text>
-<rect x="1225" y="690" width="495" height="130" rx="6" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
-<text xml:space="preserve" x="1472.5" y="713" font-size="13.5" font-weight="600" fill="#1F2937" text-anchor="middle">Database</text>
-<path transform="translate(1332.0,730.0) scale(1.5)" fill="#4169E1" d="M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z"/>
-<text xml:space="preserve" x="1350" y="790" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">PostgreSQL</text>
-<text xml:space="preserve" x="1350" y="807" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="middle">store.py · db.py</text>
-<text xml:space="preserve" x="1452" y="742" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">helpdesk</text>
-<text xml:space="preserve" x="1520" y="742" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">requests, approvals, paused runs</text>
-<text xml:space="preserve" x="1452" y="766" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">audit</text>
-<text xml:space="preserve" x="1520" y="766" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">tool calls, events · append-only</text>
-<text xml:space="preserve" x="1452" y="790" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">cache</text>
-<text xml:space="preserve" x="1520" y="790" font-size="11.5" font-weight="500" fill="#6B7280" text-anchor="start">model responses</text>
-<path d="M114,220 H267" fill="none" stroke="#1F2937" stroke-width="1.6" stroke-dasharray="6 4" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="192" y="212" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">message</text>
-<path d="M114,590 H283 V290" fill="none" stroke="#1F2937" stroke-width="1.6" stroke-dasharray="6 4" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="192" y="582" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">card / click</text>
-<path d="M323,220 H471" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="397" y="212" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">handle() · resume()</text>
-<path d="M495,486 V288" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="482" y="410" font-size="12" font-weight="500" fill="#4B5563" text-anchor="end">handle() · resume()</text>
-<path d="M307,290 V590 H826" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="350" y="582" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">decide()</text>
-<path d="M495,582 V590" stroke="#1F2937" stroke-width="1.6"/>
-<circle cx="495" cy="590" r="3.2" fill="#1F2937"/>
-<path d="M495,196 V150 H968 V161" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="503" y="176" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">gw.open()</text>
-<path d="M519,220 H594 a6,6 0 0 1 12,0 H695 V241" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="557" y="212" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">run()</text>
-<path d="M826,190 H600 V510 H669" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="720" y="182" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">route</text>
-<path d="M600,510 V590" stroke="#1F2937" stroke-width="1.6"/>
-<circle cx="600" cy="510" r="3.2" fill="#1F2937"/>
-<circle cx="600" cy="590" r="3.2" fill="#1F2937"/>
-<path d="M1062,217 V241" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="1054" y="234" font-size="12" font-weight="500" fill="#4B5563" text-anchor="end">classify</text>
-<path d="M767,270 H826" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="796" y="262" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">model</text>
-<path d="M767,350 H826" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="796" y="342" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">tool</text>
-<path d="M767,430 H826" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="796" y="422" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">answer</text>
-<path d="M719,510 H826" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="796" y="502" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">calls</text>
-<path d="M1104,360 H1116 V498 H1104" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<path d="M1062,563 V539" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="1054" y="554" font-size="12" font-weight="500" fill="#4B5563" text-anchor="end">approved calls</text>
-<path d="M1104,270 H1472 V242" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="1300" y="262" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">Messages API · API key or sign-in</text>
-<path d="M1104,510 H1238" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="1196" y="502" font-size="12" font-weight="500" fill="#4B5563" text-anchor="middle">execute()</text>
-<path d="M1482,430 H1507 V350 H1538" fill="none" stroke="#6B7280" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#ah6B7280)"/>
-<path d="M1538,590 H1482" fill="none" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#ah0284C7)"/>
-<path d="M1440,563 V539" fill="none" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#ah0284C7)"/>
-<path d="M1482,510 H1523 V400 H1606" fill="none" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#ah0284C7)"/>
-<path d="M1523,510 V560 H1606" fill="none" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#ah0284C7)"/>
-<circle cx="1523" cy="510" r="3.2" fill="#0284C7"/>
-<path d="M1060,650 V755 H1223" fill="none" stroke="#16A34A" stroke-width="1.6" marker-end="url(#ah16A34A)"/>
-<text xml:space="preserve" x="1052" y="680" font-size="12" font-weight="500" fill="#16A34A" text-anchor="end">reads and writes</text>
-<path d="M545,650 V836 H1060 V755" fill="none" stroke="#16A34A" stroke-width="1.6"/>
-<text xml:space="preserve" x="555" y="700" font-size="12" font-weight="500" fill="#16A34A" text-anchor="start">writes</text>
-<circle cx="1060" cy="755" r="3.2" fill="#16A34A"/>
-<path d="M885,731 V650" fill="none" stroke="#16A34A" stroke-width="1.6" marker-end="url(#ah16A34A)"/>
-<text xml:space="preserve" x="895" y="680" font-size="12" font-weight="500" fill="#16A34A" text-anchor="start">reads</text>
-<text xml:space="preserve" x="187" y="237" font-size="11" font-weight="500" fill="#6B7280" text-anchor="middle">bot token + app token</text>
-<text xml:space="preserve" x="1194" y="527" font-size="11" font-weight="500" fill="#6B7280" text-anchor="middle">API key</text>
-<text xml:space="preserve" x="1110" y="747" font-size="11" font-weight="500" fill="#6B7280" text-anchor="middle">password</text>
-<circle cx="60" cy="172" r="13" fill="#15803D"/>
-<text xml:space="preserve" x="60" y="177" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">1</text>
-<circle cx="828" cy="163" r="13" fill="#15803D"/>
-<text xml:space="preserve" x="828" y="168" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">2</text>
-<circle cx="625" cy="243" r="13" fill="#15803D"/>
-<text xml:space="preserve" x="625" y="248" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">3</text>
-<circle cx="1225" cy="284" r="13" fill="#15803D"/>
-<text xml:space="preserve" x="1225" y="289" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">4</text>
-<circle cx="60" cy="542" r="13" fill="#15803D"/>
-<text xml:space="preserve" x="60" y="547" font-size="13.5" font-weight="700" fill="#fff" text-anchor="middle">5</text>
-<rect x="107.80000000000007" y="873" width="14" height="14" rx="3" fill="#2563EB"/>
-<text xml:space="preserve" x="129.80000000000007" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">Application</text>
-<rect x="224.40000000000006" y="873" width="14" height="14" rx="3" fill="#7C3AED"/>
-<text xml:space="preserve" x="246.40000000000006" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">LLM and agent</text>
-<rect x="354.20000000000005" y="873" width="14" height="14" rx="3" fill="#EA580C"/>
-<text xml:space="preserve" x="376.20000000000005" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">Integration</text>
-<rect x="470.80000000000007" y="873" width="14" height="14" rx="3" fill="#16A34A"/>
-<text xml:space="preserve" x="492.80000000000007" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">Data</text>
-<rect x="541.2" y="873" width="14" height="14" rx="3" fill="#DC2626"/>
-<text xml:space="preserve" x="563.2" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">Runtime control</text>
-<rect x="684.2" y="873" width="14" height="14" rx="3" fill="#6B7280"/>
-<text xml:space="preserve" x="706.2" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">External</text>
-<path d="M781.0,880 H815.0" fill="none" stroke="#1F2937" stroke-width="1.6" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="823.0" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">call</text>
-<path d="M871.4,880 H905.4" fill="none" stroke="#1F2937" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="913.4" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">request and response</text>
-<path d="M1067.4,880 H1101.4" fill="none" stroke="#1F2937" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<text xml:space="preserve" x="1109.4" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">Slack event</text>
-<path d="M1204.0,880 H1238.0" fill="none" stroke="#6B7280" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#ah6B7280)"/>
-<text xml:space="preserve" x="1246.0" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">OAuth sign-in</text>
-<path d="M1353.8,880 H1387.8" fill="none" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#ah0284C7)"/>
-<text xml:space="preserve" x="1395.8" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">OAuth token</text>
-<text xml:space="preserve" x="1490.3999999999999" y="885" font-size="12" font-weight="500" fill="#4B5563" text-anchor="start">◐ partially implemented</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1510" height="1000" viewBox="0 0 1510 1000" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"><defs>
+<linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FDDF7"/><stop offset="1" stop-color="#2BB3DC"/></linearGradient>
+<linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA4E7"/><stop offset="1" stop-color="#0F62AE"/></linearGradient>
+<linearGradient id="navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F6FBF"/><stop offset="1" stop-color="#0A3D7A"/></linearGradient>
+<linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B7BEA"/><stop offset="1" stop-color="#5B3DB8"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD25A"/><stop offset="1" stop-color="#EFA00B"/></linearGradient>
+<linearGradient id="orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F59E4B"/><stop offset="1" stop-color="#D9641C"/></linearGradient>
+<marker id="sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111827"/></marker>
+<marker id="queued" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111827"/></marker>
+<marker id="ident" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1D5FD1"/></marker>
+<marker id="logs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7A7A7A"/></marker>
+</defs><rect width="1510" height="1000" fill="#fff"/>
+<rect x="130" y="72" width="88" height="758" fill="#fff" stroke="#A3A3A3" stroke-width="1.4"/>
+<rect x="288" y="20" width="834" height="780" fill="none" stroke="#8FB3D9" stroke-width="1.4" stroke-dasharray="8 5"/>
+<text x="304" y="48" font-size="15" font-weight="500" fill="#4B5563" text-anchor="start">Helpdesk: one Python process</text>
+<rect x="305" y="170" width="255" height="336" fill="#fff" stroke="#A3A3A3" stroke-width="1.4"/>
+<text x="432" y="197" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">Intake and routing</text>
+<rect x="600" y="72" width="205" height="434" fill="#fff" stroke="#A3A3A3" stroke-width="1.4"/>
+<text x="702" y="99" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">Agents and workflows</text>
+<rect x="860" y="72" width="247" height="128" fill="#E6F1FB" stroke="#0F62AE" stroke-width="1.8"/>
+<rect x="860" y="230" width="247" height="276" fill="#E6F1FB" stroke="#0F62AE" stroke-width="1.8"/>
+<text x="983" y="258" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">Tool gateway</text>
+<rect x="1152" y="72" width="328" height="128" fill="#fff" stroke="#A3A3A3" stroke-width="1.4"/>
+<rect x="1152" y="230" width="150" height="412" fill="#E6F1FB" stroke="#0F62AE" stroke-width="1.8"/>
+<rect x="1332" y="230" width="148" height="197" fill="#fff" stroke="#A3A3A3" stroke-width="1.4"/>
+<rect x="1332" y="445" width="148" height="197" fill="#fff" stroke="#A3A3A3" stroke-width="1.4"/>
+<rect x="305" y="548" width="802" height="202" fill="#F3F4F6"/>
+<text x="706.0" y="575" font-size="16" font-weight="600" fill="#111827" text-anchor="middle"></text>
+<text x="1095" y="575" font-size="16" font-weight="600" fill="#111827" text-anchor="end">Shared guardrail framework, used by every agent</text>
+<path d="M39,272 a26,27 0 0 1 52,0 z" fill="url(#blue)"/><path d="M57,247 l8,15 l8,-15 z" fill="#fff"/><circle cx="65" cy="232" r="14" fill="url(#cyan)"/>
+<text x="65" y="295" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Employee</text>
+<path d="M39,802 a26,27 0 0 1 52,0 z" fill="url(#blue)"/><path d="M57,777 l8,15 l8,-15 z" fill="#fff"/><circle cx="65" cy="762" r="14" fill="url(#cyan)"/>
+<text x="65" y="825" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Approver</text>
+<path transform="translate(153.0,224.0) scale(1.75)" fill="#4A154B" d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/>
+<text x="174" y="295" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Slack</text>
+<path d="M352,296 h28 l12,12 v40 h-40 z" fill="url(#blue)"/><path d="M380,296 v12 h12 z" fill="#8BE3FA"/><path d="M361,317 h22 M361,326 h22 M361,335 h14" stroke="#fff" stroke-width="3"/>
+<text x="372" y="372" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Rules</text>
+<path d="M485,322 H501 M501,322 L521,305 M501,322 H523 M501,322 L521,339" stroke="#0F62AE" stroke-width="4"/><circle cx="486" cy="322" r="9" fill="url(#blue)"/>
+<circle cx="524" cy="304" r="7" fill="url(#cyan)"/>
+<circle cx="524" cy="322" r="7" fill="url(#cyan)"/>
+<circle cx="524" cy="340" r="7" fill="url(#cyan)"/>
+<text x="505" y="372" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Router</text>
+<path d="M380,433 L394,447" stroke="#5B6472" stroke-width="7" stroke-linecap="round"/><circle cx="368" cy="421" r="17" fill="#fff" stroke="url(#violet)" stroke-width="6"/><path d="M360,417 h16 M360,425 h10" stroke="#5B3DB8" stroke-width="3"/>
+<text x="372" y="475" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">LLM classifier</text>
+<rect x="612" y="110" width="181" height="84" fill="#fff" stroke="#7C5CD6" stroke-width="1.4"/>
+<g transform="translate(637,139) scale(0.6)">
+<path d="M0,-17 v-9" stroke="#5B3DB8" stroke-width="3"/><circle cx="0" cy="-27" r="4" fill="#9B7BEA"/><rect x="-25" y="-17" width="50" height="38" rx="10" fill="url(#violet)"/><circle cx="-10" cy="-1" r="5" fill="#fff"/><circle cx="10" cy="-1" r="5" fill="#fff"/><path d="M-8,12 h16" stroke="#fff" stroke-width="3"/>
+</g>
+<text x="660" y="143" font-size="16.5" font-weight="500" fill="#111827" text-anchor="start">HR Agent</text>
+<rect x="620" y="163" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="646.5" y="178.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">before</text>
+<rect x="676" y="163" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="702.5" y="178.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">during</text>
+<rect x="732" y="163" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="758.5" y="178.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">after</text>
+<rect x="612" y="204" width="181" height="84" fill="#fff" stroke="#7C5CD6" stroke-width="1.4"/>
+<g transform="translate(637,233) scale(0.6)">
+<path d="M0,-17 v-9" stroke="#5B3DB8" stroke-width="3"/><circle cx="0" cy="-27" r="4" fill="#9B7BEA"/><rect x="-25" y="-17" width="50" height="38" rx="10" fill="url(#violet)"/><circle cx="-10" cy="-1" r="5" fill="#fff"/><circle cx="10" cy="-1" r="5" fill="#fff"/><path d="M-8,12 h16" stroke="#fff" stroke-width="3"/>
+</g>
+<text x="660" y="237" font-size="16.5" font-weight="500" fill="#111827" text-anchor="start">IT Agent</text>
+<rect x="620" y="257" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="646.5" y="272.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">before</text>
+<rect x="676" y="257" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="702.5" y="272.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">during</text>
+<rect x="732" y="257" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="758.5" y="272.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">after</text>
+<rect x="612" y="298" width="181" height="84" fill="#fff" stroke="#7C5CD6" stroke-width="1.4"/>
+<g transform="translate(637,327) scale(0.6)">
+<path d="M0,-17 v-9" stroke="#5B3DB8" stroke-width="3"/><circle cx="0" cy="-27" r="4" fill="#9B7BEA"/><rect x="-25" y="-17" width="50" height="38" rx="10" fill="url(#violet)"/><circle cx="-10" cy="-1" r="5" fill="#fff"/><circle cx="10" cy="-1" r="5" fill="#fff"/><path d="M-8,12 h16" stroke="#fff" stroke-width="3"/>
+</g>
+<text x="660" y="331" font-size="16.5" font-weight="500" fill="#111827" text-anchor="start">General Agent</text>
+<rect x="620" y="351" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="646.5" y="366.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">before</text>
+<rect x="676" y="351" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="702.5" y="366.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">during</text>
+<rect x="732" y="351" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="758.5" y="366.5" font-size="13" font-weight="500" fill="#4B5563" text-anchor="middle">after</text>
+<path d="M684,410 H720 V440 H684" fill="none" stroke="#5B3DB8" stroke-width="3.4"/>
+<rect x="675" y="401" width="18" height="18" rx="4" fill="url(#violet)"/>
+<rect x="711" y="401" width="18" height="18" rx="4" fill="url(#violet)"/>
+<rect x="711" y="431" width="18" height="18" rx="4" fill="url(#violet)"/>
+<rect x="675" y="431" width="18" height="18" rx="4" fill="url(#violet)"/>
+<text x="702" y="475" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Fixed workflows</text>
+<text x="702" y="495" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">address, onboarding</text>
+<g transform="translate(917,136) scale(0.9)">
+<path d="M0,-28 l23,8 v15 c0,17 -11,27 -23,33 c-12,-6 -23,-16 -23,-33 v-15 z" fill="url(#cyan)"/><path d="M0,-28 l23,8 v15 c0,17 -11,27 -23,33 z" fill="url(#blue)"/><path d="M-10,0 l7,8 l13,-16" fill="none" stroke="#fff" stroke-width="4"/>
+</g>
+<text x="953" y="142" font-size="16" font-weight="600" fill="#111827" text-anchor="start">LLM gateway</text>
+<circle cx="911" cy="322" r="15" fill="#107C10"/><path d="M904,322 l5,6 l9,-11" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="943" cy="322" r="15" fill="#C2410C"/><path d="M937,316 l12,12 m0,-12 l-12,12" stroke="#fff" stroke-width="3.4"/>
+<text x="925" y="372" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Authorization</text>
+<path d="M1017,334 a23,23 0 0 1 46,0" fill="none" stroke="url(#blue)" stroke-width="9"/><path d="M1040,334 L1053,315" stroke="#C2410C" stroke-width="4.5" stroke-linecap="round"/><circle cx="1040" cy="334" r="5" fill="#111827"/>
+<text x="1040" y="372" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Execution</text>
+<rect x="317" y="590" width="249" height="148" fill="#fff" stroke="#D1D5DB" stroke-width="1.4"/>
+<text x="442" y="612" font-size="15" font-weight="600" fill="#111827" text-anchor="middle">Before execution</text>
+<rect x="578" y="590" width="249" height="148" fill="#fff" stroke="#D1D5DB" stroke-width="1.4"/>
+<text x="743" y="612" font-size="15" font-weight="600" fill="#111827" text-anchor="middle">During execution</text>
+<rect x="839" y="590" width="256" height="148" fill="#fff" stroke="#D1D5DB" stroke-width="1.4"/>
+<text x="964" y="612" font-size="15" font-weight="600" fill="#111827" text-anchor="middle">After execution</text>
+<g transform="translate(380,652) scale(0.85)">
+<path d="M-26,27 a26,27 0 0 1 52,0 z" fill="url(#blue)"/><path d="M-8,2 l8,15 l8,-15 z" fill="#fff"/><circle cx="0" cy="-13" r="14" fill="url(#cyan)"/>
+</g>
+<text x="380" y="699" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Identity</text>
+<text x="380" y="720" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">active employee</text>
+<g transform="translate(505,652) scale(0.85)">
+<path d="M0,-28 l23,8 v15 c0,17 -11,27 -23,33 c-12,-6 -23,-16 -23,-33 v-15 z" fill="url(#cyan)"/><path d="M0,-28 l23,8 v15 c0,17 -11,27 -23,33 z" fill="url(#blue)"/><path d="M-10,0 l7,8 l13,-16" fill="none" stroke="#fff" stroke-width="4"/>
+</g>
+<text x="505" y="699" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Screening</text>
+<text x="505" y="720" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">mask and flag</text>
+<g transform="translate(645,652) scale(0.85)">
+<rect x="-21" y="-24" width="42" height="50" rx="5" fill="url(#blue)"/><rect x="-10" y="-29" width="20" height="10" rx="3" fill="#0B4A8F"/><rect x="-15" y="-14" width="30" height="33" rx="2" fill="#fff"/><path d="M-8,2 l6,7 l11,-14" fill="none" stroke="#107C10" stroke-width="4"/>
+</g>
+<text x="645" y="699" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Human approval</text>
+<text x="645" y="720" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">sensitive changes</text>
+<g transform="translate(768,652) scale(0.85)">
+<path d="M-23,12 a23,23 0 0 1 46,0" fill="none" stroke="url(#blue)" stroke-width="9"/><path d="M0,12 L13,-7" stroke="#C2410C" stroke-width="4.5" stroke-linecap="round"/><circle cx="0" cy="12" r="5" fill="#111827"/>
+</g>
+<text x="768" y="699" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Limits</text>
+<text x="768" y="720" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">tools, turns</text>
+<g transform="translate(903,652) scale(0.85)">
+<circle cx="-14" cy="0" r="15" fill="#107C10"/><path d="M-21,0 l5,6 l9,-11" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="18" cy="0" r="15" fill="#C2410C"/><path d="M12,-6 l12,12 m0,-12 l-12,12" stroke="#fff" stroke-width="3.4"/>
+</g>
+<text x="903" y="699" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Answer check</text>
+<text x="903" y="720" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">claims, numbers</text>
+<g transform="translate(1030,652) scale(0.85)">
+<path d="M-11,-4 v-9 a11,11 0 0 1 22,0 v9" fill="none" stroke="#5B6472" stroke-width="5"/><rect x="-19" y="-5" width="38" height="29" rx="4" fill="url(#navy)"/><circle cx="0" cy="7" r="4" fill="#fff"/><path d="M0,8 v8" stroke="#fff" stroke-width="3"/>
+</g>
+<text x="1030" y="699" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Leak check</text>
+<text x="1030" y="720" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">personal data</text>
+<path transform="translate(1259.0,113.0) scale(1.9166666666666667)" fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/>
+<text x="1318" y="142" font-size="16.5" font-weight="600" fill="#111827" text-anchor="start">Claude</text>
+<rect x="1168" y="242" width="38" height="38" rx="8" fill="#0F0F0F"/>
+<path transform="translate(1174.5,248.5) scale(0.390625)" fill="#31AAFF" d="M30.6983 4.73539C30.6984 1.34782 34.161 -0.917709 37.2617 0.379183L37.4093 0.443562L37.4126 0.445442L56.7025 9.35428C58.3954 10.1174 59.4565 11.8082 59.4569 13.6442V21.1912C59.4569 23.9444 57.112 26.1189 54.3726 25.9069L32.5258 24.2763V39.6193L54.3692 37.9887L54.6252 37.9755C57.2487 37.9116 59.456 40.0302 59.4406 42.6889V50.2358C59.4406 52.086 58.3516 53.7519 56.6895 54.5248L56.6867 54.5257L37.413 63.4183L37.4135 63.4188C34.2705 64.8735 30.6983 62.5825 30.6983 59.1294V51.9373C30.5567 51.9931 30.405 52.0302 30.2458 52.0417L19.585 52.8093C18.6942 52.8733 17.9362 52.1673 17.9361 51.2742V43.3595C17.9361 43.0526 18.0277 42.7648 18.1851 42.5225L9.41491 43.1776H9.41164C6.67967 43.3713 4.33082 41.2037 4.33081 38.4614V25.4342C4.33101 22.6801 6.67776 20.5047 9.41823 20.7185H9.41775L17.9939 21.3585C17.9567 21.2261 17.9361 21.0869 17.9361 20.9431V12.6057C17.9361 11.3884 19.025 10.4599 20.227 10.6522L30.3783 12.2763C30.4899 12.2941 30.5967 12.3247 30.6983 12.3646V4.73539ZM54.5116 39.8111H54.5083L32.5258 41.452V50.9913L57.6135 45.7476V42.6823L57.6106 42.5272C57.5355 40.9328 56.1381 39.6842 54.5116 39.8111ZM17.5836 23.1607C17.7369 23.4005 17.8261 23.6847 17.8261 23.9882V40.1889C17.8261 40.3767 17.7909 40.5566 17.7289 40.7236L30.6983 39.7556V24.1395L17.5836 23.1607ZM32.5258 22.4436L54.5083 24.0845L54.5116 24.085L54.6675 24.093C56.2752 24.1322 57.6293 22.8309 57.6293 21.1912V18.0187L32.5258 12.7711V22.4436Z"/>
+<text x="1214" y="267" font-size="16.5" font-weight="700" fill="#111827" text-anchor="start">Composio</text>
+<path d="M1201,359 a26,27 0 0 1 52,0 z" fill="url(#blue)"/><path d="M1219,334 l8,15 l8,-15 z" fill="#fff"/><circle cx="1227" cy="319" r="14" fill="url(#cyan)"/>
+<text x="1227" y="382" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">User session</text>
+<rect x="1201" y="429" width="52" height="17" rx="3" fill="url(#navy)"/><circle cx="1210" cy="437.5" r="3" fill="#7FE0F8"/><path d="M1221,437.5 h24" stroke="#fff" stroke-width="3"/>
+<rect x="1201" y="449" width="52" height="17" rx="3" fill="url(#navy)"/><circle cx="1210" cy="457.5" r="3" fill="#7FE0F8"/><path d="M1221,457.5 h24" stroke="#fff" stroke-width="3"/>
+<text x="1227" y="498" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Tool execution</text>
+<g transform="translate(1227,556) scale(1.0)"><circle cx="0" cy="-11" r="15" fill="url(#gold)"/><circle cx="0" cy="-15" r="4.5" fill="#fff"/><path d="M-5,2 h10 v22 l-5,5 l-5,-5 z" fill="url(#gold)"/><path d="M5,10 h6 M5,18 h6" stroke="#D98E04" stroke-width="4"/></g>
+<text x="1227" y="606" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">OAuth tokens</text>
+<text x="1227" y="627" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">from user sign-in</text>
+<path transform="translate(1385.0,289.0) scale(1.75)" fill="#34A853" d="M11.318 12.545H7.91v-1.909h3.41v1.91zM14.728 0v6h6l-6-6zm1.363 10.636h-3.41v1.91h3.41v-1.91zm0 3.273h-3.41v1.91h3.41v-1.91zM20.727 6.5v15.864c0 .904-.732 1.636-1.636 1.636H4.909a1.636 1.636 0 0 1-1.636-1.636V1.636C3.273.732 4.005 0 4.909 0h9.318v6.5h6.5zm-3.273 2.773H6.545v7.909h10.91v-7.91zm-6.136 4.636H7.91v1.91h3.41v-1.91z"/>
+<text x="1406" y="360" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">Google Sheets</text>
+<text x="1406" y="381" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">HR records</text>
+<path transform="translate(1385.0,504.0) scale(1.75)" fill="#181717" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+<text x="1406" y="575" font-size="16.5" font-weight="500" fill="#111827" text-anchor="middle">GitHub</text>
+<text x="1406" y="596" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">IT tickets</text>
+<rect x="305" y="840" width="270" height="86" fill="#fff" stroke="#334155" stroke-width="1.4"/>
+<g transform="translate(344,883) scale(0.9)">
+<path d="M-20,-26 h28 l12,12 v40 h-40 z" fill="url(#blue)"/><path d="M8,-26 v12 h12 z" fill="#8BE3FA"/><path d="M-11,-5 h22 M-11,4 h22 M-11,13 h14" stroke="#fff" stroke-width="3"/>
+</g>
+<text x="378" y="879" font-size="16.5" font-weight="600" fill="#111827" text-anchor="start">Sample data</text>
+<text x="378" y="900" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">roster, policies, PTO days</text>
+<rect x="605" y="840" width="875" height="86" fill="#fff" stroke="#334155" stroke-width="1.4"/>
+<path transform="translate(632.0,863.0) scale(1.6666666666666667)" fill="#4169E1" d="M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z"/>
+<text x="684" y="889" font-size="16.5" font-weight="600" fill="#111827" text-anchor="start">PostgreSQL</text>
+<g transform="translate(850,883) scale(0.8)">
+<g transform="translate(0,0) scale(1.0)"><path d="M-21,-18 v36 a21,8 0 0 0 42,0 v-36 z" fill="url(#blue)"/><ellipse cx="0" cy="-18" rx="21" ry="8" fill="#8BE3FA"/><path d="M-11,2 h22 M-11,11 h22" stroke="#fff" stroke-width="3"/></g>
+</g>
+<text x="880" y="879" font-size="16.5" font-weight="500" fill="#111827" text-anchor="start">Working state</text>
+<text x="880" y="900" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">requests, approvals</text>
+<g transform="translate(1072,883) scale(0.8)">
+<path d="M-20,-26 h28 l12,12 v40 h-40 z" fill="url(#blue)"/><path d="M8,-26 v12 h12 z" fill="#8BE3FA"/><path d="M-11,-5 h22 M-11,4 h22 M-11,13 h14" stroke="#fff" stroke-width="3"/>
+</g>
+<text x="1102" y="879" font-size="16.5" font-weight="500" fill="#111827" text-anchor="start">Audit log</text>
+<text x="1102" y="900" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">every agent, append-only</text>
+<g transform="translate(1312,883) scale(0.8)">
+<g transform="translate(0,0) scale(1.0)"><path d="M-21,-18 v36 a21,8 0 0 0 42,0 v-36 z" fill="url(#blue)"/><ellipse cx="0" cy="-18" rx="21" ry="8" fill="#8BE3FA"/><path d="M-11,2 h22 M-11,11 h22" stroke="#fff" stroke-width="3"/></g>
+</g>
+<text x="1342" y="879" font-size="16.5" font-weight="500" fill="#111827" text-anchor="start">Model cache</text>
+<text x="1342" y="900" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">past responses</text>
+<path d="M101,245 H146" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)" marker-start="url(#sync)"/>
+<path d="M221,322 H346" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<text x="253" y="310" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">request</text>
+<path d="M597,136 H221" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<text x="432" y="124" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">checked reply</text>
+<path d="M398,322 H473" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<text x="434" y="310" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">clear</text>
+<path d="M372,380 V399" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<text x="384" y="400" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">unclear</text>
+<path d="M402,425 H505 V384" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<path d="M535,167 V54 H983 V69" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)" marker-start="url(#sync)"/>
+<text x="702" y="44" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">classify</text>
+<path d="M539,322 H609" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<path d="M580,322 V425 H668" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<path d="M580,425 V655 H619" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<circle cx="580" cy="322" r="3.5" fill="#111827"/>
+<circle cx="580" cy="425" r="3.5" fill="#111827"/>
+<text x="570" y="533" font-size="15" font-weight="400" fill="#4B5563" text-anchor="end">sensitive requests</text>
+<path d="M618,545 V509" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)" marker-start="url(#sync)"/>
+<path d="M796,136 H889" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)" marker-start="url(#sync)"/>
+<text x="832" y="106" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">model</text>
+<text x="832" y="124" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">calls</text>
+<path d="M1110,136 H1252" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)" marker-start="url(#sync)"/>
+<text x="1200" y="124" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">masked text</text>
+<path d="M796,322 H889" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<path d="M736,425 H832 V322" fill="none" stroke="#111827" stroke-width="1.8"/>
+<circle cx="832" cy="322" r="3.5" fill="#111827"/>
+<text x="832" y="292" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">tool</text>
+<text x="832" y="310" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">calls</text>
+<path d="M645,625 V528 H925 V384" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<text x="845" y="521" font-size="15" font-weight="400" fill="#4B5563" text-anchor="middle">approved calls</text>
+<path d="M965,322 H1008" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<path d="M1072,322 H1195" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)" marker-start="url(#sync)"/>
+<path d="M1227,386 V418" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<path d="M1227,528 V508" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<path d="M1259,448 H1317" fill="none" stroke="#111827" stroke-width="1.8" marker-start="url(#sync)"/>
+<path d="M1329,310 H1317 V525 H1329" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)" marker-start="url(#sync)"/>
+<circle cx="1317" cy="448" r="3.5" fill="#111827"/>
+<path d="M101,775 H127" fill="none" stroke="#1D5FD1" stroke-width="1.8" marker-end="url(#ident)" marker-start="url(#ident)"/>
+<path d="M221,775 H645 V729" fill="none" stroke="#1D5FD1" stroke-width="1.8" marker-end="url(#ident)" marker-start="url(#ident)"/>
+<text x="432" y="767" font-size="15" font-weight="400" fill="#1D5FD1" text-anchor="middle">approvals</text>
+<path d="M440,837 V803" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<path d="M983,803 V837" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)" marker-start="url(#sync)"/>
+<text x="995" y="826" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">every step</text>
+<circle cx="25" cy="212" r="15" fill="#107C10"/>
+<text x="25" y="217" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<circle cx="305" cy="170" r="15" fill="#107C10"/>
+<text x="305" y="175" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="600" cy="72" r="15" fill="#107C10"/>
+<text x="600" y="77" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="1152" cy="230" r="15" fill="#107C10"/>
+<text x="1152" y="235" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<circle cx="1095" cy="590" r="15" fill="#107C10"/>
+<text x="1095" y="595" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<circle cx="605" cy="840" r="15" fill="#107C10"/>
+<text x="605" y="845" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<path d="M250,965 H290" fill="none" stroke="#111827" stroke-width="1.8" marker-end="url(#sync)"/>
+<text x="302" y="970" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">request, call or data</text>
+<path d="M492,965 H532" fill="none" stroke="#1D5FD1" stroke-width="1.8" marker-end="url(#ident)"/>
+<text x="544" y="970" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">approvals</text>
+<rect x="650" y="954" width="53" height="22" rx="11" fill="#F3F4F6"/>
+<text x="715" y="970" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">the agent's own guardrail policy</text>
+<rect x="975" y="954" width="40" height="22" fill="#E6F1FB" stroke="#0F62AE" stroke-width="1.8"/>
+<text x="1027" y="970" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">controlled path to models and tools</text>
 </svg>
