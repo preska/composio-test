@@ -1,7 +1,7 @@
 # Setup runbook for coding agents
 
 You are setting up the Northwind helpdesk for a human operator. Work through the stages in
-order and stop at each **STOP**. The README's [Setup](README.md#setup) section is the
+order and stop at each **STOP**. The README's [Deployment](README.md#5-deployment) section is the
 reference; this file says what you may do yourself and what only the operator can do.
 
 ## Rules

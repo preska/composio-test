@@ -2,8 +2,8 @@
 
 Branch: `aws-hosting`, 2026-12-27. Only documentation changed; no source code.
 
-**Since then:** the README was reduced to setup, the example environment file, the run commands and an
-architecture summary (diagram, decisions, limits). The other README sections named below are now in `docs/` and `reports/README.md`.
+**Since then:** the README was reorganized as overview, use cases, architecture, technical design
+and deployment. The results are now in `reports/README.md`, and other detail is in `docs/`.
 
 ## 1. Summary of changes
 

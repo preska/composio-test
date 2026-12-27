@@ -1,6 +1,6 @@
 # Usage
 
-Setup, running the bot and the replay are in the [main README](../README.md).
+Setup, running the bot and the replay are in the [main README](../README.md#5-deployment).
 
 ## Commands
 
