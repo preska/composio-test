@@ -188,23 +188,27 @@ def badge(cx, cy, n):
     text(cx, cy + 5, str(n), 13.5, 700, "#fff")
 
 
-a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">')
-a('<defs>')
-for mid, c in (("ah", INK), (f"ah{GREEN[1:]}", GREEN), (f"ah{GREY[1:]}", GREY), (f"ah{TOKEN[1:]}", TOKEN)):
-    a(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
-      f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>')
-a(f'</defs><rect width="{W}" height="{H}" fill="{BG}"/>')
+def begin():
+    a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">')
+    a('<defs>')
+    for mid, c in (("ah", INK), (f"ah{GREEN[1:]}", GREEN), (f"ah{GREY[1:]}", GREY), (f"ah{TOKEN[1:]}", TOKEN)):
+        a(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+          f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>')
+    a(f'</defs><rect width="{W}" height="{H}" fill="{BG}"/>')
+
+
+begin()
 
 # ------------------------------------------------------------------ the helpdesk process
 a(f'<rect x="180" y="70" width="980" height="780" rx="6" fill="none" stroke="{LINE}" stroke-width="1.2" stroke-dasharray="8 6"/>')
-text(200, 838, "Helpdesk · src/helpdesk/ · one Python process", 12.5, 500, MUTED, "start")
+text(200, 90, "Helpdesk · src/helpdesk/ · one Python process", 12.5, 500, MUTED, "start")
 
 PT, PB = 100, 650  # panel top and bottom
 panel(210, PT, 170, PB - PT, "Channel")
 panel(410, PT, 170, PB - PT, "Application")
 panel(610, PT, 170, PB - PT, "Agent")
 panel(810, PT, 320, PB - PT, "Gateway")
-panel(810, 670, 320, 150, "Data")
+a(f'<rect x="810" y="690" width="150" height="130" fill="{PANEL}"/>')
 
 Y1, Y2, Y3, Y4, Y5, Y6 = 190, 270, 350, 430, 510, 590  # gateway rows
 YU = 220  # first user-facing row
@@ -227,8 +231,7 @@ row(GX, Y4, GW_, i_check, RED, "Result check", "checks.py")
 row(GX, Y5, GW_, i_plug, ORANGE, "Tool execution", "tools.py · access.py")
 row(GX, Y6, GW_, i_approve, RED, "Human approval", "approvals.py")
 
-node(880, 755, brand("sqlite", 38), "Store", "SQLite · store.py")
-node(1060, 755, i_docs, "Sample data", "roster, policies", GREEN)
+node(885, 755, i_docs, "Sample data", "roster, policies", GREEN)
 
 # ------------------------------------------------------------------ users
 node(90, YU, i_person, "Employee", "Slack", GREY)
@@ -259,6 +262,14 @@ APX = 1540  # enterprise applications
 group(APX, CPY, 180, CPH, "Enterprise applications")
 node(APX + 90, 400, brand("googlesheets", 38), "Google Sheets", "System of record · HR")
 node(APX + 90, 560, brand("github", 38), "GitHub", "Ticketing")
+
+group(1225, 690, 495, 130, "Database")
+node(1350, 748, brand("postgresql", 36), "PostgreSQL", "store.py · db.py")
+for k, (name, what) in enumerate((("helpdesk", "requests, approvals, paused runs"), ("audit", "tool calls, events · append-only"),
+                                  ("cache", "model responses"))):
+    text(1452, 742 + 24 * k, name, 12.5, 700, INK, "start")
+    text(1520, 742 + 24 * k, what, 11.5, 500, MUTED, "start")
+
 
 def dot(x, y, c=INK):
     a(f'<circle cx="{x}" cy="{y}" r="3.2" fill="{c}"/>')
@@ -307,9 +318,11 @@ arrow(f"M{RE + 2},{Y5} H{JX} V400 H{APX + 90 - G}", None, color=TOKEN, dot=True)
 arrow(f"M{JX},{Y5} V560 H{APX + 90 - G}", None, color=TOKEN, dot=True)
 dot(JX, Y5, TOKEN)
 # data
-arrow(f"M880,{PB} V{755 - G}", "writes", (890, 722), color=GREEN, anchor="start")
-arrow(f"M545,{PB} V755 H{880 - G - 2}", "writes", (555, 700), color=GREEN, anchor="start")
-arrow(f"M1060,{755 - G} V{PB}", "reads", (1070, 722), color=GREEN, anchor="start")
+arrow(f"M1060,{PB} V755 H1223", "reads and writes", (1052, 680), color=GREEN, anchor="end")
+a(f'<path d="M545,{PB} V836 H1060 V755" fill="none" stroke="{GREEN}" stroke-width="1.6"/>')
+text(555, 700, "writes", 12, 500, GREEN, "start")
+dot(1060, 755, GREEN)
+arrow(f"M885,{755 - G} V{PB}", "reads", (895, 680), color=GREEN, anchor="start")
 
 # ------------------------------------------------------------------ steps
 badge(60, YU - 48, 1)

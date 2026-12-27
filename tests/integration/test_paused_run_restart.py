@@ -1,5 +1,5 @@
 """A paused agent loop survives a restart: the approval and the saved conversation
-are in SQLite, so a new process can decide and resume it."""
+are in PostgreSQL, so a new process can decide and resume it."""
 
 from support import HR, ScriptedModel, final, run, say
 
@@ -11,15 +11,14 @@ from helpdesk.roster import Roster
 from helpdesk.store import Store
 
 
-def _gateway(db):
+def _gateway(url):
     s = load_settings(dry_run=True, master_sheet="master", tickets_repo="acme/helpdesk", hr_approver=HR)
-    store = Store(db)
+    store = Store(url)
     return store, Gateway(s, store, Roster())
 
 
-def test_paused_loop_resumes_after_restart(tmp_path):
-    db = tmp_path / "helpdesk.db"
-    store, gw = _gateway(db)
+def test_paused_loop_resumes_after_restart(db_url):
+    store, gw = _gateway(db_url)
     r = run(
         gw,
         ScriptedModel(),
@@ -28,9 +27,9 @@ def test_paused_loop_resumes_after_restart(tmp_path):
     )
     aid = r.approval_id
     assert store.get_run(aid)["status"] == "paused"
-    store.db.close()  # the process stops
+    store.close()  # the process stops
 
-    store, gw = _gateway(db)  # a new process, same database
+    store, gw = _gateway(db_url)  # a new process, same database
     assert approvals.decide(aid, HR, True, gw, store)["status"] == "executed"
     gw.llm = ScriptedModel(say("Approved."), final("answered", "Your title change was approved and made."))
     session, msgs, decision = gw.resume(aid)

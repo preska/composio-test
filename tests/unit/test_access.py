@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 import pytest
-from support import HR, A, B
+from support import A, B, HR, rows, value
 
 from helpdesk.config import load_settings
 from helpdesk.gateway import ISSUE, READ, WRITE, ComposioExecutor, Gateway, GatewayDenied
@@ -70,7 +70,7 @@ def test_unknown_tools_and_identities_denied(env):
         gw.call(acting_user=A, tool="GOOGLESHEETS_DELETE_SHEET", args={}, request_id="t")
     with pytest.raises(GatewayDenied):
         gw.call(acting_user="E9999", tool=READ, args={"spreadsheet_id": "sheetA"}, request_id="t")
-    denied = store.db.execute("SELECT COUNT(*) FROM tool_calls WHERE status='denied'").fetchone()[0]
+    denied = value(store, "SELECT COUNT(*) FROM tool_calls WHERE status='denied'")
     assert denied == 2
 
 
@@ -127,14 +127,12 @@ def test_mapped_call_is_authorized_as_sender_and_logged_with_test_account(setup)
         request_id="t",
         args={"spreadsheet_id": s.record_sheet_for("E1059"), "range": "A1:Z2"},
     )
-    row = store.db.execute("SELECT acting_user, composio_user FROM tool_calls").fetchone()
+    row = rows(store, "SELECT acting_user, composio_user FROM tool_calls")[0]
     assert row[0] == "E1059" and row[1] in (A, B)
 
 
-def test_audit_log_never_stores_credentials(monkeypatch, tmp_path):
-    import os
-
-    from helpdesk.store import Store, redact
+def test_audit_log_never_stores_credentials(monkeypatch, env):
+    from helpdesk.store import redact
 
     monkeypatch.setenv("COMPOSIO_API_KEY", "ak_supersecretvalue123")
     assert "supersecret" not in redact("HTTP 401 for key ak_supersecretvalue123")
@@ -142,18 +140,18 @@ def test_audit_log_never_stores_credentials(monkeypatch, tmp_path):
     for plain in ("sheet 1AbC not shared", "risk-assessment pending", "a task-management tool"):
         assert redact(plain) == plain  # ordinary text untouched
 
-    store = Store(tmp_path / "audit.db")
+    store = env[1]
     store.log_tool_call(
         request_id="r",
         approval_id=None,
         acting_user="E1010",
         tool="T",
-        args={},
+        args={"note": "Bearer ya29.a0AfH6SMBexample", "api_key": "plain-looking-value"},
         mode="live",
         status="failed",
         error="denied: x-api-key=ak_supersecretvalue123",
     )
     store.event("x", actor="gateway", note="token xoxb-1234567890-abcdef")
-    dump = "\n".join(store.db.iterdump())
+    dump = str(rows(store, "SELECT t::text FROM audit.tool_calls t UNION ALL SELECT e::text FROM audit.events e"))
+    assert "ya29" not in dump and "plain-looking" not in dump and "[redacted]" in dump
     assert "supersecret" not in dump and "xoxb-1234567890" not in dump
-    assert oct(os.stat(tmp_path / "audit.db").st_mode & 0o777) == "0o600"

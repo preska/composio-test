@@ -8,7 +8,7 @@ the approver, or the ticket service account.
 
 **Contents:** [1. Setup](#1-setup) ([with a coding agent](#set-up-with-a-coding-agent)) · [2. Results](#2-results) · [3. Architecture](#3-architecture) ·
 [4. Security review](#4-security-review-northwind-deployment-considerations) ·
-[How AI tools were used](#how-ai-tools-were-used) · [Hosting branches](#hosting-branches)
+[How AI tools were used](#how-ai-tools-were-used) · [Hosting on AWS](#hosting-on-aws)
 
 ## 1. Setup
 
@@ -40,6 +40,7 @@ the manual steps are below.
 | Requirement | Needed for |
 |---|---|
 | Python 3.12+ (dependencies pinned in `requirements.txt`) | Everything |
+| Docker, or your own PostgreSQL 16+ | Everything |
 | Claude API access (`ant auth login` or `ANTHROPIC_API_KEY`) | Everything |
 | Composio project, Google Cloud project, 3 Google accounts, a GitHub repository | Live runs |
 | Slack workspace | The bot |
@@ -48,12 +49,13 @@ the manual steps are below.
 
 | Path | Contents |
 |---|---|
-| `src/helpdesk/` | `pipeline.py` (request handling), `agent.py`, `approvals.py`, `__main__.py` (CLI) |
+| `src/helpdesk/` | `pipeline.py` (request handling), `agent.py`, `approvals.py`, `store.py`, `__main__.py` (CLI) |
+| `src/helpdesk/db.py`, `migrations/`, `compose.yaml` | PostgreSQL roles, tables and local server |
 | `src/helpdesk/gateway/` | Intake, tool authorization, Composio execution, result check |
 | `src/helpdesk/workflows/`, `adapters/` | Address-change workflow; Slack bot |
 | `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
 | `reports/`, `evidence/` | Generated reports and live-run records |
-| `scripts/`, `tests/` | Live isolation check, diagram script; 143 offline tests |
+| `scripts/`, `tests/` | Live isolation check, diagram script; 155 offline tests |
 
 ### Configuration
 
@@ -65,6 +67,7 @@ Copy `.env.example` to `.env` (git-ignored); each variable is documented there.
 | `COMPOSIO_API_KEY`, `*_AUTH_CONFIG_ID`, `CONNECTION_*_ID` | Composio project, 4 auth configs, 6 connected accounts |
 | `SHEET_*_ID`, `GITHUB_TICKETS_REPO` | The sheets and the only repository tickets may go to |
 | `*_EMPLOYEE_ID`, `TICKET_BOT_USER_ID` | Test identities and approvers |
+| `DATABASE_URL`, `DATABASE_AUTH` | PostgreSQL server; defaults to the one in `compose.yaml` |
 | `DRY_RUN`, `LIVE_USERS` | Whether calls execute, and for which identities |
 | `SLACK_*` | Bot tokens, channels, Slack-user-to-employee mapping |
 
@@ -77,8 +80,10 @@ Copy `.env.example` to `.env` (git-ignored); each variable is documented there.
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt   # installs src/helpdesk in editable mode
 [ -f .env ] || cp .env.example .env              # never overwrites an existing .env
+docker compose up -d --wait                     # PostgreSQL on 127.0.0.1:5433
+.venv/bin/python -m helpdesk db init            # creates the databases, roles and tables
 ant auth login                                  # or set ANTHROPIC_API_KEY in .env
-.venv/bin/pytest                                # 143 tests, no network
+.venv/bin/pytest                                # 155 tests, no accounts needed
 ```
 
 ### Connect the live accounts
@@ -139,6 +144,7 @@ missing. A call runs live only if `DRY_RUN=0` and its identity is in `LIVE_USERS
 
 | Symptom | Fix |
 |---|---|
+| `PostgreSQL at … did not accept the connection` | `docker compose up -d --wait`, then `helpdesk db init` |
 | Startup lists missing settings | Run `helpdesk check` and fill in the named `.env` values |
 | `no connected account configured for <user> / <tool>` | Set that identity's `CONNECTION_*_ID` |
 | Calls are logged but nothing changes | Set `DRY_RUN=0` and add the identity to `LIVE_USERS` |
@@ -151,7 +157,8 @@ Other commands (`.venv/bin/python -m helpdesk <command>`):
 | `ask --as E1010 "<message>" [--live]` | One request without Slack |
 | `demo` | One request per route, then the agent's failure cases |
 | `approvals` · `approve <id> --as <emp>` · `reject <id> --as <emp> --reason "…"` | Decide approval items |
-| `trail <request_id>` | The audit record for one request |
+| `trail [<request_id>]` | The audit record for one request (default: the latest) |
+| `db init` | Create or update the PostgreSQL databases, roles and tables |
 | `check [--model]` | Name every setting still missing, never values; `--model` also verifies model credentials |
 | `connect <user> --config <read\|write\|admin\|github>` · `connections <user>` | Connect an identity · list its connected accounts |
 | `revoke <emp> [--yes]` | Delete an employee's Composio connections |
@@ -225,7 +232,7 @@ read-only connection. Composio refused another employee's connected account and 
 
 ## 3. Architecture
 
-![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to a SQLite store.](architecture.svg)
+![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to PostgreSQL, where the audit log is append-only.](architecture.svg)
 
 1. **Message:** the Slack adapter calls `Helpdesk.handle()`.
 2. **Intake:** the gateway checks the roster, masks personal data, classifies (rules and model)
@@ -250,7 +257,7 @@ read-only connection. Composio refused another employee's connected account and 
 | Result check | `checks.verify_result()` | Rejects false claims and unsupported numbers |
 | Human approval | `approvals.py` | One named approver; runs only approved calls |
 | Deterministic workflows | `workflows/address.py` | Fixed calls, no model |
-| Store | `store.py` | SQLite audit log and model cache |
+| Store | `store.py`, `db.py`, `migrations/` | PostgreSQL: working state, append-only audit log, model cache |
 | Composio: Connect Link · Session · Connected account | Composio SDK (`access.ComposioExecutor`) | Hosted sign-in · one session per user and tool, pinned to one account · stores and refreshes the user's OAuth tokens |
 
 ◐ partially implemented.
@@ -260,6 +267,24 @@ marks it sensitive, the sender can't be verified, or the model classifier is una
 request goes to human review. The fixed workflow runs only when both say `address_change`. Anything
 else, including non-sensitive requests the classifiers disagree on, goes to the agent, which can only
 answer, read the requester's own record, open an IT ticket or hand off.
+
+### Database
+
+The model has no database access: no SQL, no connection, only the three gateway tools. The
+gateway's own code runs fixed, parameterized statements, as a role with only the rights it needs.
+
+| Practice | How |
+|---|---|
+| Least privilege | `helpdesk_app` runs the helpdesk: no DDL, no deletes. A separate administrator owns the tables and is used only by `db init`. `helpdesk_auditor` is read-only |
+| Append-only audit log | The `audit` schema (tool calls, events) accepts inserts only from the helpdesk. The gateway writes it, never the model |
+| Separate schemas | `helpdesk` (working state), `audit`, `cache` (model responses). Replays and the demo use databases of their own |
+| Safe under races | An approval is claimed in one atomic update, so two clicks can't run it twice |
+| Limits | Statement timeout 5 s, lock timeout 2 s, idle transaction timeout 30 s |
+| Connections | A small pool that replaces dropped connections. The local server accepts connections from this machine only |
+
+Left out on purpose: row-level security (one company, so no tenants to separate), `pgvector` (the
+agent has no long-term memory), and PgBouncer (one process with at most 4 connections). Add them if
+the helpdesk serves several companies, remembers past conversations, or runs many instances.
 
 ### Key design decisions
 
@@ -289,7 +314,7 @@ answer, read the requester's own record, open an IT ticket or hand off.
 - Prompt injection is contained, not prevented: it can steer wording, not identity or reach.
 - The two classifiers can make the same mistake. A misrouted address change can still write only the sender's own address.
 - The HR admin connection keeps default Sheets scopes; the gateway limits it.
-- Approvals assume one process; masking is pattern-based; test sets are small and synthetic.
+- One process handles requests in order; running several at once is untried. Masking is pattern-based; test sets are small and synthetic.
 
 Assumptions: employees may change their own home address without approval; home addresses are
 US street addresses (for a PO box or an address outside the US, the helpdesk asks again); each
@@ -310,23 +335,20 @@ one-page [`SECURITY.md`](SECURITY.md).
 | **Where are tokens and credentials stored?** | OAuth tokens stay in Composio, which refreshes them; the helpdesk stores only `ca_...` IDs. Composio, Slack and model keys are in a git-ignored `.env`; production needs a secret manager. |
 | **What can and can't the agent do?** | Can answer from policies, make up to 3 reads of 7 non-sensitive fields in the requester's record, open one IT ticket and hand off to the People team. Can't choose its route or identity, read others' records, write records, run code, or change pay, bank details or access. |
 | **What requires approval?** | Head of People: manager, title and employment changes, offboarding, leave, other employees' records. IT Manager: privileged access. Pay and bank changes are never automated. |
-| **What gets logged?** | Every request, classification, route, tool call (identity, arguments, success or failure, Composio log ID), approval and reply, in an owner-only SQLite file; `helpdesk trail` prints one request. No retention policy yet. |
+| **What gets logged?** | Every request, classification, route, tool call (identity, arguments, success or failure, Composio log ID), approval and reply, in PostgreSQL; the helpdesk can add to the audit log but not change it. `helpdesk trail` prints one request. No retention policy yet. |
 | **How does access end when an employee leaves?** | Marking them inactive in the roster stops their requests and calls; `helpdesk revoke` deletes their Composio connections. Both are manual; revoke also asks Composio to revoke the tokens at Google and GitHub, which hasn't been confirmed. |
 
 ## How AI tools were used
 
 Claude Code wrote and ran the code; I made the design decisions and checked the results. The
 Composio skill reviewed the integration against current docs and found the sandbox still
-enabled (now off); the Claude API skill guided the model integration. Verification (143 tests,
+enabled (now off); the Claude API skill guided the model integration. Verification (155 tests,
 labelled and held-out sets, the live isolation check, a live run of every route) caught an
 isolation check passing for the wrong reason, write scopes on the read-only connection, the open
 sandbox, and a resumed agent that ignored the approver; all were fixed and re-verified.
 
-## Hosting branches
+## Hosting on AWS
 
-`main` runs on one machine. Two branches add hosting on Amazon Bedrock AgentCore:
-
-| Branch | State and network |
-|---|---|
-| [`agentcore-hosting`](https://github.com/preska/composio-test/tree/agentcore-hosting) | SQLite on encrypted Amazon EFS; public AgentCore networking |
-| [`postgres`](https://github.com/preska/composio-test/tree/postgres) | PostgreSQL on Amazon RDS, in private subnets |
+`main` runs on one machine. The [`postgres`](https://github.com/preska/composio-test/tree/postgres)
+branch adds hosting on Amazon Bedrock AgentCore, with the same database on Amazon RDS in private
+subnets.

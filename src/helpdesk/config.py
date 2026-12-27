@@ -22,6 +22,9 @@ load_dotenv(ROOT / ".env")
 
 DATA_DIR = ROOT / "sample-data"
 
+# The compose.yaml database, reachable from this machine only.
+LOCAL_DATABASE_URL = "postgresql://helpdesk_app:helpdesk_local@127.0.0.1:5433/helpdesk"
+
 
 def _env(name: str, default: str = "") -> str:
     return os.environ.get(name, default).strip()
@@ -127,15 +130,31 @@ class Settings:
     dry_run: bool = _env("DRY_RUN", "1") != "0"
     live_users: frozenset[str] = frozenset(u.strip() for u in _env("LIVE_USERS", "").split(",") if u.strip())
 
-    db_path: Path = Path(_env("HELPDESK_DB", str(ROOT / "data" / "helpdesk.db")))
-    # The replay clears its store on every run, so it never shares the live audit log.
-    replay_db_path: Path = Path(_env("REPLAY_DB", str(ROOT / "data" / "replay.db")))
+    # PostgreSQL, as the application role. repr=False: the URL can hold a password.
+    # "iam" signs in to Amazon RDS with the AWS identity instead of a password.
+    database_url: str = field(default=_env("DATABASE_URL") or LOCAL_DATABASE_URL, repr=False)
+    database_auth: str = _env("DATABASE_AUTH", "password").lower()
 
     # Replay maps every sample employee onto one of the connected test accounts
     # (assignment: "map each employee ID to one of your test accounts").
     employee_a: str = _env("EMPLOYEE_A_ID", "E1010")
     employee_b: str = _env("EMPLOYEE_B_ID", "E1030")
     map_identities: bool = False
+
+    # Replays and the demo clear their tables first, so each has its own database next to
+    # the main one, and the audit log is never within their reach.
+    @property
+    def replay_database_url(self) -> str:
+        return self._sibling_database("replay")
+
+    @property
+    def demo_database_url(self) -> str:
+        return self._sibling_database("demo")
+
+    def _sibling_database(self, suffix: str) -> str:
+        from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
+        return make_conninfo(self.database_url, dbname=f"{conninfo_to_dict(self.database_url)['dbname']}_{suffix}")
 
     def connection_for(self, acting_user: str, purpose: str) -> str:
         """The one connected account a live call runs on. purpose is "read", "write",

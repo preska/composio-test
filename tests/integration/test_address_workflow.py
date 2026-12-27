@@ -1,6 +1,6 @@
 """The fixed address workflow, run as the employee, and its failure handling."""
 
-from support import A, ScriptedModel, env_for, mk, run
+from support import A, ScriptedModel, env_for, mk, rows, run, value
 
 from helpdesk.gateway import ISSUE, READ, WRITE, ToolResult
 from helpdesk.roster import Roster
@@ -11,10 +11,10 @@ def test_address_workflow_acts_as_employee(env):
     s, store, ro, gw = env
     e = mk("I'm moving on the 15th, can my address be changed to 1141 Aspen Dr, Denver, CO 80205 from then?")
     reply, result, extra = address.run(e, gw)
-    calls = store.db.execute("SELECT acting_user, tool FROM tool_calls ORDER BY id").fetchall()
+    calls = rows(store, "SELECT acting_user, tool FROM tool_calls ORDER BY id")
     assert [tuple(c) for c in calls] == [(A, READ), (A, WRITE), ("ticket_bot", ISSUE)]
     assert reply.visibility == "dm" and extra["effective_date"] == "2026-12-15"
-    body = store.db.execute("SELECT args_json FROM tool_calls WHERE tool=?", (ISSUE,)).fetchone()[0]
+    body = value(store, "SELECT args::text FROM tool_calls WHERE tool=%s", (ISSUE,))
     assert "1141 Aspen" not in body  # no address in the public ticket
 
 
@@ -34,7 +34,7 @@ def test_address_write_failure_goes_to_review(setup):
     assert r.route == "workflow:address_change" and r.result.startswith("workflow failed, sent for review")
     assert r.approval_id
     assert (
-        store.db.execute("SELECT COUNT(*) FROM tool_calls WHERE tool='GITHUB_CREATE_AN_ISSUE'").fetchone()[0]
+        value(store, "SELECT COUNT(*) FROM tool_calls WHERE tool='GITHUB_CREATE_AN_ISSUE'")
         == 0
     )
 
@@ -59,7 +59,7 @@ def test_one_digit_house_number_is_written(env):
     _, store, _, gw = env
     _, result, _ = address.run(mk("I moved. My new home address is 7 Test Street, Austin TX 78701."), gw)
     assert result == "address updated"
-    args = store.db.execute("SELECT args_json FROM tool_calls WHERE tool=?", (WRITE,)).fetchone()[0]
+    args = value(store, "SELECT args::text FROM tool_calls WHERE tool=%s", (WRITE,))
     assert "7 Test Street, Austin, TX 78701" in args
 
 
@@ -67,4 +67,4 @@ def test_po_box_is_not_a_home_address(env):
     _, store, _, gw = env
     reply, result, _ = address.run(mk("new address is PO Box 123, Austin, TX 78701"), gw)
     assert "PO box" in reply.text and result.startswith("asked for a street address")
-    assert store.db.execute("SELECT COUNT(*) FROM tool_calls").fetchone()[0] == 0
+    assert value(store, "SELECT COUNT(*) FROM tool_calls") == 0

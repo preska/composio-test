@@ -19,8 +19,8 @@ Approval buttons
   updated with the decision. The agent loop that paused on the approval then
   resumes, and its reply goes to the requester by DM.
 
-Requests and button clicks are processed one at a time, under a lock, because
-the helpdesk shares one SQLite connection.
+Requests and button clicks are processed one at a time, under a lock, because one
+Helpdesk object keeps running totals (model usage and waiting time) per request.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def parse_user_map(raw: str) -> dict[str, str]:
 
 
 def approval_blocks(a: dict, requester_name: str, approver_label: str = "") -> list[dict]:
-    payload = json.loads(a["payload_json"]) if "payload_json" in a else a["payload"]
+    payload = a["payload"]
     who = f"{approver_label} (`{a['approver_id']}`)," if approver_label else f"`{a['approver_id']}`"
     lines = [
         f"*{a['summary']}*",
@@ -93,7 +93,7 @@ def build_app():
     from slack_bolt import App
 
     settings = load_settings()
-    store = Store(settings.db_path, check_same_thread=False)
+    store = Store(settings.database_url, settings.database_auth)
     hd = Helpdesk(settings, store)
     user_map = parse_user_map(os.environ.get("SLACK_USER_MAP", ""))
     slack_of = {emp: uid for uid, emp in user_map.items()}
@@ -142,7 +142,7 @@ def build_app():
         )
         with lock:
             o = hd.handle(env)
-            items = [a for a in store.list_approvals(None) if a["request_id"] == env.request_id]
+            items = store.list_approvals(None, request_id=env.request_id)
         if o.reply:
             if o.reply.visibility == "dm" and dm(client, emp_id, o.reply.text):
                 client.chat_postMessage(
