@@ -8,14 +8,15 @@ the approver, or the ticket service account.
 
 | Document | Contents |
 |---|---|
-| [Architecture](architecture.md) | Diagram, components, database, design decisions, trust boundaries, limits |
+| [Architecture](architecture.md) | Diagram, components, routing, database, trust boundaries |
 | [Usage](usage.md) | All commands, configuration, troubleshooting |
 | [Results](../reports/README.md) | Accuracy, latency, cost and live runs |
 | [Security](../SECURITY.md) | How each control works, its limits, and questions for Northwind |
 | [Evidence](../evidence/README.md) | Records of real runs |
 | [AWS deployment guide](../deploy/agentcore/README.md) | Hosting on Amazon Bedrock AgentCore, with a demo script |
 
-To set it up and run it, see the [main README](../README.md).
+Setup, the run commands, the main design decisions and known limits are in the
+[main README](../README.md).
 
 ## What it demonstrates
 

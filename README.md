@@ -1,7 +1,7 @@
 # Northwind HR and IT helpdesk
 
-How to set up and run the Slack helpdesk bot. For what it does and how it works, see
-[`docs/`](docs/README.md).
+How to set up and run the Slack helpdesk bot, and how it is designed. For what it demonstrates and more
+detail, see [`docs/`](docs/README.md).
 
 ## Setup
 
@@ -183,3 +183,36 @@ Requests take the same path as Slack messages, but tool calls are only authorize
 The replay prints one line per request (route, category, outcome); `--save` copies the run to
 `evidence/`. Model responses are cached locally, so a rerun reuses them; `--no-cache` calls the
 model again.
+
+## Architecture
+
+![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process, on your machine or on Amazon Bedrock AgentCore; the model is called on the Claude API or Amazon Bedrock; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to PostgreSQL, where the audit log is append-only.](docs/architecture.svg)
+
+[`docs/architecture.md`](docs/architecture.md) explains each step and component.
+
+For the hosted version, see [how it works on AWS](deploy/agentcore/README.md#how-it-works).
+
+### Main design decisions
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| Route in code before the agent runs | The agent can't choose its own route or approve a sensitive change | One classification call per request |
+| Two classifiers, no confidence score | A model's self-reported confidence isn't calibrated; agreement between two methods can be checked | Some harmless questions go to review |
+| One gateway in front of model and tools | Authorization rules sit in one place and are tested there | One component to harden |
+| One Composio session per identity and tool, pinned, sandbox off | Composio also enforces the allowlist and account ownership | Sessions persist after a restart |
+| Read-only OAuth for employee reads | Google itself refuses writes | Two connections per employee |
+| Claude Haiku behind one model client | Lowest cost; provider swappable | Masked text leaves the helpdesk |
+
+### Known limits
+
+- Address changes update the employee's record sheet and approved changes update the master sheet. The two sheets aren't synced.
+- The two classifiers can make the same mistake. A misrouted address change can still write only the sender's own address.
+- One process handles requests one at a time, in order. Masking is pattern-based. The test sets are small and synthetic.
+- Vertex AI support is coded but not run (◐ in the diagram).
+- Prompt injection can steer the agent's wording and tool choice, but not its identity or reach.
+  [`SECURITY.md`](SECURITY.md) lists the limits of each security control.
+
+Assumptions: employees may change their own home address without approval; home addresses are
+US street addresses (for a PO box or an address outside the US, the helpdesk asks again); each
+record sheet holds the employee's row in row 2 with the address in column M; the People team
+updates payroll from the address ticket.
