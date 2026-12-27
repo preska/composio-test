@@ -1,19 +1,16 @@
 """Screening: two independent classifiers, run by the gateway when a session opens.
 
-The result doesn't route the request. The gateway's policy (policy.py) uses it to
-decide which tools the agent gets for this request.
+policy.route() turns the result into the request's route; see policy.py.
 
 1. Rules: keyword patterns plus the roster (does the message name another
    employee?). Deterministic and auditable.
-2. Model: the local LLM, given the category definitions and the message as
+2. Model: Claude, given the category definitions and the message as
    quoted data.
 
 Combination, chosen to fail safe:
   * sensitive  = rules.sensitive OR model.sensitive
   * category   = the shared answer when they agree; otherwise the sensitive
                  one if only one side is sensitive; otherwise the rules' answer
-  * policy     = a sensitive request gets only the tools that ask for approval;
-                 an address change gets the fixed address workflow.
 
 Agreement is used instead of a confidence score because a model's
 self-reported confidence is not calibrated, while disagreement between two

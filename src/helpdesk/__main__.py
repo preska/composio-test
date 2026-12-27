@@ -1,21 +1,4 @@
-"""Command line.
-
-python -m helpdesk replay [--ids req_001,req_002] [--rules-only] [--no-cache] [--save]
-python -m helpdesk replay --file sample-data/holdout.jsonl --save   # held-out check
-python -m helpdesk approvals [--all]
-python -m helpdesk approve APPROVAL_ID --as E1005 [--reason ...]
-python -m helpdesk reject  APPROVAL_ID --as E1005 --reason ...
-python -m helpdesk trail [REQUEST_ID]
-python -m helpdesk db init   # create or update the PostgreSQL databases and roles
-python -m helpdesk demo
-python -m helpdesk ask --as E1010 "my laptop won't charge"   [--live]
-python -m helpdesk report [--from data/replay_latest.json] [--out reports/results.md]
-python -m helpdesk revoke E1010 [--yes]
-python -m helpdesk connections E1010   # its connected accounts (IDs and status only)
-python -m helpdesk connect E1010 --config read   # print a Connect Link, wait, print the ca_ ID
-python -m helpdesk slack
-python -m helpdesk check [--model]   # which settings are still missing, by name only
-"""
+"""Command line. `python -m helpdesk --help` lists the commands."""
 
 from __future__ import annotations
 
@@ -524,36 +507,36 @@ def _run(fn, args) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="helpdesk")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("replay")
-    r.add_argument("--ids")
+    r = sub.add_parser("replay", help="run the sample requests, dry run, and score them")
+    r.add_argument("--ids", help="only these requests, such as req_001,req_002")
     r.add_argument("--file", help="JSONL of requests (default: sample-data/requests.jsonl)")
-    r.add_argument("--rules-only", action="store_true")
-    r.add_argument("--no-cache", action="store_true")
+    r.add_argument("--rules-only", action="store_true", help="classify with the keyword rules, without the model")
+    r.add_argument("--no-cache", action="store_true", help="call the model again")
     r.add_argument("--save", action="store_true", help="also save to evidence/")
-    a = sub.add_parser("approvals")
-    a.add_argument("--all", action="store_true")
+    a = sub.add_parser("approvals", help="list pending approvals")
+    a.add_argument("--all", action="store_true", help="include decided ones")
     for name in ("approve", "reject"):
-        p = sub.add_parser(name)
+        p = sub.add_parser(name, help=f"{name} an approval item")
         p.add_argument("approval_id")
         p.add_argument("--as", dest="actor", required=True)
         p.add_argument("--reason", required=(name == "reject"))
-    t = sub.add_parser("trail")
+    t = sub.add_parser("trail", help="the audit record of one request")
     t.add_argument("request_id", nargs="?", help="default: the latest request")
     t.add_argument("--replay", action="store_true", help="read the replay database")
-    sub.add_parser("demo")
+    sub.add_parser("demo", help="one request per route, then the agent's failure cases")
     d = sub.add_parser("db", help="create or update the PostgreSQL databases and roles")
     d.add_argument("action", choices=["init"])
-    k = sub.add_parser("ask")
+    k = sub.add_parser("ask", help="one request without Slack; dry run unless --live")
     k.add_argument("--as", dest="actor", required=True)
     k.add_argument("--live", action="store_true")
     k.add_argument("text")
-    rp = sub.add_parser("report")
+    rp = sub.add_parser("report", help="write the results report from a saved replay")
     rp.add_argument("--from", dest="source", default="data/replay_latest.json")
     rp.add_argument("--out", default="reports/results.md")
-    rv = sub.add_parser("revoke")
+    rv = sub.add_parser("revoke", help="delete an employee's Composio connections")
     rv.add_argument("employee_id")
-    rv.add_argument("--yes", action="store_true")
-    sub.add_parser("slack")
+    rv.add_argument("--yes", action="store_true", help="delete; without it, only list them")
+    sub.add_parser("slack", help="run the Slack bot")
     cx = sub.add_parser("connect", help="Connect Link for one identity; prints the ca_ ID once signed in")
     cx.add_argument("user_id")
     cx.add_argument("--config", required=True, choices=sorted(CONNECT_CONFIGS))

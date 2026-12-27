@@ -5,8 +5,8 @@
   resume(approval): after an approver decides, the paused loop continues and the
                     reply for the requester comes back
 
-This module makes no decisions. Identity, policy and every call to the model or a
-tool belong to the gateway; the goal and the loop belong to the agent.
+This module makes no decisions; see gateway/__init__.py for what the gateway and the
+agent each own.
 """
 
 from __future__ import annotations

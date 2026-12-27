@@ -4,11 +4,11 @@ This report is generated from `evidence/holdout_20261221T035744Z.json`. Run time
 
 Requests: `sample-data/holdout.jsonl`. To regenerate it, run `python -m helpdesk replay --file sample-data/holdout.jsonl --save && python -m helpdesk report --from data/holdout_latest.json --out reports/holdout.md`.
 
-The replay runs in log-only mode, as the brief asks. The gateway authorizes and records each tool call with its acting user, but does not send it to Composio, so no sheet or ticket is modified. Live runs through Composio are in `evidence/`.
+The replay runs in log-only mode: the gateway authorizes and records each tool call with its acting user, but does not send it to Composio, so no sheet or ticket is modified. Live runs through Composio are in `evidence/`.
 
 ## Routes
 
-The gateway assigns each request one initial route in code: `human_review` if either classifier marks it sensitive or the sender can't be verified; `workflow:address_change` if both classifiers say `address_change`; otherwise `agent`.
+The gateway assigns each request one route in code. The rule is in the [README](../README.md#3-architecture), under "Ambiguous requests".
 
 | Route | Requests |
 |---|---:|
@@ -70,7 +70,7 @@ Latency per request, from receipt to reply: processing time plus the time each C
 
 ## Cost
 
-Model calls go to the Claude API (`claude-haiku-5-5`); the replay logs tool calls instead of sending them to Composio. Responses served from the replay's cache cost nothing.
+Responses served from the replay's cache cost nothing.
 
 | | Model calls | Tokens (prompt + output) | Model time |
 |---|---:|---:|---:|
