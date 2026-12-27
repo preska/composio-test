@@ -87,4 +87,4 @@ can still write only the sender's own address.
 | `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
 | `reports/`, `evidence/` | Generated reports and live-run records |
 | `docs/` | Architecture, usage, Slack app manifest |
-| `scripts/`, `tests/` | Live isolation check, diagram script; offline tests |
+| `scripts/`, `tests/` | Live isolation check, diagram scripts; offline tests |

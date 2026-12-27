@@ -16,6 +16,30 @@ penetration test or formal audit.
 | **What can reach the database?** | Not the model: it has no SQL and no connection, only three gateway tools. The helpdesk runs fixed, parameterized statements as `helpdesk_app`, which can't alter tables, delete rows or bypass row security, and has statement, lock and idle timeouts. Only `helpdesk db init` uses the administrator. | One application role serves the gateway, approvals and the CLI. |
 | **How does access end when an employee leaves?** | Marking the employee inactive in the roster stops their requests and any call made as them. `helpdesk revoke <employee_id> --yes` deletes their Composio connections. | Both steps are manual. `revoke` asks Composio to revoke the tokens at Google and GitHub; that this happens still needs to be confirmed. `ticket_bot` and the Composio key keep working until rotated. |
 
+## Production reference architecture
+
+A target design for running an agent like this in an enterprise, with Composio as the infrastructure
+layer between the agent and business systems. It is not what this repository runs today; the last
+column shows the difference.
+
+![Production security architecture: employees and approvers sign in through an identity provider and reach an API gateway; a policy gateway sits between the agent, Claude, the approval service and Composio; Composio applies the session policy and firewall checks, then runs each call with the user's token from its vault against the HR system, IT service desk or access management; secrets, an append-only audit log and a SIEM support every step.](docs/security-architecture.svg)
+
+| Step | Production control | This demo |
+|---|---|---|
+| 1. Request | Employees and approvers sign in with SSO and MFA | Slack accounts mapped to employees by hand |
+| 2. Entry | API gateway verifies the sender and limits traffic; leaver events end access | Slack Socket Mode, so no public endpoint; leavers are marked by hand |
+| 3. Policy | Code sets the identity and route, masks personal data and authorizes every call; the agent runs isolated | Built, but the agent shares a process with the gateway, and masking is pattern-based |
+| 4. Approval | A named person approves the exact calls | Built, in Slack |
+| 5. Composio | One user and a fixed tool list per session, encrypted token vault, content checks, execution logs; hosted in your cloud | Per-user sessions and token vault on Composio Cloud; Firewall not used |
+| 6. Business systems | Each system also enforces the user's own permissions | Google Sheets and GitHub |
+| 7. Operations | Managed secrets, append-only audit log, SIEM alerts | Append-only audit log; secrets in `.env`; no alerts |
+
+Composio's documentation covers [token custody](https://docs.composio.dev/docs/security/token-custody),
+[per-action permissions](https://docs.composio.dev/docs/governance/action-permissions),
+[Firewall](https://docs.composio.dev/docs/firewall) and
+[hosting in your cloud](https://docs.composio.dev/docs/deployment/byoc). Hosting in your cloud needs the
+Enterprise plan, and Firewall's built-in checks are experimental, so don't rely on them alone.
+
 ## Questions for Northwind before rollout
 
 | Area | Question |
