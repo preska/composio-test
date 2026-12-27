@@ -199,9 +199,10 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -d '{}' \
 
 It prints `401`.
 
-**Worth saying.** The bot runs in your own AWS account, with the model on Bedrock and no model API
-key. The database has no public address and no password in the bot, and the bot can add to the audit
-log but not change it. The bot itself stops when nobody is asking. To replay the script, just post the messages again.
+**Worth saying.** Everything runs in your own AWS account, with the model on Bedrock. IAM replaces both
+the model API key and the database password. The database is private, and the bot can add to the audit
+log but not change it. The bot itself stops when nobody is asking. To replay the script, post the
+messages again.
 
 ## Go live (optional)
 
@@ -238,7 +239,8 @@ file are ignored; the stack sets them.
 
 Without a restart, a running session keeps the old code and settings until it has been idle for 15
 minutes, or for up to 8 hours. A restart cuts off a request in progress, so pick a quiet moment.
-There is no alarm for failed requests; for real use, add one on the dead-letter queue.
+Nothing alerts you to failed requests, so check `manage.py failed`, or add an alarm on the dead-letter
+queue.
 
 > [!WARNING]
 > `manage.py trail` uses `bedrock-agentcore:InvokeAgentRuntimeCommand`. That permission is

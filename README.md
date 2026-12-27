@@ -10,18 +10,32 @@ the approver, or the ticket service account.
 [AWS deployment guide](deploy/agentcore/README.md): it needs an AWS account and a Slack workspace,
 starts in dry run, and ends with a 10-minute demo script.
 
-**Contents:** [1. Setup](#1-setup) ([with a coding agent](#set-up-with-a-coding-agent)) · [2. Results](#2-results) · [3. Architecture](#3-architecture) ·
-[4. Security review](#4-security-review-northwind-deployment-considerations) ·
+**Contents:** [What it demonstrates](#what-it-demonstrates) · [1. Setup](#1-setup) ([with a coding agent](#set-up-with-a-coding-agent)) · [2. Results](#2-results) · [3. Architecture](#3-architecture) ·
+[4. Security](#4-security) ·
 [How AI tools were used](#how-ai-tools-were-used)
 
+## What it demonstrates
+
+An agent that touches HR records raises a practical question: how can it be useful without being
+trusted with everyone's data? This project answers it with working code and recorded live runs:
+
+- **Tools run as the person, not the bot.** Employees connect their own Google accounts through
+  Composio, so Google itself enforces who can read what. In the live isolation check, Google or
+  Composio refused all 10 attempts to go beyond what a connection allows.
+- **Code decides, the model assists.** Keyword rules and Claude classify every request independently,
+  and either one can send it to a person. All 70 labelled and held-out requests took the expected route.
+- **Approval covers exact calls.** The calls are fixed when the approval card is created, and approving
+  runs only those, with record changes made as the approver. A pending approval survives a restart.
+- **One gateway controls the agent.** Every model call, tool call and answer passes through it. The agent
+  holds no credentials, and its answers are checked against what actually happened before they are sent.
+- **Every step is on record.** One command prints who asked, how the request was routed, who approved it
+  and which calls ran.
+
+The helpdesk answers policy questions, reads the requester's own record, changes their home address,
+opens IT tickets and routes sensitive requests to an approver. Google Sheets holds the HR records,
+GitHub Issues holds the tickets, and a CSV roster identifies employees.
+
 ## 1. Setup
-
-### Overview
-
-| | |
-|---|---|
-| **Capabilities** | Answer policy questions, read the requester's own record, change their home address, open IT tickets, route sensitive requests to an approver |
-| **Out of scope** | A production HR system and identity provider (a CSV roster stands in), private ticketing, multiple instances, automatic retry |
 
 ### Set up with a coding agent
 
@@ -238,13 +252,13 @@ read-only connection. Composio refused another employee's connected account and 
 
 - **Reproducing the results:** the cache isn't in the repository, so a first replay calls the model,
   and wording, latency and borderline categories can differ from the published run.
-- **Labelled scores are optimistic:** the keyword rules were written after reading the sample
-  requests. On the held-out requests, all five category misses still took the expected route.
+- **The held-out set is the fairer test:** the keyword rules were written after reading the sample
+  requests, but not the held-out ones. All five held-out category misses still took the expected route.
 - **Failure cases:** when the policies don't cover a question, the agent hands it off (`req_008`).
   When the agent asked for another employee's record, the gateway refused the call and logged it
   ([live run](evidence/live_agent_E1010_20261218T221213Z.txt)).
-- **Not scored:** answer quality. The result check rejected none of the 63 agent answers, but
-  it checks factual claims, not the quality of advice.
+- **Answers:** all 63 agent answers passed the result check, which compares factual claims with what
+  actually happened. The scores cover routing and classification, not the quality of advice.
 
 ## 3. Architecture
 
@@ -297,10 +311,6 @@ What can reach the database is in [`SECURITY.md`](SECURITY.md#security-review).
 | Limits | Statement timeout 5 s, lock timeout 2 s, idle transaction timeout 30 s |
 | Connections | A small pool that replaces dropped connections. On AWS: TLS with the server verified, IAM sign-in, no stored password |
 
-Left out on purpose: row-level security (one company, so no tenants to separate), `pgvector` (the
-agent has no long-term memory), and PgBouncer (one process with at most 4 connections). Add them if
-the helpdesk serves several companies, remembers past conversations, or runs many instances.
-
 ### Key design decisions
 
 | Decision | Why | Trade-off |
@@ -335,23 +345,21 @@ How each connection authenticates:
 Employees don't sign in to the helpdesk. Slack authenticates them, and `SLACK_USER_MAP` matches their
 Slack ID to an employee.
 
-### Known limitations
+### Limits and assumptions
 
-- Security gaps, including prompt injection and the limits of the result check, are in
-  [`SECURITY.md`](SECURITY.md#security-review).
-- Address changes update the employee's record sheet and approved changes update the master sheet. Nothing syncs the two.
+- Address changes update the employee's record sheet and approved changes update the master sheet. The two sheets aren't synced.
 - The two classifiers can make the same mistake. A misrouted address change can still write only the sender's own address.
-- One process handles requests in order; running several at once is untried. Masking is pattern-based; test sets are small and synthetic.
+- One process handles requests one at a time, in order. Masking is pattern-based. The test sets are small and synthetic.
 
 Assumptions: employees may change their own home address without approval; home addresses are
 US street addresses (for a PO box or an address outside the US, the helpdesk asks again); each
 record sheet holds the employee's row in row 2 with the address in column M; the People team
 updates payroll from the address ticket.
 
-## 4. Security review: Northwind deployment considerations
+## 4. Security
 
-[`SECURITY.md`](SECURITY.md) is the one-page review: how each control works, its gaps, what production
-needs, and the questions for Northwind before rollout. In short:
+[`SECURITY.md`](SECURITY.md) explains on one page how each control works, its limits (including prompt
+injection), and the questions for Northwind before rollout. In short:
 
 - **Identity:** calls run as the employee, the approver or `ticket_bot`, never as the agent.
 - **Credentials:** OAuth tokens stay in Composio. The helpdesk's own keys are in `.env` locally and in
@@ -359,8 +367,10 @@ needs, and the questions for Northwind before rollout. In short:
 - **Agent limits:** it can't choose its route or identity, write records, or reach pay or bank details.
 - **Approval:** sensitive changes need the Head of People or the IT Manager. Pay and bank changes are
   never automated.
-- **Logging:** every request, call and decision is recorded; there is no retention policy yet.
-- **Leavers:** access ends through two manual steps.
+- **Logging:** every request, call and decision is recorded. The helpdesk can add to the audit log but
+  not change it.
+- **Leavers:** marking someone inactive in the roster stops their requests and calls; `helpdesk revoke`
+  deletes their connections.
 
 ## How AI tools were used
 
