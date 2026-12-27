@@ -59,6 +59,7 @@ the manual steps are below.
 | `src/helpdesk/workflows/`, `adapters/` | Address-change workflow; Slack bot |
 | `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
 | `reports/`, `evidence/` | Generated reports and live-run records |
+| `docs/` | Architecture diagram, Slack app manifest |
 | `scripts/`, `tests/` | Live isolation check, diagram script; 183 offline tests |
 | `deploy/agentcore/` | Hosting on Amazon Bedrock AgentCore: step-by-step guide, demo script, image, stack |
 
@@ -136,7 +137,7 @@ ant auth login                                  # or set ANTHROPIC_API_KEY in .e
    ```
 
 7. At [api.slack.com/apps](https://api.slack.com/apps), create the app from
-   [`slack-manifest.yaml`](slack-manifest.yaml) (Socket Mode) and install it to the workspace
+   [`docs/slack-manifest.yaml`](docs/slack-manifest.yaml) (Socket Mode) and install it to the workspace
    (the bot token, `xoxb-`). Under **Basic Information → App-Level Tokens**, create a token with
    `connections:write` (`xapp-`). Create `#ask-hr-it` and a private `#hr-approvals`, run
    `/invite @helpdesk` in both, and fill in the Slack section of `.env`.
@@ -244,7 +245,7 @@ read-only connection. Composio refused another employee's connected account and 
 
 ## 3. Architecture
 
-![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process, on your machine or on Amazon Bedrock AgentCore; the model is called on the Claude API or Amazon Bedrock; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to PostgreSQL, where the audit log is append-only.](architecture.svg)
+![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process, on your machine or on Amazon Bedrock AgentCore; the model is called on the Claude API or Amazon Bedrock; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to PostgreSQL, where the audit log is append-only.](docs/architecture.svg)
 
 1. **Message:** the Slack adapter calls `Helpdesk.handle()`.
 2. **Intake:** the gateway checks the roster, masks personal data, classifies (rules and model)

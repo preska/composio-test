@@ -72,7 +72,7 @@ subscription for the account, which the deployed bot's role isn't allowed to do.
 ### 3. Create the Slack app
 
 1. At [api.slack.com/apps](https://api.slack.com/apps): **Create New App → From a manifest**, choose
-   the workspace, and paste [`slack-manifest.yaml`](../../slack-manifest.yaml).
+   the workspace, and paste [`docs/slack-manifest.yaml`](../../docs/slack-manifest.yaml).
 2. **Install App → Install to Workspace.** Copy the bot token (`xoxb-…`).
 3. **Basic Information → App Credentials.** Copy the **Signing Secret**.
 4. In Slack, create a public channel `#ask-hr-it` and a private channel `#hr-approvals`. Run
