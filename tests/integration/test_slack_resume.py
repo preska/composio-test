@@ -40,14 +40,14 @@ class FakeClient:
 
 
 @pytest.fixture
-def bot(tmp_path, monkeypatch):
+def bot(db_url, monkeypatch):
     monkeypatch.setenv("SLACK_BOT_TOKEN", "xoxb-test")
     monkeypatch.setenv("SLACK_HELPDESK_CHANNEL", "C_HELP")
     monkeypatch.setenv("SLACK_APPROVALS_CHANNEL", "C_APPR")
     monkeypatch.setenv("SLACK_USER_MAP", f"{REQUESTER_SLACK}:{REQUESTER},{HR_SLACK}:{HR},{OTHER_SLACK}:E1010")
     s = load_settings(
         dry_run=True,
-        db_path=tmp_path / "h.db",
+        database_url=db_url,
         master_sheet="master",
         tickets_repo="acme/helpdesk",
         hr_approver=HR,

@@ -1,7 +1,7 @@
 """Approval items: who approves, what runs, and what never runs."""
 
 import pytest
-from support import HR, IT, mk
+from support import HR, IT, mk, rows, value
 
 from helpdesk import approvals
 from helpdesk.gateway import READ, WRITE, GatewayDenied
@@ -18,9 +18,7 @@ def test_manager_change_runs_as_approver_and_only_after_approval(env):
         approvals.decide(aid, IT, True, gw, store)
     r = approvals.decide(aid, HR, True, gw, store)
     assert r["status"] == "executed"
-    calls = store.db.execute(
-        "SELECT acting_user, tool, status FROM tool_calls WHERE approval_id=? ORDER BY id", (aid,)
-    ).fetchall()
+    calls = rows(store, "SELECT acting_user, tool, status FROM tool_calls WHERE approval_id=%s ORDER BY id", (aid,))
     assert [tuple(c) for c in calls] == [(HR, READ, "ok"), (HR, WRITE, "ok")]  # verify row, then write
     with pytest.raises(approvals.ApprovalError):  # no double decision
         approvals.decide(aid, HR, False, gw, store, reason="late")
@@ -36,9 +34,7 @@ def test_approved_write_stops_if_master_row_is_someone_else(env):
     r = approvals.decide(aid, HR, True, gw, store)
     assert r["status"] == "failed"
     assert (
-        store.db.execute(
-            "SELECT COUNT(*) FROM tool_calls WHERE tool=? AND approval_id=?", (WRITE, aid)
-        ).fetchone()[0]
+        value(store, "SELECT COUNT(*) FROM tool_calls WHERE tool=%s AND approval_id=%s", (WRITE, aid))
         == 0
     )
 
@@ -48,14 +44,14 @@ def test_rejection_runs_nothing(env):
     e = mk("Can you move Zara Patel under Carlos Reyes effective Monday?", emp=HR)
     aid, _, _ = approvals.intake(e, "manager_change", gw, store)
     assert approvals.decide(aid, HR, False, gw, store, reason="not yet")["status"] == "rejected"
-    assert store.db.execute("SELECT COUNT(*) FROM tool_calls WHERE approval_id=?", (aid,)).fetchone()[0] == 0
+    assert value(store, "SELECT COUNT(*) FROM tool_calls WHERE approval_id=%s", (aid,)) == 0
 
 
 def test_approved_call_cannot_be_swapped(env):
     s, store, ro, gw = env
     e = mk("Please update Marcus Kim's title to Staff Engineer, promo approved", emp="E1026")
     aid, _, prop = approvals.intake(e, "title_change", gw, store)
-    store.update_approval(aid, status="approved", decided_by=HR)
+    assert store.decide_approval(aid, status="approved", actor=HR, reason="")
     other = {**prop.calls[0]["args"], "values": [["CEO"]]}
     with pytest.raises(GatewayDenied):
         gw.call(acting_user=HR, tool=WRITE, args=other, request_id=e.request_id, approval_id=aid)

@@ -32,12 +32,12 @@ def test_unverified_sender_is_sensitive():
         "how many PTO days?",
     ],
 )
-def test_classifier_outage_goes_to_human_review(text):
+def test_classifier_outage_goes_to_human_review(text, db_url):
     class Down:
         def chat(self, *a, **kw):
             raise ModelUnavailable("down")
 
-    _, store, _, gw = make_world()
+    _, store, _, gw = make_world(db_url)
     r = run(gw, Down(), text)
     assert r.route == "human_review" and r.approval_id
     assert store.get_approval(r.approval_id)["payload"]["calls"] == []

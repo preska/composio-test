@@ -21,14 +21,13 @@ items with no calls. Bank change requests are flagged as possible fraud.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 
 from .envelope import Envelope, Reply
 from .gateway import ISSUE, READ, WRITE, Gateway, GatewayDenied, master_row_for
 from .roster import COLUMNS, Roster
-from .store import Store, now
+from .store import Store
 
 MANAGER_COL = chr(ord("A") + COLUMNS.index("manager_id"))  # "H"
 TITLE_COL = chr(ord("A") + COLUMNS.index("title"))  # "G"
@@ -289,25 +288,16 @@ def decide(approval_id: str, actor: str, approve: bool, gw: Gateway, store: Stor
         raise ApprovalError("an approver cannot approve a change to their own record")
 
     if not approve:
-        store.update_approval(
-            approval_id, status="rejected", decided_by=actor, decided_at=now(), reason=reason
-        )
-        store.event(
-            "approval_rejected",
-            actor=actor,
-            request_id=a["request_id"],
-            approval_id=approval_id,
-            reason=reason,
-        )
+        if not store.decide_approval(approval_id, status="rejected", actor=actor, reason=reason):
+            raise ApprovalError(f"{approval_id} was just decided")
         return {"status": "rejected"}
 
     # Freeze the exact calls (with the approver filled in) before running them,
     # so the gateway can check each call against what was approved.
     calls = _resolve_calls(a["payload"]["calls"], actor)
     payload = {**a["payload"], "calls": [{"tool": c["tool"], "args": c["args"]} for c in calls]}
-    store.db.execute("UPDATE approvals SET payload_json=? WHERE id=?", (json.dumps(payload), approval_id))
-    store.update_approval(approval_id, status="approved", decided_by=actor, decided_at=now(), reason=reason)
-    store.event("approval_approved", actor=actor, request_id=a["request_id"], approval_id=approval_id)
+    if not store.decide_approval(approval_id, status="approved", actor=actor, reason=reason, payload=payload):
+        raise ApprovalError(f"{approval_id} was just decided")
 
     results = []
     status = "executed"
@@ -355,7 +345,7 @@ def decide(approval_id: str, actor: str, approve: bool, gw: Gateway, store: Stor
             break
     if not calls:
         status = "acknowledged"
-    store.update_approval(approval_id, status=status, result=str(results))
+    store.finish_approval(approval_id, status=status, result=str(results))
     store.event(
         f"approval_{status}",
         actor=actor,
