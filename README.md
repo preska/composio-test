@@ -1,8 +1,10 @@
 # Northwind HR and IT helpdesk
 
-A Slack helpdesk prototype for Northwind's HR and IT requests. Code routes each request; an
-agent on Claude Haiku answers routine ones; sensitive changes wait for a named approver. Every
-tool call runs through [Composio](https://docs.composio.dev) as the employee who asked.
+A Slack helpdesk prototype for HR and IT requests at Northwind, a fictional company. Application
+code routes each request: a fixed workflow changes home addresses, an agent on Claude Haiku handles
+routine questions and IT tickets, and sensitive changes wait for a named approver. Every tool call
+runs through [Composio](https://docs.composio.dev) under a named identity: the employee who asked,
+the approver, or the ticket service account.
 
 **Want to try it in your own AWS account?** Follow the
 [AWS deployment guide](deploy/agentcore/README.md): it needs an AWS account and a Slack workspace,
@@ -18,7 +20,7 @@ starts in dry run, and ends with a 10-minute demo script.
 
 | | |
 |---|---|
-| **Purpose** | Handle routine HR and IT requests in Slack without the agent ever exceeding the requester's own access |
+| **Purpose** | Handle routine HR and IT requests in Slack while limiting the agent to the requester's own HR record |
 | **Capabilities** | Answer policy questions, read the requester's own record, change their home address, open IT tickets, route sensitive requests to an approver |
 | **Out of scope** | A production HR system and identity provider (a CSV roster stands in), private ticketing, multiple instances, automatic retry |
 
@@ -33,8 +35,8 @@ that needs my accounts. Never show or commit secrets, and keep DRY_RUN=1 unless 
 for a live run.
 ```
 
-The agent installs, tests and replays without accounts. For live runs it prepares each step
-and hands you the sign-ins and console work. [`AGENTS.md`](AGENTS.md) is the runbook it follows;
+The coding agent installs and tests without any accounts; the replay needs only Claude API access.
+For live runs it prepares each step and hands you the sign-ins and console work. [`AGENTS.md`](AGENTS.md) is the runbook it follows;
 the manual steps are below.
 
 ### Prerequisites
@@ -57,7 +59,7 @@ the manual steps are below.
 | `src/helpdesk/workflows/`, `adapters/` | Address-change workflow; Slack bot |
 | `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
 | `reports/`, `evidence/` | Generated reports and live-run records |
-| `scripts/`, `tests/` | Live isolation check, diagram script; 180 offline tests |
+| `scripts/`, `tests/` | Live isolation check, diagram script; 183 offline tests |
 | `deploy/agentcore/` | Hosting on Amazon Bedrock AgentCore: step-by-step guide, demo script, image, stack |
 
 ### Configuration
@@ -75,7 +77,7 @@ Copy `.env.example` to `.env` (git-ignored); each variable is documented there.
 | `SLACK_*` | Bot tokens, channels, Slack-user-to-employee mapping |
 
 > [!IMPORTANT]
-> Never commit `.env`. The Composio API key can act as any user in the project.
+> Never commit `.env`. The Composio API key can act as any connected user in the project.
 
 ### Install and test
 
@@ -86,7 +88,7 @@ python3 -m venv .venv
 docker compose up -d --wait                     # PostgreSQL on 127.0.0.1:5433
 .venv/bin/python -m helpdesk db init            # creates the databases, roles and tables
 ant auth login                                  # or set ANTHROPIC_API_KEY in .env
-.venv/bin/pytest                                # 180 tests, no accounts needed
+.venv/bin/pytest                                # 183 tests, no accounts needed
 ```
 
 `db init` is safe to repeat; run it again after an update. To use your own server, set
@@ -173,8 +175,7 @@ Other commands (`.venv/bin/python -m helpdesk <command>`):
 
 Follow **[Deploy the helpdesk to your AWS account](deploy/agentcore/README.md)**, step by step. The
 bot is the same, with the model on Bedrock, secrets in Secrets Manager and the audit log in Amazon RDS
-for PostgreSQL;
-see [Hosted on AWS](#hosted-on-aws).
+for PostgreSQL; see [Hosted on AWS](#hosted-on-aws).
 
 ### Replay the sample requests
 
@@ -187,14 +188,14 @@ see [Hosted on AWS](#hosted-on-aws).
 
 Requests take the same path as Slack messages, but tool calls are only authorized and logged.
 The replay prints one line per request (route, category, outcome); `--save` copies the run to
-`evidence/`. Model responses are cached, so a rerun reproduces the last run; `--no-cache` calls
-the model again.
+`evidence/`. Model responses are cached locally, so a rerun reuses them; `--no-cache` calls the
+model again.
 
 ## 2. Results
 
 **Scenario.** 100 sample Slack requests from 47 employees, 30 labelled with the expected
-category, plus 40 held-out requests written separately. Sensitive requests should go to review,
-address changes to the workflow, everything else to the agent.
+category, plus 40 held-out requests written separately. The expected route is human
+review for sensitive requests, the workflow for address changes, and the agent for everything else.
 
 Dry-run replay on `claude-haiku-5-5` ([report](reports/results.md) ·
 [log](reports/replay.log) · [raw run](evidence/replay_20261220T042732Z.json) ·
@@ -225,19 +226,21 @@ E1030: Please update my job title to Senior Account Executive.
   approval apr_c3bb3e3c16: executed, approver E1005, decided by E1005
 ```
 
-The live [isolation check](evidence/isolation_20261220T032452Z.txt) passed 12/12: Google refused
-cross-employee reads and read-only writes; Composio refused another employee's account and
-sandbox code.
+The live [isolation check](evidence/isolation_20261220T032452Z.txt) passed all 12 checks. Each
+employee could read their own record. Google refused reads of other records and writes made with the
+read-only connection. Composio refused another employee's connected account and its code sandbox.
 
-- **Reproduce:** the replay needs only Claude API access; cached runs match exactly. The live run
-  needs the accounts above.
-- **Optimistic:** the keyword rules were written after reading the samples; held-out categories
-  were 35/40, each miss still on a safe route.
-- **Failure cases:** when the agent can't answer from the policies it hands off (`req_008`); when
-  it asked for another employee's record, the gateway refused the call and logged it
+- **Reproducing the results:** the replay needs only Claude API access. The cache isn't in the
+  repository, so a first run calls the model, and wording, latency and borderline categories can
+  differ from the published run. The live run needs the accounts above.
+- **Labelled scores are optimistic:** the keyword rules were written after reading the sample
+  requests. On the held-out requests, category accuracy was 35/40, and all five misses still took
+  the expected route.
+- **Failure cases:** when the policies don't cover a question, the agent hands it off (`req_008`).
+  When the agent asked for another employee's record, the gateway refused the call and logged it
   ([live run](evidence/live_agent_E1010_20261218T221213Z.txt)).
-- **Not scored:** answer quality. The result check rejected none of 63 agent answers, but it
-  checks claims, not advice.
+- **Not scored:** answer quality. The result check rejected none of the 63 agent answers, but
+  it checks factual claims, not the quality of advice.
 
 ## 3. Architecture
 
@@ -250,8 +253,9 @@ sandbox code.
    offered for 4 turns.
 4. **Tool execution:** a Composio session per user and tool, pinned to one connected account,
    calls the API with that user's OAuth token.
-5. **Human approval:** approve runs exactly the calls on the card, as the approver; reject runs
-   nothing; the request then resumes.
+5. **Human approval:** approve runs only the calls fixed when the card was created: record changes
+   as the approver, tickets as `ticket_bot`. Reject runs nothing. The requester then gets a reply
+   with the decision.
 
 | Component | Code | Role |
 |---|---|---|
@@ -271,10 +275,11 @@ sandbox code.
 
 ◐ partially implemented.
 
-**Ambiguous requests.** Keyword rules and the model classify each request independently. If
-either marks it sensitive, or the sender can't be verified, it goes to human review. The fixed
-workflow runs only when both say `address_change`. Anything else, including requests the
-classifiers disagree on, goes to the agent, which can only answer, read, ticket or hand off.
+**Ambiguous requests.** Keyword rules and the model classify each request separately. If either
+marks it sensitive, the sender can't be verified, or the model classifier is unavailable, the
+request goes to human review. The fixed workflow runs only when both say `address_change`. Anything
+else, including non-sensitive requests the classifiers disagree on, goes to the agent, which can only
+answer, read the requester's own record, open an IT ticket or hand off.
 
 ### Hosted on AWS
 
@@ -307,9 +312,9 @@ the helpdesk serves several companies, remembers past conversations, or runs man
 
 | Decision | Why | Trade-off |
 |---|---|---|
-| Route in code before any model acts | Sensitive changes never depend on the model | A second classification per request |
-| Two classifiers, no confidence score | Self-reported confidence isn't calibrated; agreement is checkable | Some harmless questions go to review |
-| One gateway in front of model and tools | Every rule in one tested place | One component to harden |
+| Route in code before the agent runs | The agent can't choose its own route or approve a sensitive change | One classification call per request |
+| Two classifiers, no confidence score | A model's self-reported confidence isn't calibrated; agreement between two methods can be checked | Some harmless questions go to review |
+| One gateway in front of model and tools | Authorization rules sit in one place and are tested there | One component to harden |
 | One Composio session per identity and tool, pinned, sandbox off | Composio also enforces the allowlist and account ownership | Sessions persist after a restart |
 | Read-only OAuth for employee reads | Google itself refuses writes | Two connections per employee |
 | Claude Haiku behind one model client | Lowest cost; provider swappable | Masked text leaves the helpdesk |
@@ -322,13 +327,14 @@ the helpdesk serves several companies, remembers past conversations, or runs man
 | What the agent may call | Three gateway tools with per-request budgets |
 | Whose data a call touches | `access.authorize()`: own record, own address cell, approved cells |
 | Which account a call uses | Session pinned to one connected account; OAuth scopes at Google |
-| What the model sees | Masked text, employee ID, policies, one record field |
+| What the model sees | Masked message text, employee ID, policies, the record fields it asks for, ticket links and approval decisions |
 
 ### Known limitations
 
-- The result check catches false claims, not bad advice.
+- The result check catches unsupported claims, such as a ticket that was never opened; it can't judge advice.
+- Address changes update the employee's record sheet and approved changes update the master sheet. Nothing syncs the two.
 - Prompt injection is contained, not prevented: it can steer wording, not identity or reach.
-- The classifiers aren't independent; the workflow can still write only the sender's own address.
+- The two classifiers can make the same mistake. A misrouted address change can still write only the sender's own address.
 - The HR admin connection keeps default Sheets scopes; the gateway limits it.
 - One process handles requests in order; running several at once is untried. Masking is pattern-based; test sets are small and synthetic.
 
@@ -347,18 +353,18 @@ one-page [`SECURITY.md`](SECURITY.md).
 
 | Question | Answer |
 |---|---|
-| **Whose identity does each action run as?** | Never the agent's. Each call runs as a named person through their own Composio connected account: employees read their record (read-only connection) and change their address (write connection); approved changes run as the approver; tickets as `ticket_bot`. No shared admin account. |
+| **Whose identity does each action run as?** | Never the agent's. Employees read their record (read-only connection) and change their address (write connection) through their own Composio connected accounts. Approved record changes run as the approver, and tickets as the `ticket_bot` service account. No shared admin account reads or changes records. |
 | **Where are tokens and credentials stored?** | OAuth tokens stay in Composio, which refreshes them; the helpdesk stores only `ca_...` IDs. Composio, Slack and model keys are in a git-ignored `.env`; production needs a secret manager. |
-| **What can and can't the agent do?** | Can answer from policies, read 3 fields of the requester's record, open one ticket, hand off to the People team. Can't choose its route, identity or arguments, read others' records, write records, run code, or touch pay, bank details or access. |
+| **What can and can't the agent do?** | Can answer from policies, make up to 3 reads of 7 non-sensitive fields in the requester's record, open one IT ticket and hand off to the People team. Can't choose its route or identity, read others' records, write records, run code, or change pay, bank details or access. |
 | **What requires approval?** | Head of People: manager, title and employment changes, offboarding, leave, other employees' records. IT Manager: privileged access. Pay and bank changes are never automated. |
-| **What gets logged?** | Every request, classification, route, tool call (identity, arguments, result, Composio log ID), approval and reply, in PostgreSQL; the helpdesk can add to the audit log but not change it. `helpdesk trail` prints one request. No retention policy yet. |
-| **How does access end when an employee leaves?** | Marking them inactive in the roster stops their requests and calls; `helpdesk revoke` deletes their Composio connections. Both are manual; whether revoke also revokes tokens at Google and GitHub is unconfirmed. |
+| **What gets logged?** | Every request, classification, route, tool call (identity, arguments, success or failure, Composio log ID), approval and reply, in PostgreSQL; the helpdesk can add to the audit log but not change it. `helpdesk trail` prints one request. No retention policy yet. |
+| **How does access end when an employee leaves?** | Marking them inactive in the roster stops their requests and calls; `helpdesk revoke` deletes their Composio connections. Both are manual; revoke also asks Composio to revoke the tokens at Google and GitHub, which hasn't been confirmed. |
 
 ## How AI tools were used
 
 Claude Code wrote and ran the code; I made the design decisions and checked the results. The
 Composio skill reviewed the integration against current docs and found the sandbox still
-enabled (now off); the Claude API skill guided the model integration. Verification (180 tests,
+enabled (now off); the Claude API skill guided the model integration. Verification (183 tests,
 labelled and held-out sets, the live isolation check, a live run of every route) caught an
 isolation check passing for the wrong reason, write scopes on the read-only connection, the open
 sandbox, and a resumed agent that ignored the approver; all were fixed and re-verified.

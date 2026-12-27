@@ -35,7 +35,7 @@ python3 -m venv .venv
 chmod 600 .env                                   # owner-only, before any secret goes in
 docker compose up -d --wait                      # PostgreSQL on 127.0.0.1:5433; needs Docker running
 .venv/bin/python -m helpdesk db init             # databases, roles and tables; safe to repeat
-.venv/bin/pytest                                 # expect "180 passed", no accounts needed
+.venv/bin/pytest                                 # expect "183 passed", no accounts needed
 ```
 
 **STOP** if tests fail. If Docker isn't available, ask the operator for a PostgreSQL 16+ server; they

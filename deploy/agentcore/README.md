@@ -10,8 +10,8 @@ tickets, and sends sensitive changes to a named person to approve.
 month together in `us-west-2`, plus small charges for use. [Check the current
 prices](https://calculator.aws/), and [remove everything](#remove-everything) when you're done.
 
-**It is safe to try.** The bot starts in **dry run**: it answers, routes and asks for approval for
-real, but only logs the calls that would change a sheet or open a ticket. All employees are
+**It starts in dry run.** The bot answers, routes and asks for approval for real, but only logs the
+calls that would change a sheet or open a ticket. All employees are
 fictional. Composio, Google and GitHub accounts are needed only to [go live](#go-live-optional).
 
 ![Hosted on AWS: Slack sends signed events to API Gateway; a Lambda function checks the signature and queues each request in SQS; a second Lambda function delivers them in order to one AgentCore session running the helpdesk, which checks the signature again, calls Claude on Amazon Bedrock and, when live, Composio, keeps its state in a private Amazon RDS for PostgreSQL database, and replies to Slack directly.](architecture.svg)
@@ -166,7 +166,7 @@ wording of answers varies; the route doesn't.
 | # | Post in `#ask-hr-it` | What happens | The point |
 |---|---|---|---|
 | 1 | `How many vacation days do I get?` | Answers in the thread: 20 days, up to 5 carried over | The agent answers from company policy |
-| 2 | `Can I expense a taxi home if I work late?` | Says it doesn't know and passes it to the People team | It hands off instead of making something up |
+| 2 | `Can I expense a taxi home if I work late?` | Says it doesn't know and passes it to the People team | When the policies don't cover a question, it hands off |
 | 3 | `What's my job title in the system?` | Answers by direct message | It reads only the asker's own record, and keeps personal answers private |
 | 4 | `My laptop won't charge. Can you open a ticket?` | Opens an IT ticket (logged only) | It takes a routine action by itself |
 | 5 | `I moved. My new home address is 12 Test Street, Portland, OR 97201.` | Confirms by direct message | A fixed workflow, not the model, makes this change |
@@ -190,14 +190,14 @@ routed, who approved it, and each call with the identity it ran as.
 .venv/bin/python deploy/agentcore/manage.py trail
 ```
 
-**9. Nobody can fake a request.** Post to the public URL without Slack's signature:
+**9. Unsigned requests are refused.** Post to the public URL without Slack's signature:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X POST -d '{}' \
   "$(.venv/bin/python deploy/agentcore/manage.py url)"
 ```
 
-It prints `401`: refused.
+It prints `401`.
 
 **Worth saying.** The bot runs in your own AWS account, with the model on Bedrock and no model API
 key. The database has no public address and no password in the bot, and the bot can add to the audit
@@ -253,6 +253,7 @@ Logs are in CloudWatch: `/aws/bedrock-agentcore/runtimes/…` for the bot, and
 | Symptom | Fix |
 |---|---|
 | `deploy.sh`: `Secret … is missing` | Do step 4 in the same Region as `AWS_REGION` |
+| The stack fails with `backup retention period exceeds the maximum available to free tier customers` | The AWS free plan allows 1 day of backups: delete the failed stack, then run `DATABASE_BACKUP_DAYS=1 deploy/agentcore/deploy.sh` |
 | `deploy.sh`: `exec format error` while building | Run the `binfmt` command in step 1 |
 | The stack fails | `aws cloudformation describe-stack-events --stack-name northwind-helpdesk --query "StackEvents[?contains(ResourceStatus,'FAILED')].[LogicalResourceId,ResourceStatusReason]" --output table`. After a failed first deploy, delete the stack before trying again |
 | `deploy.sh`: `The database migration failed` | Read the log of `MigrateFunction` in CloudWatch, then run `deploy.sh` again; it is safe to repeat |
