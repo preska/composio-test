@@ -1,4 +1,4 @@
-"""Draws architecture.svg: the as-is solution architecture of this repository.
+"""Draws docs/architecture.svg: the as-is solution architecture of this repository.
 
 Run: python scripts/draw_architecture.py
 
@@ -360,4 +360,4 @@ for (k, c, t), w in zip(entries, widths):
     x += w + GAP
 
 a("</svg>")
-(Path(__file__).resolve().parent.parent / "architecture.svg").write_text("\n".join(o))
+(Path(__file__).resolve().parent.parent / "docs/architecture.svg").write_text("\n".join(o))

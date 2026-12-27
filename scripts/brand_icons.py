@@ -1,4 +1,4 @@
-"""Brand marks used in architecture.svg.
+"""Brand marks used in docs/architecture.svg.
 
 Slack, GitHub, Claude, Google Sheets and PostgreSQL: Simple Icons (CC0, simpleicons.org),
 in each brand's colour. Composio: the mark from composio.dev/favicon.svg.
