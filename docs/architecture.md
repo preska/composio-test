@@ -66,6 +66,16 @@ How each connection authenticates:
 Employees don't sign in to the helpdesk. Slack authenticates them, and `SLACK_USER_MAP` matches their
 Slack ID to an employee.
 
+## Assumptions
+
+Employees may change their own home address without approval; home addresses are
+US street addresses (for a PO box or an address outside the US, the helpdesk asks again); each
+record sheet holds the employee's row in row 2 with the address in column M; the People team
+updates payroll from the address ticket.
+
+Masking is pattern-based. The two classifiers can make the same mistake, but a misrouted address change
+can still write only the sender's own address.
+
 ## Repository structure
 
 | Path | Contents |

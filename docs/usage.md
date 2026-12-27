@@ -19,7 +19,9 @@ Run each as `.venv/bin/python -m helpdesk <command>`:
 
 ## Configuration
 
-Copy `.env.example` to `.env` (git-ignored); each variable is documented there.
+Copy `.env.example` to `.env` (git-ignored); each variable is documented there. To use your own
+PostgreSQL 16+ server, set `DATABASE_URL`, and `DATABASE_ADMIN_URL` for the `db init` command. Model
+responses are cached, so a rerun reuses them; `replay --no-cache` calls the model again.
 
 | Variables | Controls |
 |---|---|
@@ -40,3 +42,6 @@ Copy `.env.example` to `.env` (git-ignored); each variable is documented there.
 | `no connected account configured for <user> / <tool>` | Set that identity's `CONNECTION_*_ID` |
 | Calls are logged but nothing changes | Set `DRY_RUN=0` and add the identity to `LIVE_USERS` |
 | Connect Link fails | It expired; request a new one |
+| Google shows `redirect_uri_mismatch` | Use the same redirect URI in the Google client and the Composio auth config (deployment steps 2 and 3) |
+| Record reads fail after about a week | Google ended the test-mode sign-in: run `connect` again and update the `CONNECTION_*_ID` |
+| Address changes fail, but reads work | Share the record sheet with that employee as **Editor** |
