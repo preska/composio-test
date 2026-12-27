@@ -125,7 +125,7 @@ class Gateway(Access):
         )
         session = Session(self, env, sc, tools_)
         if route == policy.HUMAN_REVIEW:
-            return session.pause_for_approval("sensitive request")
+            return session.pause_for_approval("sensitive request" if sc.sensitive else "classifier unavailable")
         if route == policy.WORKFLOW:
             return session.run_workflow()
         return session

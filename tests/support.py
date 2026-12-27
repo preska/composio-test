@@ -6,7 +6,7 @@ from helpdesk.agent import Agent
 from helpdesk.config import load_settings
 from helpdesk.envelope import Envelope
 from helpdesk.gateway import Gateway, Result
-from helpdesk.llm import ChatResult, ModelUnavailable
+from helpdesk.llm import ChatResult
 from helpdesk.roster import Roster
 from helpdesk.store import Store
 
@@ -31,8 +31,8 @@ def make_world():
 
 class ScriptedModel:
     """Returns the given messages in order, one per agent model call, and records which
-    tools each call offered. Classification calls are refused (so the screen uses its
-    rules alone and never agrees) unless classify=(category, sensitive) is given."""
+    tools each call offered. Classification calls answer out_of_scope, not sensitive (so
+    the rules' category stands) unless classify=(category, sensitive) is given."""
 
     def __init__(self, *messages, classify=None):
         self.messages = list(messages)
@@ -44,9 +44,7 @@ class ScriptedModel:
 
     def chat(self, msgs, format=None, tools=None, **kw):
         if format and "category" in format.get("properties", {}):
-            if self.classify is None:
-                raise ModelUnavailable("scripted model does not classify")
-            cat, sens = self.classify
+            cat, sens = self.classify or ("out_of_scope", False)
             return ChatResult({"content": json.dumps({"category": cat, "sensitive": sens})}, 1, 0, 0, True)
         if not format:
             names = [t["function"]["name"] for t in tools] if tools else None
