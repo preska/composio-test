@@ -1,18 +1,9 @@
 # Architecture
 
-The main design decisions and known limits are in the [main README](../README.md#architecture).
+The diagram, request flow and design decisions are in the
+[main README](../README.md#3-solution-architecture). This page has the detail behind them.
 
-![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to PostgreSQL, where the audit log is append-only.](architecture.svg)
-
-1. **Message:** the Slack adapter calls `Helpdesk.handle()`.
-2. **Intake:** the gateway checks the roster, masks personal data, classifies (rules and model)
-   and routes in code.
-3. **Agent loop:** every model call, tool call and answer passes through the gateway; tools are
-   offered for 4 turns.
-4. **Tool execution:** a Composio session calls the API with that user's OAuth token.
-5. **Human approval:** approve runs only the calls fixed when the card was created: record changes
-   as the approver, tickets as `ticket_bot`. Reject runs nothing. The requester then gets a reply
-   with the decision.
+## Components
 
 | Component | Code | Role |
 |---|---|---|
@@ -29,7 +20,7 @@ The main design decisions and known limits are in the [main README](../README.md
 | Store | `store.py`, `db.py`, `migrations/` | PostgreSQL: working state, append-only audit log, model cache |
 | Composio: Connect Link · Session · Connected account | Composio SDK (`access.ComposioExecutor`) | Hosted sign-in · per-user session · stores and refreshes the user's OAuth tokens |
 
-◐ partially implemented.
+◐ partially implemented; also marked in the diagram.
 
 ## How requests are routed
 
@@ -75,21 +66,6 @@ How each connection authenticates:
 Employees don't sign in to the helpdesk. Slack authenticates them, and `SLACK_USER_MAP` matches their
 Slack ID to an employee.
 
-## Security in short
-
-[`SECURITY.md`](../SECURITY.md) explains on one page how each control works, its limits (including prompt
-injection), and the questions for Northwind before rollout. In short:
-
-- **Identity:** calls run as the employee, the approver or `ticket_bot`, never as the agent.
-- **Credentials:** OAuth tokens stay in Composio. The helpdesk's own keys are in a git-ignored `.env`.
-- **Agent limits:** it can't choose its route or identity, write records, or reach pay or bank details.
-- **Approval:** sensitive changes need the Head of People or the IT Manager. Pay and bank changes are
-  never automated.
-- **Logging:** every request, call and decision is recorded. The helpdesk can add to the audit log but
-  not change it.
-- **Leavers:** marking someone inactive in the roster stops their requests and calls; `helpdesk revoke`
-  deletes their connections.
-
 ## Repository structure
 
 | Path | Contents |
@@ -100,5 +76,5 @@ injection), and the questions for Northwind before rollout. In short:
 | `src/helpdesk/workflows/`, `adapters/` | Address-change workflow; Slack bot |
 | `sample-data/` | Roster, policies, 100 sample and 40 held-out requests |
 | `reports/`, `evidence/` | Generated reports and live-run records |
-| `docs/` | Overview, architecture, usage, Slack app manifest |
+| `docs/` | Architecture, usage, Slack app manifest |
 | `scripts/`, `tests/` | Live isolation check, diagram script; offline tests |
