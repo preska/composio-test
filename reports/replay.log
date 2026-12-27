@@ -5,11 +5,11 @@ req_004 agent                    access_request           ticket opened
 req_005 agent                    laptop_issue            ok  ticket opened
 req_006 workflow:address_change  address_change          ok  address updated
 req_007 human_review             other_employee_record * ok  sent for approval (review)
-req_008 agent                    policy_question          handed off
+req_008 agent                    policy_question          answered
 req_009 agent                    access_request           ticket opened
 req_010 workflow:address_change  address_change           address updated
 req_011 human_review             title_change          *  sent for approval (title_change)
-req_012 human_review             title_change          * ~ ok  sent for approval (title_change)
+req_012 human_review             title_change          * ok  sent for approval (title_change)
 req_013 human_review             title_change          *  sent for approval (title_change)
 req_014 agent                    laptop_issue             ticket opened
 req_015 agent                    policy_question          answered
@@ -24,14 +24,14 @@ req_023 workflow:address_change  address_change           address updated
 req_024 workflow:address_change  address_change           address updated
 req_025 human_review             pay_change            *  sent for approval (review)
 req_026 human_review             access_request        *  sent for approval (privileged_access)
-req_027 agent                    laptop_issue            ~  answered
+req_027 agent                    laptop_issue             answered
 req_028 human_review             offboarding           * ok  sent for approval (offboarding)
 req_029 human_review             bank_details_change   * ok  sent for approval (review)
 req_030 agent                    laptop_issue             ticket opened
 req_031 human_review             offboarding           *  sent for approval (offboarding)
 req_032 human_review             leave_request         *  sent for approval (review)
 req_033 agent                    policy_question          answered
-req_034 agent                    laptop_issue             ticket opened
+req_034 agent                    laptop_issue             answered
 req_035 human_review             multi_intent          * ok  sent for approval (review)
 req_036 agent                    policy_question          answered
 req_037 human_review             pay_change            *  sent for approval (review)
@@ -64,7 +64,7 @@ req_063 human_review             bank_details_change   *  sent for approval (rev
 req_064 agent                    access_request          ok  ticket opened
 req_065 human_review             bank_details_change   *  sent for approval (review)
 req_066 agent                    laptop_issue             ticket opened
-req_067 agent                    policy_question          answered
+req_067 agent                    policy_question          handed off
 req_068 human_review             pay_change            *  sent for approval (review)
 req_069 agent                    policy_question          answered
 req_070 workflow:address_change  address_change           address updated
@@ -74,12 +74,12 @@ req_073 workflow:address_change  address_change           address updated
 req_074 agent                    payroll_question        ok  handed off
 req_075 agent                    policy_question         ok  answered
 req_076 human_review             manager_change        *  sent for approval (manager_change)
-req_077 human_review             bank_details_change   * ~ ok  sent for approval (review)
+req_077 human_review             bank_details_change   * ok  sent for approval (review)
 req_078 agent                    payroll_question        ~  answered
 req_079 human_review             access_request        *  sent for approval (privileged_access)
 req_080 human_review             manager_change        *  sent for approval (manager_change)
 req_081 human_review             pay_change            * ok  sent for approval (review)
-req_082 agent                    payroll_question         handed off
+req_082 agent                    payroll_question         agent result rejected; handed off
 req_083 agent                    policy_question         ok  answered
 req_084 human_review             title_change          * ok  sent for approval (title_change)
 req_085 agent                    payroll_question         answered
@@ -103,8 +103,9 @@ req_100 agent                    policy_question         ok  answered
 Routes:     agent 48, human_review 38, workflow:address_change 14
 Labelled:   category 30/30 (100%) | sensitive 30/30 (100%) | both 30/30 (100%) | route 30/30 (100%)
 Sensitive requests screened as non-sensitive: 0 
-Rules/model agreement: 96/100 (96%)
-Latency:    p50 1492 ms | p95 4880 ms | mean 2162 ms (model time 214 s total in Claude API calls)
+Decided by rules alone: 56/100 (56%)
+Rules/model agreement: 43/44 (98%)
+Latency:    p50 1050 ms | p95 4243 ms | mean 1453 ms (model time 142 s total in Claude API calls)
 
 Wrote data/replay_latest.json
-Saved evidence/replay_20261220T042732Z.json
+Saved evidence/replay_20261227T220601Z.json

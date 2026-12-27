@@ -1,0 +1,138 @@
+Live run on 2026-12-27 with rules-first classification, an HR, an IT and a General agent, and the reply checks
+(real Composio, Google Sheets, GitHub and Slack; model claude-haiku-5-5; test accounts). live_* requests came from the
+command line, slack_* from the bot. A reply in a thread is shown after its earlier messages, separated by " / ".
+Afterwards the E1010 address and E1030 title were restored through the helpdesk and checked live, and the test
+issues were closed. One message posted by accident is left out. Runs marked SCRIPTED replace the agent's model with fixed, misbehaving turns.
+The first department question failed because Google had ended the test-mode sign-in; it was renewed before the next run.
+
+live_20261227T221544_01  E1010: What's our PTO policy?
+  classified by: Rules (clear match for rule pto_policy)
+  route: agent -> HR Agent | answered
+
+live_20261227T221544_02  E1010: Which department am I in?
+  classified by: LLM (no rule matched)
+  route: agent -> HR Agent | handed off
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> failed (live)  BadRequestError: 400 No active connection found for toolkit(s) 'google
+
+live_20261227T221544_03  E1010: How many vacation days do I have?
+  classified by: Rules (clear match for rule pto_balance)
+  route: agent -> HR Agent | answered
+
+live_20261227T221544_04  E1010: My VPN is not connecting
+  classified by: Rules (clear match for rule network)
+  route: agent -> IT Agent | answered
+
+live_20261227T221544_05  E1010: My computer is acting weird
+  classified by: LLM (no rule matched)
+  route: agent -> IT Agent | answered
+
+live_20261227T221544_06  E1010: Can you help me?
+  classified by: LLM (no rule matched)
+  route: clarify -> Clarifying question | asked for more detail
+
+live_20261227T221544_07  E1010: Can you help me? / I can't get into my email
+  classified by: LLM (follow-up: needs the earlier message)
+  route: agent -> IT Agent | answered
+
+live_20261227T221544_08  E1030: My laptop won't turn on since this morning, it doesn't charge either.
+  classified by: Rules (clear match for rule equipment)
+  route: agent -> IT Agent | ticket opened
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_4jvPONsSV78s
+
+live_20261227T221544_09  E1010: I need help preparing for a new employee joining
+  classified by: LLM (starts a workflow, so the model must confirm)
+  route: workflow:onboarding -> HR + IT | People task and IT ticket created
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_qOo9BkUZwbIW
+
+live_20261227T221544_10  E1010: My VPN is slow  [SCRIPTED]
+  classified by: Rules (clear match for rule network)
+  route: agent -> IT Agent | answered; refused: get_record
+  refused: get_record is not available for this request
+
+live_20261227T221544_11  E1010: What's the PTO policy?  [SCRIPTED]
+  classified by: Rules (clear match for rule pto_policy)
+  route: agent -> HR Agent | agent result rejected; handed off; refused: get_record(E1030, location)
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> denied  E1010 may not read that sheet
+  reply held back: reply contains personal details: [phone number]; numbers not found in policies or tool results: ['415', '555', '0142']
+
+live_20261227T221833_01  E1010: Which department am I in?
+  classified by: LLM (no rule matched)
+  route: agent -> HR Agent | answered
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok (live)  log_id=log_L2UJ21MnmpQZ
+
+live_20261227T221833_02  E1010: What's the PTO policy?  [SCRIPTED]
+  classified by: Rules (clear match for rule pto_policy)
+  route: agent -> HR Agent | answered; refused: get_record(E1030, location)
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> denied  E1010 may not read that sheet
+
+live_20261227T221833_03  E1010: I moved. My new home address is 12 Test Street, Portland, OR 97201.
+  classified by: LLM (starts a workflow, so the model must confirm)
+  route: workflow:address_change -> Address workflow | address updated
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok (live)  log_id=log_ehRqk_IdDkhA
+  call: GOOGLESHEETS_VALUES_UPDATE as E1010 -> ok (live)  log_id=log_DIIixmcjW8en
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_5uIZ5z6S-88V
+
+live_20261227T221833_04  E1010: I moved back. My home address is 6769 Cedar Ln, Portland, OR 97214.
+  classified by: LLM (starts a workflow, so the model must confirm)
+  route: workflow:address_change -> Address workflow | address updated
+  call: GOOGLESHEETS_VALUES_GET as E1010 -> ok (live)  log_id=log_L8ogOSMev5fQ
+  call: GOOGLESHEETS_VALUES_UPDATE as E1010 -> ok (live)  log_id=log_3QP57JO8hc5X
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_JuJMb6pCH4w7
+
+live_20261227T221906_01  E1030: Which department am I in?
+  classified by: LLM (no rule matched)
+  route: agent -> HR Agent | answered
+  call: GOOGLESHEETS_VALUES_GET as E1030 -> ok (live)  log_id=log_zo0P3TMHPNcY
+
+live_20261227T221906_02  E1030: My manager is wrong in the system. What does my record say?
+  classified by: LLM (no rule matched)
+  route: agent -> HR Agent | handed off
+  call: GOOGLESHEETS_VALUES_GET as E1030 -> ok (live)  log_id=log_9zZRNQuewISm
+
+live_20261227T222024_01  E1010: My VPN is not connecting
+  classified by: Rules (clear match for rule network)
+  route: agent -> IT Agent | answered
+
+live_20261227T222024_02  E1010: My VPN is not connecting / I tried all of that and it's still not working
+  classified by: LLM (follow-up: needs the earlier message)
+  route: agent -> IT Agent | ticket opened
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log__eqHiFiSKEGe
+
+live_20261227T222024_03  E1010: How many vacation days do I have?
+  classified by: Rules (clear match for rule pto_balance)
+  route: agent -> HR Agent | answered
+
+live_20261227T222024_04  E1010: How many vacation days do I have? / And how many can I carry over?
+  classified by: LLM (follow-up: needs the earlier message)
+  route: agent -> HR Agent | answered
+
+slack_1798410554_580549  E1030: My VPN is not connecting
+  classified by: Rules (clear match for rule network)
+  route: agent -> IT Agent | answered
+
+slack_1798410577_789849  E1030: My VPN is not connecting / still not working
+  classified by: LLM (follow-up: needs the earlier message)
+  route: agent -> IT Agent | ticket opened
+  call: GITHUB_CREATE_AN_ISSUE as ticket_bot -> ok (live)  log_id=log_SfJGYVe6fK5_
+
+slack_1798410620_993879  E1030: Please update my job title to Senior Account Executive
+  classified by: Rules (sensitive rule: a person handles it)
+  route: human_review -> Human review | sent for approval (title_change)
+  call: GOOGLESHEETS_VALUES_GET as E1005 -> ok (live)  log_id=log_dHX6gDwtz3BV  [on approval]
+  call: GOOGLESHEETS_VALUES_UPDATE as E1005 -> ok (live)  log_id=log_AQbMx1zw6Fsy  [on approval]
+  approval apr_4b72e403d6: executed, approver E1005, decided by E1005
+
+slack_1798410779_453799  E1030: Please update my job title to Account Executive
+  classified by: Rules (sensitive rule: a person handles it)
+  route: human_review -> Human review | sent for approval (title_change)
+  call: GOOGLESHEETS_VALUES_GET as E1005 -> ok (live)  log_id=log_BbEWa-IMvkmp  [on approval]
+  call: GOOGLESHEETS_VALUES_UPDATE as E1005 -> ok (live)  log_id=log_fBrXjnrp-eXS  [on approval]
+  approval apr_8a0ee05abc: executed, approver E1005, decided by E1005
+
+slack_1798410801_160549  E1030: Can you help me?,
+  classified by: LLM (no rule matched)
+  route: clarify -> Clarifying question | asked for more detail
+
+slack_1798410808_960019  E1030: Can you help me?, / I can’t get into my email.
+  classified by: LLM (follow-up: needs the earlier message)
+  route: agent -> IT Agent | answered

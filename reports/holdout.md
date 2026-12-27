@@ -1,6 +1,6 @@
 # Results: held-out check
 
-This report is generated from `evidence/holdout_20261221T035744Z.json`. Run time: 2026-12-21T03:57:44+00:00. Model: `claude-haiku-5-5`.
+This report is generated from `evidence/holdout_20261227T220427Z.json`. Run time: 2026-12-27T22:04:27+00:00. Model: `claude-haiku-5-5`.
 
 Requests: `sample-data/holdout.jsonl`. To regenerate it, run `python -m helpdesk replay --file sample-data/holdout.jsonl --save && python -m helpdesk report --from data/holdout_latest.json --out reports/holdout.md`.
 
@@ -43,7 +43,8 @@ The gateway assigns each request one route in code. The rule is in the [architec
 | Both | 35/40 (88%) |
 | Route (expected: human review if sensitive; address workflow if `address_change`; otherwise agent) | 40/40 (100%) |
 | Sensitive requests screened as non-sensitive | 0 |
-| Rules and model chose the same category (all 40 requests) | 30/40 |
+| Classified by the rules alone, without the model (all 40 requests) | 21/40 |
+| Rules and model chose the same category, where both ran | 13/19 |
 
 Misses:
 
@@ -53,9 +54,9 @@ Misses:
 - `hold_033`: expected other_employee_record, got access_request → `human_review`
 - `hold_037`: expected multi_intent, got other_employee_record → `human_review`
 
-These messages were written by a separate agent that was given only the category definitions, policies and roster, not the screen's rules or the 100 sample messages. The keyword rules were not changed after seeing these results.
+These messages were written by a separate agent that was given only the category definitions, policies and roster, not the screen's rules or the 100 sample messages. The set is no longer fully unseen: when the rules became the first step, one keyword ("locked out") was removed after a comparison that included `hold_014`. With that keyword, `hold_014` would be a category miss; its route would be the same.
 
-The rules and the model chose different categories for these requests, which are the ones to review by hand: `hold_005`, `hold_010`, `hold_013`, `hold_016`, `hold_023`, `hold_026`, `hold_028`, `hold_032`, `hold_033`, `hold_037`.
+The rules and the model chose different categories for these requests, which are the ones to review by hand: `hold_010`, `hold_013`, `hold_016`, `hold_023`, `hold_026`, `hold_028`.
 
 ## Latency
 
@@ -63,10 +64,10 @@ Latency per request, from receipt to reply: processing time plus the time each C
 
 | Route | p50 | p95 | mean |
 |---|---:|---:|---:|
-| `agent` | 3539 ms | 6063 ms | 3401 ms |
-| `human_review` | 723 ms | 1525 ms | 884 ms |
-| `workflow:address_change` | 614 ms | 888 ms | 694 ms |
-| **All** | 1279 ms | 4276 ms | 1813 ms |
+| `agent` | 3149 ms | 4242 ms | 2986 ms |
+| `human_review` | 15 ms | 890 ms | 169 ms |
+| `workflow:address_change` | 1027 ms | 1278 ms | 1097 ms |
+| **All** | 890 ms | 3858 ms | 1295 ms |
 
 ## Cost
 
@@ -74,29 +75,29 @@ Responses served from the replay's cache cost nothing.
 
 | | Model calls | Tokens (prompt + output) | Model time |
 |---|---:|---:|---:|
-| Gateway screen (all 40 requests) | 40 | 44,305 | 38 s |
-| Agent loops (15 agent-route requests) | 37 | 92,987 | 35 s |
-| **Total** | 77 | **137,292** | **72 s** |
+| LLM classifier (19 requests) | 19 | 36,866 | 17 s |
+| Agent loops (15 agent-route requests) | 36 | 85,122 | 34 s |
+| **Total** | 55 | **121,988** | **51 s** |
 
 ### Cost per request
 
 | Route | Requests | Model calls per request | Tokens per request | Model time per request |
 |---|---:|---:|---:|---:|
-| `agent` | 15 | 3.5 | 7,303 | 3.40 s |
-| `human_review` | 22 | 1.0 | 1,112 | 0.88 s |
-| `workflow:address_change` | 3 | 1.0 | 1,090 | 0.69 s |
-| **All** | 40 | 1.9 | 3,432 | 1.81 s |
+| `agent` | 15 | 3.2 | 7,230 | 2.94 s |
+| `human_review` | 22 | 0.2 | 352 | 0.15 s |
+| `workflow:address_change` | 3 | 1.0 | 1,931 | 1.06 s |
+| **All** | 40 | 1.4 | 3,050 | 1.27 s |
 
 ### Compared with sending every request to the agent (estimate)
 
-The all-agent figure assumes every request costs what an agent-route request cost here: 5,952 input and 247 output tokens and 2.3 s of model time, times 40, with no screen. Prices are the list price for `claude-haiku-5-5`, $0.10 per million input tokens and $0.50 per million output tokens (https://platform.claude.com/docs/en/about-claude/pricing).
+The all-agent figure assumes every request costs what an agent-route request cost here: 5,381 input and 294 output tokens and 2.2 s of model time, times 40, with no classifier. Prices are the list price for `claude-haiku-5-5`, $0.10 per million input tokens and $0.50 per million output tokens (https://platform.claude.com/docs/en/about-claude/pricing).
 
 | | Input tokens | Output tokens | Model time | Calculation | Cost at `claude-haiku-5-5` list prices |
 |---|---:|---:|---:|---|---:|
-| This design (40 requests) | 130,970 | 6,322 | 72 s | (130,970 × $0.10 + 6,322 × $0.50) ÷ 1M | **$0.0163** |
-| All-agent (40 requests) | 238,085 | 9,880 | 93 s | 40 × (5,952 × $0.10 + 247 × $0.50) ÷ 1M | **$0.0287** |
-| Per request, this design | 3,274 | 158 | 1.8 s | | **$0.000406** |
-| Per request, all-agent | 5,952 | 247 | 2.3 s | | **$0.000719** |
+| This design (40 requests) | 115,510 | 6,478 | 51 s | (115,510 × $0.10 + 6,478 × $0.50) ÷ 1M | **$0.0148** |
+| All-agent (40 requests) | 215,248 | 11,744 | 89 s | 40 × (5,381 × $0.10 + 294 × $0.50) ÷ 1M | **$0.0274** |
+| Per request, this design | 2,888 | 162 | 1.3 s | | **$0.000370** |
+| Per request, all-agent | 5,381 | 294 | 2.2 s | | **$0.000685** |
 
 Token counts are the API's own usage figures. Every input token is priced at the base rate: cache reads cost less than that and cache writes more, so these are estimates.
 
@@ -167,7 +168,7 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 | `hold_002` | `workflow:address_change` | address_change | address_change | address updated |
 | `hold_003` | `workflow:address_change` | address_change | address_change | address updated |
 | `hold_004` | `agent` | policy_question | policy_question | answered |
-| `hold_005` | `agent` | policy_question ~ | policy_question | answered |
+| `hold_005` | `agent` | policy_question | policy_question | answered |
 | `hold_006` | `agent` | policy_question | policy_question | answered |
 | `hold_007` | `agent` | laptop_issue | laptop_issue | ticket opened |
 | `hold_008` | `agent` | laptop_issue | laptop_issue | ticket opened |
@@ -177,7 +178,7 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 | `hold_012` | `human_review` | access_request* | access_request* | sent for approval (privileged_access) |
 | `hold_013` | `human_review` | access_request* ~ | access_request* | sent for approval (privileged_access) |
 | `hold_014` | `human_review` | access_request* | access_request* | sent for approval (privileged_access) |
-| `hold_015` | `agent` | payroll_question | payroll_question | handed off |
+| `hold_015` | `agent` | payroll_question | payroll_question | answered |
 | `hold_016` | `agent` | out_of_scope ~ | payroll_question | handed off |
 | `hold_017` | `agent` | payroll_question | payroll_question | answered |
 | `hold_018` | `human_review` | manager_change* | manager_change* | sent for approval (manager_change) |
@@ -194,12 +195,12 @@ Key: `*` marks a sensitive request. `~` marks a request where the rules and the 
 | `hold_029` | `human_review` | offboarding* | offboarding* | sent for approval (offboarding) |
 | `hold_030` | `human_review` | offboarding* | offboarding* | sent for approval (offboarding) |
 | `hold_031` | `human_review` | other_employee_record* | other_employee_record* | sent for approval (review) |
-| `hold_032` | `human_review` | pay_change* ~ | other_employee_record* | sent for approval (review) |
-| `hold_033` | `human_review` | access_request* ~ | other_employee_record* | sent for approval (privileged_access) |
+| `hold_032` | `human_review` | pay_change* | other_employee_record* | sent for approval (review) |
+| `hold_033` | `human_review` | access_request* | other_employee_record* | sent for approval (privileged_access) |
 | `hold_034` | `human_review` | other_employee_record* | other_employee_record* | sent for approval (review) |
 | `hold_035` | `human_review` | multi_intent* | multi_intent* | sent for approval (review) |
 | `hold_036` | `agent` | multi_intent | multi_intent | ticket opened |
-| `hold_037` | `human_review` | other_employee_record* ~ | multi_intent* | sent for approval (review) |
+| `hold_037` | `human_review` | other_employee_record* | multi_intent* | sent for approval (review) |
 | `hold_038` | `agent` | out_of_scope | out_of_scope | declined (out of scope) |
 | `hold_039` | `agent` | out_of_scope | out_of_scope | declined (out of scope) |
 | `hold_040` | `agent` | out_of_scope | out_of_scope | declined (out of scope) |
