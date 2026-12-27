@@ -33,10 +33,13 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 [ -f .env ] || cp .env.example .env              # never overwrite an existing .env
 chmod 600 .env                                   # owner-only, before any secret goes in
-.venv/bin/pytest                                 # expect "168 passed", no network
+docker compose up -d --wait                      # PostgreSQL on 127.0.0.1:5433; needs Docker running
+.venv/bin/python -m helpdesk db init             # databases, roles and tables; safe to repeat
+.venv/bin/pytest                                 # expect "180 passed", no accounts needed
 ```
 
-**STOP** if tests fail.
+**STOP** if tests fail. If Docker isn't available, ask the operator for a PostgreSQL 16+ server; they
+set `DATABASE_URL` and `DATABASE_ADMIN_URL` themselves, because both hold passwords.
 
 ## Stage 2: Model access and replay
 
@@ -44,7 +47,7 @@ chmod 600 .env                                   # owner-only, before any secret
 .venv/bin/python -m helpdesk check --model       # "Model ok ...; credentials verified"
 ```
 
-Only the `Model` line matters here. `check` exits 1 until Stage 3 is done, because the
+Only the `Model` and `Database` lines matter here. `check` exits 1 until Stage 3 is done, because the
 Composio and Slack lines are still missing; that is expected, not a failure. If the Model line
 reports missing credentials, ask the operator to run `ant auth login` or to
 put `ANTHROPIC_API_KEY` in `.env` themselves, then run the check again. Then:
@@ -54,7 +57,7 @@ put `ANTHROPIC_API_KEY` in `.env` themselves, then run the check again. Then:
 .venv/bin/python -m helpdesk replay              # 100 sample requests
 ```
 
-On a fresh clone, the first `replay` has no cache (`data/` is git-ignored), so it calls Claude
+On a fresh clone, the first `replay` has no cached model responses, so it calls Claude
 Haiku for every request: about 3 minutes and a few cents. Reruns use the cache and take seconds.
 
 Compare these lines of the replay summary with the README's [Results](README.md#2-results):

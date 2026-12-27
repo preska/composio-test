@@ -61,8 +61,8 @@ def slack_api():
 
 
 @pytest.fixture
-def start(tmp_path, monkeypatch, slack_api):
-    """Start a runtime; call it again for a new microVM over the same database file."""
+def start(db_url, monkeypatch, slack_api):
+    """Start a runtime; call it again for a new microVM over the same database."""
     for k, v in {
         "SLACK_SIGNING_SECRET": SECRET,
         "SLACK_BOT_TOKEN": "xoxb-1-test",
@@ -75,7 +75,7 @@ def start(tmp_path, monkeypatch, slack_api):
     monkeypatch.delenv("HELPDESK_SECRET_ARN", raising=False)
     monkeypatch.delenv("SLACK_SIGNING_SECRET_ARN", raising=False)
     s = load_settings(
-        dry_run=True, db_path=tmp_path / "h.db", master_sheet="master", tickets_repo="acme/helpdesk", hr_approver=HR
+        dry_run=True, database_url=db_url, master_sheet="master", tickets_repo="acme/helpdesk", hr_approver=HR
     )
     monkeypatch.setattr("helpdesk.config.load_settings", lambda: s)
     monkeypatch.setattr(slack, "load_settings", lambda: s)
@@ -147,7 +147,7 @@ def test_a_request_and_its_approval_survive_a_new_microvm(start, slack_api):
     assert post(rt.url, signed(message())) == (200, {"status": "done"})
     (card,) = slack_api.posts("CAPPR")  # posted before /invocations answered
 
-    rt = start()  # the session idled out: new process, same volume
+    rt = start()  # the session idled out: new process, same database
     assert post(rt.url, click(card, "UOTHER"))[0] == 200
     assert [m for m, _ in slack_api.calls].count("chat.postEphemeral") == 1  # refused: not the approver
 
@@ -234,7 +234,7 @@ def test_a_dry_run_is_ready_without_composio(start, monkeypatch):
 def test_secrets_fill_the_environment_but_never_the_stack_settings(monkeypatch):
     import os
 
-    env = "COMPOSIO_API_KEY=from-secret\nANTHROPIC_API_KEY=\nDRY_RUN=0\nLIVE_USERS=E1010\nAWS_PROFILE=dev\nSHEET_A_ID=s1 # A\n"
+    env = "COMPOSIO_API_KEY=from-secret\nANTHROPIC_API_KEY=\nDRY_RUN=0\nLIVE_USERS=E1010\nAWS_PROFILE=dev\nDATABASE_URL=dev\nSHEET_A_ID=s1 # A\n"
     values = {"arn:env": env, "arn:sig": "sig\n"}
 
     class FakeSecrets:
@@ -246,4 +246,4 @@ def test_secrets_fill_the_environment_but_never_the_stack_settings(monkeypatch):
     got = dict(os.environ)
     assert got["COMPOSIO_API_KEY"] == "from-secret" and got["SHEET_A_ID"] == "s1"
     assert got["SLACK_SIGNING_SECRET"] == "sig"
-    assert not {"DRY_RUN", "LIVE_USERS", "AWS_PROFILE", "ANTHROPIC_API_KEY"} & set(got)
+    assert not {"DRY_RUN", "LIVE_USERS", "AWS_PROFILE", "DATABASE_URL", "ANTHROPIC_API_KEY"} & set(got)

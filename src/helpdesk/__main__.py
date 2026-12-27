@@ -5,7 +5,8 @@ python -m helpdesk replay --file sample-data/holdout.jsonl --save   # held-out c
 python -m helpdesk approvals [--all]
 python -m helpdesk approve APPROVAL_ID --as E1005 [--reason ...]
 python -m helpdesk reject  APPROVAL_ID --as E1005 --reason ...
-python -m helpdesk trail REQUEST_ID
+python -m helpdesk trail [REQUEST_ID]
+python -m helpdesk db init   # create or update the PostgreSQL databases and roles
 python -m helpdesk demo
 python -m helpdesk ask --as E1010 "my laptop won't charge"   [--live]
 python -m helpdesk report [--from data/replay_latest.json] [--out reports/results.md]
@@ -120,7 +121,7 @@ DEMOS = [
 def cmd_replay(args) -> int:
     # Replay never touches real accounts, and maps every sender onto a test account.
     settings = load_settings(dry_run=True, map_identities=True)
-    store = Store(settings.replay_db_path)
+    store = Store(settings.replay_database_url, settings.database_auth)
     store.reset()
     hd = Helpdesk(
         settings,
@@ -167,14 +168,10 @@ def cmd_replay(args) -> int:
         "rule": "Test accounts map to themselves. The IT approver maps to the HR admin account. "
         "Every other employee alternates between Employee A and Employee B by roster position.",
         "senders": {e: settings.test_account_for(e, hd.gw._roster_ids) for e in senders},
-        "tool_calls_by_account": {
-            f"{r[0]}": r[1]
-            for r in store.db.execute(
-                "SELECT composio_user, COUNT(*) FROM tool_calls GROUP BY composio_user ORDER BY 2 DESC"
-            )
-        },
+        "tool_calls_by_account": store.calls_by_account(),
     }
     path = ROOT / "data" / f"{name}_latest.json"
+    path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(out, indent=2))
     print(f"\nWrote {rel(path)}")
     if args.save:
@@ -188,7 +185,7 @@ def cmd_replay(args) -> int:
 
 def _hd(args) -> tuple[Helpdesk, Store]:
     settings = load_settings()
-    store = Store(settings.db_path)
+    store = Store(settings.database_url, settings.database_auth)
     return Helpdesk(settings, store, use_model=False, use_agent=False), store
 
 
@@ -198,7 +195,7 @@ def cmd_approvals(args) -> int:
     if not rows:
         print("No pending approvals." if not args.all else "No approvals.")
     for a in rows:
-        p = json.loads(a["payload_json"])
+        p = a["payload"]
         print(
             f"{a['id']}  [{a['status']}]  {a['kind']:<17} approver {a['approver_id']}  "
             f"from {a['requested_by']}  req {a['request_id']}"
@@ -216,7 +213,7 @@ def cmd_approvals(args) -> int:
 
 def cmd_decide(args, approve: bool) -> int:
     settings = load_settings()
-    store = Store(settings.db_path)
+    store = Store(settings.database_url, settings.database_auth)
     hd = Helpdesk(settings, store)
     try:
         r = approvals.decide(args.approval_id, args.actor, approve, hd.gw, store, reason=args.reason or "")
@@ -231,8 +228,13 @@ def cmd_decide(args, approve: bool) -> int:
 
 
 def cmd_trail(args) -> int:
-    store = Store(load_settings().replay_db_path) if args.replay else _hd(args)[1]
-    print(json.dumps(store.trail(args.request_id), indent=2, default=str))
+    s = load_settings()
+    store = Store(s.replay_database_url if args.replay else s.database_url, s.database_auth)
+    request_id = args.request_id or store.latest_request_id()
+    if not request_id:
+        print("No requests yet.")
+        return 1
+    print(json.dumps(store.trail(request_id), indent=2, default=str))
     return 0
 
 
@@ -240,7 +242,7 @@ def cmd_demo(args) -> int:
     from .envelope import Envelope
 
     settings = load_settings(dry_run=True)
-    store = Store(ROOT / "data" / "demo.db")
+    store = Store(settings.demo_database_url, settings.database_auth)
     store.reset()
     hd = Helpdesk(settings, store)
     samples = {e.request_id: e for e in replay_adapter.read(ids={d[0] for d in DEMOS if d[0]})}
@@ -278,17 +280,16 @@ def cmd_demo(args) -> int:
                 "agent_result_rejected",
                 "handoff",
             ):
-                print(f"  event: {e['event']} {e['detail_json'][:160]}")
+                print(f"  event: {e['event']} {json.dumps(e['detail'])[:160]}")
         print(f"  route: {o.route} | result: {o.result}")
         if o.reply:
             print(f"  reply ({o.reply.visibility}): {o.reply.text}")
         if o.approval_id and store.get_run(o.approval_id):
             r = approvals.decide(o.approval_id, settings.hr_approver, True, hd.gw, store)
             print(f"  approved by {settings.hr_approver}: {r['status']}")
-            for c in store.db.execute(
-                "SELECT tool, acting_user, status FROM tool_calls WHERE approval_id=?", (o.approval_id,)
-            ).fetchall():
-                print(f"  tool: {c[0]} as {c[1]} -> {c[2]}")
+            for c in store.trail(env.request_id)["tool_calls"]:
+                if c["approval_id"] == o.approval_id:
+                    print(f"  tool: {c['tool']} as {c['acting_user']} -> {c['status']}")
             reply = hd.resume(o.approval_id)
             if reply:
                 print(f"  resumed; reply ({reply.visibility}): {reply.text}")
@@ -303,7 +304,7 @@ def cmd_ask(args) -> int:
     settings = load_settings(dry_run=not args.live)
     if args.live and args.actor not in settings.live_users:
         print(f"{args.actor} is not in LIVE_USERS; running dry.")
-    store = Store(settings.db_path)
+    store = Store(settings.database_url, settings.database_auth)
     hd = Helpdesk(settings, store)
     emp = hd.roster.get(args.actor)
     rid = "cli_" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
@@ -435,7 +436,8 @@ def cmd_revoke(args) -> int:
     if not args.yes:
         print("Dry run. Re-run with --yes to delete these connections (and revoke their tokens).")
         return 0
-    store = Store(load_settings().db_path)
+    settings = load_settings()
+    store = Store(settings.database_url, settings.database_auth)
     for a in items:
         c.connected_accounts.delete(a.id, revoke_on_delete=True)
         store.event(
@@ -452,7 +454,7 @@ def cmd_revoke(args) -> int:
 def cmd_check(args) -> int:
     """Which settings each stage still needs, by name only; never a value.
 
-    Exit 0 when the model, live accounts and Slack are all configured, 1 otherwise.
+    Exit 0 when the model, database, live accounts and Slack are all configured, 1 otherwise.
     Live runs stay off (DRY_RUN, LIVE_USERS) until asked for, so they never fail it.
     """
     s = load_settings()
@@ -482,6 +484,14 @@ def cmd_check(args) -> int:
             model_missing = [f"credentials ({e})"]
     line("Model", model_missing, note)
 
+    from . import db
+
+    try:
+        db.check(s.database_url, s.database_auth)
+        line("Database", [], f" ({db.where(s.database_url)})")
+    except ConfigError as e:
+        line("Database", [str(e)])
+
     live = s.missing_for_live(include_live_users=False)
     src = env_source("COMPOSIO_API_KEY")
     note = ""
@@ -494,6 +504,13 @@ def cmd_check(args) -> int:
     mode = "live runs off" if s.dry_run or not s.live_users else "LIVE"
     print(f"{'Mode':<9}DRY_RUN={'1' if s.dry_run else '0'}, LIVE_USERS={live_users} ({mode})")
     return 0 if ok else 1
+
+
+def cmd_db(args) -> int:
+    from .db import init_local
+
+    init_local()
+    return 0
 
 
 def _run(fn, args) -> int:
@@ -521,9 +538,11 @@ def main(argv=None) -> int:
         p.add_argument("--as", dest="actor", required=True)
         p.add_argument("--reason", required=(name == "reject"))
     t = sub.add_parser("trail")
-    t.add_argument("request_id")
-    t.add_argument("--replay", action="store_true", help="read the latest replay's database")
+    t.add_argument("request_id", nargs="?", help="default: the latest request")
+    t.add_argument("--replay", action="store_true", help="read the replay database")
     sub.add_parser("demo")
+    d = sub.add_parser("db", help="create or update the PostgreSQL databases and roles")
+    d.add_argument("action", choices=["init"])
     k = sub.add_parser("ask")
     k.add_argument("--as", dest="actor", required=True)
     k.add_argument("--live", action="store_true")
@@ -560,6 +579,7 @@ def main(argv=None) -> int:
         "approvals": cmd_approvals,
         "trail": cmd_trail,
         "demo": cmd_demo,
+        "db": cmd_db,
         "check": cmd_check,
         "connections": cmd_connections,
         "connect": cmd_connect,

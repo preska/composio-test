@@ -1,4 +1,4 @@
-"""Claude models behind a provider-neutral client, with a response cache in SQLite.
+"""Claude models behind a provider-neutral client, with a response cache in PostgreSQL.
 
 The same model can be reached through several providers: the Claude API
 (Anthropic), Amazon Bedrock or Google Cloud Vertex AI. Bedrock and Vertex run

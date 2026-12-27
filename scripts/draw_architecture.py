@@ -164,11 +164,6 @@ def i_queue(cx, cy, c):
         a(f'<rect x="{cx + k}" y="{cy - 14}" width="9" height="28" rx="2" fill="{c}"/>')
 
 
-def i_disk(cx, cy, c):
-    a(f'<path d="M{cx - 17},{cy - 11} v22 a17,7 0 0 0 34,0 v-22 z" fill="{c}"/>'
-      f'<ellipse cx="{cx}" cy="{cy - 11}" rx="17" ry="7" fill="{c}" stroke="#fff" stroke-width="2"/>')
-
-
 def i_docs(cx, cy, c):
     a(f'<rect x="{cx - 10}" y="{cy - 19}" width="26" height="32" rx="3" fill="{c}" opacity="0.5"/>'
       f'<rect x="{cx - 16}" y="{cy - 13}" width="26" height="32" rx="3" fill="{c}"/>')
@@ -226,14 +221,14 @@ begin()
 
 # ------------------------------------------------------------------ the helpdesk process
 a(f'<rect x="180" y="70" width="980" height="780" rx="6" fill="none" stroke="{LINE}" stroke-width="1.2" stroke-dasharray="8 6"/>')
-text(200, 838, "Helpdesk · src/helpdesk/ · one Python process, on your machine or on Amazon Bedrock AgentCore", 12.5, 500, MUTED, "start")
+text(200, 90, "Helpdesk · src/helpdesk/ · one Python process, on your machine or on Amazon Bedrock AgentCore", 12.5, 500, MUTED, "start")
 
 PT, PB = 100, 650  # panel top and bottom
 panel(210, PT, 170, PB - PT, "Channel")
 panel(410, PT, 170, PB - PT, "Application")
 panel(610, PT, 170, PB - PT, "Agent")
 panel(810, PT, 320, PB - PT, "Gateway")
-panel(810, 670, 320, 150, "Data")
+a(f'<rect x="810" y="690" width="150" height="130" fill="{PANEL}"/>')
 
 Y1, Y2, Y3, Y4, Y5, Y6 = 190, 270, 350, 430, 510, 590  # gateway rows
 YU = 220  # first user-facing row
@@ -256,8 +251,7 @@ row(GX, Y4, GW_, i_check, RED, "Result check", "checks.py")
 row(GX, Y5, GW_, i_plug, ORANGE, "Tool execution", "tools.py · access.py")
 row(GX, Y6, GW_, i_approve, RED, "Human approval", "approvals.py")
 
-node(880, 755, brand("sqlite", 38), "Store", "SQLite · store.py")
-node(1060, 755, i_docs, "Sample data", "roster, policies", GREEN)
+node(885, 755, i_docs, "Sample data", "roster, policies", GREEN)
 
 # ------------------------------------------------------------------ users
 node(90, YU, i_person, "Employee", "Slack", GREY)
@@ -289,6 +283,14 @@ APX = 1540  # enterprise applications
 group(APX, CPY, 180, CPH, "Enterprise applications")
 node(APX + 90, 400, brand("googlesheets", 38), "Google Sheets", "System of record · HR")
 node(APX + 90, 560, brand("github", 38), "GitHub", "Ticketing")
+
+group(1225, 690, 495, 130, "Database")
+node(1350, 748, brand("postgresql", 36), "PostgreSQL", "store.py · db.py")
+for k, (name, what) in enumerate((("helpdesk", "requests, approvals, paused runs"), ("audit", "tool calls, events · append-only"),
+                                  ("cache", "model responses"))):
+    text(1452, 742 + 24 * k, name, 12.5, 700, INK, "start")
+    text(1520, 742 + 24 * k, what, 11.5, 500, MUTED, "start")
+
 
 def dot(x, y, c=INK):
     a(f'<circle cx="{x}" cy="{y}" r="3.2" fill="{c}"/>')
@@ -337,9 +339,11 @@ arrow(f"M{RE + 2},{Y5} H{JX} V400 H{APX + 90 - G}", None, color=TOKEN, dot=True)
 arrow(f"M{JX},{Y5} V560 H{APX + 90 - G}", None, color=TOKEN, dot=True)
 dot(JX, Y5, TOKEN)
 # data
-arrow(f"M880,{PB} V{755 - G}", "writes", (890, 722), color=GREEN, anchor="start")
-arrow(f"M545,{PB} V755 H{880 - G - 2}", "writes", (555, 700), color=GREEN, anchor="start")
-arrow(f"M1060,{755 - G} V{PB}", "reads", (1070, 722), color=GREEN, anchor="start")
+arrow(f"M1060,{PB} V755 H1223", "reads and writes", (1052, 680), color=GREEN, anchor="end")
+a(f'<path d="M545,{PB} V836 H1060 V755" fill="none" stroke="{GREEN}" stroke-width="1.6"/>')
+text(555, 700, "writes", 12, 500, GREEN, "start")
+dot(1060, 755, GREEN)
+arrow(f"M885,{755 - G} V{PB}", "reads", (895, 680), color=GREEN, anchor="start")
 
 # ------------------------------------------------------------------ steps
 badge(60, YU - 48, 1)
@@ -382,7 +386,7 @@ W, H = 1440, 640
 begin()
 YM = 250  # the row a Slack request travels along
 a(f'<rect x="190" y="50" width="1000" height="530" rx="6" fill="none" stroke="{LINE}" stroke-width="1.2" stroke-dasharray="8 6"/>')
-text(210, 568, "Your AWS account · deploy/agentcore/template.yaml", 12.5, 500, MUTED, "start")
+text(210, 568, "Your AWS account · deploy/agentcore/template.yaml · runtime and database in private subnets, outbound through a NAT gateway", 12.5, 500, MUTED, "start")
 panel(220, 120, 200, 240, "Public endpoint")
 panel(440, 120, 300, 240, "Relay")
 panel(770, 120, 390, 240, "AgentCore Runtime")
@@ -402,7 +406,7 @@ node(1060, YM, i_window, "Slack adapter, helpdesk", "same code as local", BLUE)
 node(375, 465, i_key, "Signing secret", "Slack only", TOKEN)
 node(610, 465, i_key, "Settings", "Slack bot and Composio keys", TOKEN)
 node(880, 465, i_queue, "Dead-letter queue", "failed requests, 14 days", ORANGE)
-node(1060, 465, i_disk, "EFS", "SQLite audit log, approvals", GREEN)
+node(1060, 465, brand("postgresql", 36), "RDS for PostgreSQL", "private; audit log, approvals")
 
 group(1235, 120, 180, 160, "Model")
 node(1325, 190, i_cloud, "Amazon Bedrock", "Claude Haiku 5.5", ORANGE)
@@ -420,7 +424,7 @@ arrow(f"M{875 + 20},{YM} H{1060 - 24}", "dispatch", (965, YM - 10))
 arrow(f"M1060,{YM - 22} V84 H90 V{YM - 26}", "replies and approval cards · Slack Web API", (575, 76))
 arrow(f"M375,{465 - 14} V{YM + 68}", "reads", (383, 382), color=TOKEN, anchor="start")
 arrow(f"M{610 + 26},465 H755 V318 H{RTX - 2}", "reads both", (695, 457), color=TOKEN)
-arrow(f"M1060,{YM + 68} V{465 - 23}", "reads and writes", (1068, 382), color=GREEN, both=True, anchor="start")
+arrow(f"M1060,{YM + 68} V{465 - 23}", "IAM sign-in, TLS", (1068, 382), color=GREEN, both=True, anchor="start")
 arrow(f"M520,{YM + 68} V380 H880 V{465 - 18}", None)
 text(865, 374, "after 5 failed tries", 12, 500, SOFT, "end")
 arrow(f"M{1060 + 24},{YM - 6} H1212 V190 H{1325 - 26}", None, both=True)

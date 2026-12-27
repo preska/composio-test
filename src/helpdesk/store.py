@@ -1,7 +1,10 @@
-"""SQLite store: requests, outcomes, tool calls, approvals and an audit trail.
+"""The helpdesk's PostgreSQL store: requests, outcomes, tool calls, approvals and an audit trail.
 
 Policy 17: record every request with who asked, how it was screened, which tools ran,
 who approved or rejected it, and the result.
+
+Every statement here is fixed and parameterized. The tables are in migrations/, the roles
+and their permissions in db.py: this role can add to the audit log but not change it.
 """
 
 from __future__ import annotations
@@ -9,52 +12,15 @@ from __future__ import annotations
 import json
 import os
 import re
-import sqlite3
 import uuid
-from datetime import UTC, datetime
-from pathlib import Path
+from functools import partial
 from typing import Any
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS requests (
-  id TEXT PRIMARY KEY, source TEXT, channel TEXT, employee_id TEXT, slack_handle TEXT,
-  received_at TEXT, text TEXT, label_json TEXT, created_at TEXT
-);
-CREATE TABLE IF NOT EXISTS outcomes (
-  request_id TEXT PRIMARY KEY, route TEXT, category TEXT, sensitive INTEGER, agreed INTEGER,
-  router_json TEXT, reply_visibility TEXT, reply_text TEXT, approval_id TEXT, result TEXT,
-  latency_ms INTEGER, model_ms INTEGER, created_at TEXT
-);
-CREATE TABLE IF NOT EXISTS tool_calls (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT, approval_id TEXT, acting_user TEXT,
-  tool TEXT, args_json TEXT, mode TEXT, status TEXT, log_id TEXT, error TEXT, created_at TEXT,
-  composio_user TEXT
-);
-CREATE TABLE IF NOT EXISTS approvals (
-  id TEXT PRIMARY KEY, request_id TEXT, kind TEXT, approver_id TEXT, requested_by TEXT,
-  subject_id TEXT, summary TEXT, payload_json TEXT, status TEXT, decided_by TEXT,
-  decided_at TEXT, reason TEXT, result TEXT, created_at TEXT
-);
-CREATE TABLE IF NOT EXISTS events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT, approval_id TEXT, actor TEXT,
-  event TEXT, detail_json TEXT, created_at TEXT
-);
-CREATE TABLE IF NOT EXISTS agent_runs (
-  approval_id TEXT PRIMARY KEY, request_id TEXT, messages_json TEXT, facts_json TEXT,
-  screen_json TEXT, pending_tool INTEGER, status TEXT, created_at TEXT
-);
-CREATE TABLE IF NOT EXISTS deliveries (
-  key TEXT PRIMARY KEY, status TEXT, created_at TEXT
-);
-CREATE TABLE IF NOT EXISTS llm_cache (
-  key TEXT PRIMARY KEY, response_json TEXT, model_ms INTEGER, created_at TEXT
-);
-"""
+from psycopg.rows import dict_row
+from psycopg.types.json import Json, Jsonb
+from psycopg_pool import ConnectionPool
 
-
-def now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
+from . import db
 
 # Credentials that must never reach the audit log, even inside a provider error message.
 _SECRET_RX = re.compile(
@@ -73,30 +39,76 @@ def redact(text: str | None) -> str | None:
     return _SECRET_RX.sub("[redacted]", text)
 
 
+_SECRET_KEY_RX = re.compile(r"(?i)^(?:authorization|x-api-key|api[_-]?key|(?:access|refresh)[_-]?token|password|secret)$")
+
+
+def clean(value: Any) -> Any:
+    """A copy safe to store: secrets masked, also when the field's name gives them away,
+    and no NUL characters, which PostgreSQL text can't hold."""
+    if isinstance(value, dict):
+        return {
+            k: "[redacted]" if isinstance(v, str) and v and _SECRET_KEY_RX.match(str(k)) else clean(v)
+            for k, v in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [clean(v) for v in value]
+    return redact(value.replace("\x00", "")) if isinstance(value, str) else value
+
+
+_dumps = partial(json.dumps, default=str)
+
+
+def _jsonb(value: Any) -> Jsonb:
+    return Jsonb(clean(json.loads(_dumps(value))))
+
+
+def _verbatim(value: Any) -> Json:
+    return Json(value, dumps=_dumps)
+
+
 class Store:
-    def __init__(self, path: Path | str, check_same_thread: bool = True):
-        path = Path(path)
-        if str(path) != ":memory:":
-            # The store holds personal data: keep it readable by its owner only.
-            path.parent.mkdir(parents=True, exist_ok=True)
-            os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
-            os.chmod(path, 0o600)
-        self.db = sqlite3.connect(str(path), check_same_thread=check_same_thread)
-        self.db.row_factory = sqlite3.Row
-        self.db.executescript(SCHEMA)
-        cols = {r[1] for r in self.db.execute("PRAGMA table_info(tool_calls)")}
-        if "composio_user" not in cols:  # databases created before the column existed
-            self.db.execute("ALTER TABLE tool_calls ADD COLUMN composio_user TEXT")
+    # Requests are handled one at a time, so a few connections are plenty. The pool is
+    # here to replace a connection the server or an idle network path has dropped.
+    POOL_MAX = 4
+
+    def __init__(self, url: str, auth: str = "password"):
+        db.check(url, auth)  # a clear message at once, instead of the pool's retries
+        self.pool = ConnectionPool(
+            url,
+            kwargs=lambda: {**db.connect_args(url, auth), "row_factory": dict_row},
+            min_size=1,
+            max_size=self.POOL_MAX,
+            timeout=10,
+            check=ConnectionPool.check_connection,
+            open=True,
+        )
+
+    def close(self) -> None:
+        self.pool.close()
+
+    def _run(self, sql: str, params: tuple = ()) -> list[dict[str, Any]]:
+        """One statement in its own transaction."""
+        params = tuple(p.replace("\x00", "") if isinstance(p, str) else p for p in params)
+        with self.pool.connection() as c:
+            cur = c.execute(sql, params)
+            return cur.fetchall() if cur.description else []
+
+    def _one(self, sql: str, params: tuple = ()) -> dict[str, Any] | None:
+        rows = self._run(sql, params)
+        return rows[0] if rows else None
 
     # ---- lifecycle -------------------------------------------------------
-    def reset(self, keep_llm_cache: bool = True) -> None:
-        for t in ("requests", "outcomes", "tool_calls", "approvals", "events", "agent_runs"):
-            self.db.execute(f"DELETE FROM {t}")
-        if not keep_llm_cache:
-            self.db.execute("DELETE FROM llm_cache")
-        self.db.commit()
+    def reset(self) -> None:
+        """Empty everything but the model cache. Works only on the replay and demo
+        databases: on the main one this role has no permission to."""
+        self._run(
+            "TRUNCATE helpdesk.requests, helpdesk.outcomes, helpdesk.approvals, helpdesk.agent_runs,"
+            " helpdesk.deliveries, audit.tool_calls, audit.events"
+        )
 
     # ---- audit -----------------------------------------------------------
+    _EVENT = "INSERT INTO audit.events (request_id, approval_id, actor, event, detail) VALUES (%s, %s, %s, %s, %s)"
+
     def event(
         self,
         event: str,
@@ -106,16 +118,17 @@ class Store:
         approval_id: str | None = None,
         **detail: Any,
     ) -> None:
-        self.db.execute(
-            "INSERT INTO events (request_id, approval_id, actor, event, detail_json, created_at)"
-            " VALUES (?,?,?,?,?,?)",
-            (request_id, approval_id, actor, event, redact(json.dumps(detail, default=str)), now()),
-        )
-        self.db.commit()
+        self._run(self._EVENT, (request_id, approval_id, actor, event, _jsonb(detail)))
 
     def save_request(self, env) -> None:
-        self.db.execute(
-            "INSERT OR REPLACE INTO requests VALUES (?,?,?,?,?,?,?,?,?)",
+        self._run(
+            "INSERT INTO helpdesk.requests"
+            " (id, source, channel, employee_id, slack_handle, received_at, text, label)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
+            " ON CONFLICT (id) DO UPDATE SET source = EXCLUDED.source, channel = EXCLUDED.channel,"
+            " employee_id = EXCLUDED.employee_id, slack_handle = EXCLUDED.slack_handle,"
+            " received_at = EXCLUDED.received_at, text = EXCLUDED.text, label = EXCLUDED.label,"
+            " created_at = now()",
             (
                 env.request_id,
                 env.source,
@@ -124,32 +137,36 @@ class Store:
                 env.slack_handle,
                 env.received_at,
                 env.text,
-                json.dumps(env.label) if env.label else None,
-                now(),
+                Jsonb(env.label) if env.label else None,
             ),
         )
-        self.db.commit()
 
     def save_outcome(self, o) -> None:
-        self.db.execute(
-            "INSERT OR REPLACE INTO outcomes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        self._run(
+            "INSERT INTO helpdesk.outcomes"
+            " (request_id, route, category, sensitive, agreed, router, reply_visibility, reply_text,"
+            " approval_id, result, latency_ms, model_ms)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            " ON CONFLICT (request_id) DO UPDATE SET route = EXCLUDED.route, category = EXCLUDED.category,"
+            " sensitive = EXCLUDED.sensitive, agreed = EXCLUDED.agreed, router = EXCLUDED.router,"
+            " reply_visibility = EXCLUDED.reply_visibility, reply_text = EXCLUDED.reply_text,"
+            " approval_id = EXCLUDED.approval_id, result = EXCLUDED.result,"
+            " latency_ms = EXCLUDED.latency_ms, model_ms = EXCLUDED.model_ms, created_at = now()",
             (
                 o.request_id,
                 o.route,
                 o.category,
-                int(o.sensitive),
-                int(o.agreed),
-                json.dumps(o.detail, default=str),
+                bool(o.sensitive),
+                bool(o.agreed),
+                _jsonb(o.detail),
                 o.reply.visibility if o.reply else None,
                 o.reply.text if o.reply else None,
                 o.approval_id,
                 o.result,
                 o.latency_ms,
                 o.model_ms,
-                now(),
             ),
         )
-        self.db.commit()
 
     def log_tool_call(
         self,
@@ -165,66 +182,69 @@ class Store:
         error=None,
         composio_user=None,
     ) -> None:
-        self.db.execute(
-            "INSERT INTO tool_calls (request_id, approval_id, acting_user, tool, args_json, mode,"
-            " status, log_id, error, created_at, composio_user) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        self._run(
+            "INSERT INTO audit.tool_calls (request_id, approval_id, acting_user, composio_user, tool, args,"
+            " mode, status, log_id, error) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 request_id,
                 approval_id,
                 acting_user,
+                composio_user or acting_user,
                 tool,
-                json.dumps(args, default=str),
+                _jsonb(args),
                 mode,
                 status,
                 log_id,
                 redact(error),
-                now(),
-                composio_user or acting_user,
             ),
         )
-        self.db.commit()
 
     # ---- approvals -------------------------------------------------------
     def create_approval(
         self, *, request_id, kind, approver_id, requested_by, subject_id, summary, payload
     ) -> str:
         aid = "apr_" + uuid.uuid4().hex[:10]
-        self.db.execute(
-            "INSERT INTO approvals (id, request_id, kind, approver_id, requested_by, subject_id,"
-            " summary, payload_json, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (
-                aid,
-                request_id,
-                kind,
-                approver_id,
-                requested_by,
-                subject_id,
-                summary,
-                json.dumps(payload),
-                "pending",
-                now(),
-            ),
+        # The payload holds the exact calls an approval will run, so it is stored as it is.
+        self._run(
+            "INSERT INTO helpdesk.approvals (id, request_id, kind, approver_id, requested_by, subject_id,"
+            " summary, payload) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            (aid, request_id, kind, approver_id, requested_by, subject_id, summary, Jsonb(payload)),
         )
-        self.db.commit()
         return aid
 
     def get_approval(self, approval_id: str) -> dict[str, Any] | None:
-        row = self.db.execute("SELECT * FROM approvals WHERE id=?", (approval_id,)).fetchone()
-        if not row:
-            return None
-        d = dict(row)
-        d["payload"] = json.loads(d.pop("payload_json") or "{}")
-        return d
+        return self._one("SELECT * FROM helpdesk.approvals WHERE id = %s", (approval_id,))
 
-    def update_approval(self, approval_id: str, **fields: Any) -> None:
-        cols = ", ".join(f"{k}=?" for k in fields)
-        self.db.execute(f"UPDATE approvals SET {cols} WHERE id=?", (*fields.values(), approval_id))
-        self.db.commit()
+    def decide_approval(
+        self, approval_id: str, *, status: str, actor: str, reason: str, payload: dict | None = None
+    ) -> bool:
+        """Move a pending approval to "approved" or "rejected" and record who did it, in one
+        transaction. False if someone else decided first: of two clicks at the same moment,
+        only one gets to run the calls."""
+        with self.pool.connection() as c:
+            row = c.execute(
+                "UPDATE helpdesk.approvals SET status = %s, decided_by = %s, decided_at = now(), reason = %s,"
+                " payload = COALESCE(%s, payload) WHERE id = %s AND status = 'pending' RETURNING request_id",
+                (status, actor, reason, Jsonb(payload) if payload is not None else None, approval_id),
+            ).fetchone()
+            if not row:
+                return False
+            detail = {"reason": reason} if status == "rejected" else {}
+            c.execute(self._EVENT, (row["request_id"], approval_id, actor, f"approval_{status}", _jsonb(detail)))
+        return True
 
-    def list_approvals(self, status: str | None = "pending") -> list[dict[str, Any]]:
-        q = "SELECT * FROM approvals" + (" WHERE status=?" if status else "") + " ORDER BY created_at, id"
-        rows = self.db.execute(q, (status,) if status else ()).fetchall()
-        return [dict(r) for r in rows]
+    def finish_approval(self, approval_id: str, *, status: str, result: str) -> None:
+        self._run(
+            "UPDATE helpdesk.approvals SET status = %s, result = %s WHERE id = %s AND status = 'approved'",
+            (status, redact(result), approval_id),
+        )
+
+    def list_approvals(self, status: str | None = "pending", request_id: str | None = None) -> list[dict[str, Any]]:
+        return self._run(
+            "SELECT * FROM helpdesk.approvals WHERE (%s::text IS NULL OR status = %s)"
+            " AND (%s::text IS NULL OR request_id = %s) ORDER BY created_at, id",
+            (status, status, request_id, request_id),
+        )
 
     # ---- paused agent loops ----------------------------------------------
     def save_run(
@@ -237,42 +257,30 @@ class Store:
         screen: dict,
         pending_tool: bool,
     ) -> None:
-        self.db.execute(
-            "INSERT OR REPLACE INTO agent_runs VALUES (?,?,?,?,?,?,?,?)",
-            (
-                approval_id,
-                request_id,
-                json.dumps(messages, default=str),
-                json.dumps(facts),
-                json.dumps(screen),
-                int(pending_tool),
-                "paused",
-                now(),
-            ),
+        self._run(
+            "INSERT INTO helpdesk.agent_runs"
+            " (approval_id, request_id, messages, facts, screen, pending_tool, status)"
+            " VALUES (%s, %s, %s, %s, %s, %s, 'paused')"
+            " ON CONFLICT (approval_id) DO UPDATE SET request_id = EXCLUDED.request_id,"
+            " messages = EXCLUDED.messages, facts = EXCLUDED.facts, screen = EXCLUDED.screen,"
+            " pending_tool = EXCLUDED.pending_tool, status = 'paused', created_at = now()",
+            (approval_id, request_id, _verbatim(messages), Jsonb(facts), Jsonb(screen), bool(pending_tool)),
         )
-        self.db.commit()
 
     def get_run(self, approval_id: str) -> dict[str, Any] | None:
-        row = self.db.execute("SELECT * FROM agent_runs WHERE approval_id=?", (approval_id,)).fetchone()
-        if not row:
-            return None
-        return {
-            "request_id": row["request_id"],
-            "messages": json.loads(row["messages_json"]),
-            "facts": json.loads(row["facts_json"]),
-            "screen": json.loads(row["screen_json"]),
-            "pending_tool": bool(row["pending_tool"]),
-            "status": row["status"],
-        }
+        return self._one(
+            "SELECT request_id, messages, facts, screen, pending_tool, status"
+            " FROM helpdesk.agent_runs WHERE approval_id = %s",
+            (approval_id,),
+        )
 
     def update_run(self, approval_id: str, *, status: str) -> None:
-        self.db.execute("UPDATE agent_runs SET status=? WHERE approval_id=?", (status, approval_id))
-        self.db.commit()
+        self._run("UPDATE helpdesk.agent_runs SET status = %s WHERE approval_id = %s", (status, approval_id))
 
     def get_request(self, request_id: str):
         from .envelope import Envelope
 
-        r = self.db.execute("SELECT * FROM requests WHERE id=?", (request_id,)).fetchone()
+        r = self._one("SELECT * FROM helpdesk.requests WHERE id = %s", (request_id,))
         if not r:
             return None
         return Envelope(
@@ -283,42 +291,59 @@ class Store:
             r["slack_handle"],
             r["received_at"],
             r["text"],
-            json.loads(r["label_json"]) if r["label_json"] else None,
+            r["label"],
         )
 
     # ---- queued deliveries (AgentCore) -------------------------------------
     def claim_delivery(self, key: str) -> str | None:
         """Claim a delivery before acting on it. Returns None if it is new, otherwise
         the status an earlier attempt left: "started", "done" or "failed"."""
-        cur = self.db.execute("INSERT OR IGNORE INTO deliveries VALUES (?,?,?)", (key, "started", now()))
-        self.db.commit()
-        if cur.rowcount:
+        if self._one(
+            "INSERT INTO helpdesk.deliveries (key, status) VALUES (%s, 'started')"
+            " ON CONFLICT (key) DO NOTHING RETURNING key",
+            (key,),
+        ):
             return None
-        return self.db.execute("SELECT status FROM deliveries WHERE key=?", (key,)).fetchone()[0]
+        return self._one("SELECT status FROM helpdesk.deliveries WHERE key = %s", (key,))["status"]
 
     def finish_delivery(self, key: str, status: str) -> None:
-        self.db.execute("UPDATE deliveries SET status=? WHERE key=?", (status, key))
-        self.db.commit()
+        self._run("UPDATE helpdesk.deliveries SET status = %s WHERE key = %s", (status, key))
 
     # ---- llm cache -------------------------------------------------------
     def cache_get(self, key: str) -> tuple[dict, int] | None:
-        row = self.db.execute("SELECT response_json, model_ms FROM llm_cache WHERE key=?", (key,)).fetchone()
-        return (json.loads(row[0]), row[1]) if row else None
+        r = self._one("SELECT response, model_ms FROM cache.llm_responses WHERE key = %s", (key,))
+        return (r["response"], r["model_ms"]) if r else None
 
     def cache_put(self, key: str, response: dict, model_ms: int) -> None:
-        self.db.execute(
-            "INSERT OR REPLACE INTO llm_cache VALUES (?,?,?,?)", (key, json.dumps(response), model_ms, now())
+        self._run(
+            "INSERT INTO cache.llm_responses (key, response, model_ms) VALUES (%s, %s, %s)"
+            " ON CONFLICT (key) DO UPDATE SET response = EXCLUDED.response,"
+            " model_ms = EXCLUDED.model_ms, created_at = now()",
+            (key, _verbatim(response), model_ms),
         )
-        self.db.commit()
 
     # ---- reads for reports ----------------------------------------------
+    def latest_request_id(self) -> str | None:
+        r = self._one("SELECT id FROM helpdesk.requests ORDER BY created_at DESC, id DESC LIMIT 1")
+        return r["id"] if r else None
+
+    def calls_by_account(self) -> dict[str, int]:
+        rows = self._run(
+            "SELECT composio_user, count(*) AS n FROM audit.tool_calls GROUP BY composio_user ORDER BY n DESC, 1"
+        )
+        return {str(r["composio_user"]): r["n"] for r in rows}
+
     def trail(self, request_id: str) -> dict[str, list[dict]]:
-        q = lambda sql: [dict(r) for r in self.db.execute(sql, (request_id,)).fetchall()]
+        def q(sql: str) -> list[dict]:
+            return self._run(sql, (request_id,))
+
         return {
-            "request": q("SELECT * FROM requests WHERE id=?"),
-            "outcome": q("SELECT * FROM outcomes WHERE request_id=?"),
-            "tool_calls": q("SELECT * FROM tool_calls WHERE request_id=? ORDER BY id"),
-            "approvals": q("SELECT * FROM approvals WHERE request_id=?"),
-            "agent_runs": q("SELECT approval_id, status, created_at FROM agent_runs WHERE request_id=?"),
-            "events": q("SELECT * FROM events WHERE request_id=? ORDER BY id"),
+            "request": q("SELECT * FROM helpdesk.requests WHERE id = %s"),
+            "outcome": q("SELECT * FROM helpdesk.outcomes WHERE request_id = %s"),
+            "tool_calls": q("SELECT * FROM audit.tool_calls WHERE request_id = %s ORDER BY id"),
+            "approvals": q("SELECT * FROM helpdesk.approvals WHERE request_id = %s ORDER BY created_at"),
+            "agent_runs": q(
+                "SELECT approval_id, status, created_at FROM helpdesk.agent_runs WHERE request_id = %s"
+            ),
+            "events": q("SELECT * FROM audit.events WHERE request_id = %s ORDER BY id"),
         }

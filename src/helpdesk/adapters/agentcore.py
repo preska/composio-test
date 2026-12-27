@@ -8,8 +8,8 @@
 
 AgentCore starts compute on demand, so nothing here can hold a Socket Mode connection.
 Slack posts to a relay instead, and the relay invokes one fixed runtime session. One
-session is one microVM, so the helpdesk still runs as a single process over one SQLite
-file (HELPDESK_DB, on a mounted EFS volume that outlives the microVM).
+session is one microVM, so the helpdesk still runs as a single process. Its state is in
+PostgreSQL (DATABASE_URL), which outlives the microVM.
 
 Identity still comes from Slack alone: the signature is checked again here, so being
 allowed to invoke the runtime is not enough to speak as an employee or an approver.
@@ -45,7 +45,7 @@ MAX_AGE_S = 25 * 3600
 
 # Set on the runtime by the stack, never by the secret: a .env copied from a developer's
 # machine must not turn on live runs, move the database or choose AWS credentials.
-_STACK_SETTINGS = {"DRY_RUN", "LIVE_USERS", "MODEL_PROVIDERS", "BEDROCK_MODEL", "BEDROCK_REGION", "HELPDESK_DB"}
+_STACK_SETTINGS = {"DRY_RUN", "LIVE_USERS", "MODEL_PROVIDERS", "BEDROCK_MODEL", "BEDROCK_REGION"}
 
 
 def load_secrets(client=None) -> None:
@@ -64,7 +64,7 @@ def load_secrets(client=None) -> None:
     if env_arn:
         text = client.get_secret_value(SecretId=env_arn)["SecretString"]
         for k, v in dotenv_values(stream=StringIO(text), interpolate=False).items():
-            if v and k not in _STACK_SETTINGS and not k.startswith("AWS_"):
+            if v and k not in _STACK_SETTINGS and not k.startswith(("AWS_", "DATABASE_")):
                 os.environ.setdefault(k, v)
     if signing_arn:
         os.environ["SLACK_SIGNING_SECRET"] = client.get_secret_value(SecretId=signing_arn)["SecretString"].strip()
@@ -111,7 +111,8 @@ class Runtime:
         from .slack import build_app, preflight
 
         preflight(socket_mode=False)
-        self.store = Store(load_settings().db_path, check_same_thread=False)
+        s = load_settings()
+        self.store = Store(s.database_url, s.database_auth)
         # process_before_response: dispatch() returns once the work is done, so AgentCore
         # sees the session as active throughout and a failure reaches the queue.
         # The signature is checked in slack(), with the queue's delay allowed for.
@@ -127,6 +128,7 @@ class Runtime:
         return 400, {"error": 'expected {"slack": {...}} or {"action": "check"}'}
 
     def check(self) -> dict:
+        from .. import db
         from ..config import ConfigError, load_settings
 
         s = load_settings()
@@ -135,8 +137,14 @@ class Runtime:
             model = []
         except ConfigError as e:
             model = [str(e)]
+        try:
+            db.check(s.database_url, s.database_auth)
+            database = []
+        except ConfigError as e:
+            database = [str(e)]
         missing = {
             "model": model,
+            "database": database,
             "composio": s.missing_for_live(include_live_users=False),
             "slack": s.missing_for_slack(socket_mode=False),
         }

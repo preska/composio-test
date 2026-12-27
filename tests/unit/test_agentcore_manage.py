@@ -29,12 +29,12 @@ def manage(monkeypatch):
     return module
 
 
-def test_trail_defaults_to_the_latest_request(manage, tmp_path):
-    store = Store(tmp_path / "h.db")
+def test_trail_defaults_to_the_latest_request(manage, db_url):
+    store = Store(db_url)
     for rid in ("slack_2", "slack_1"):
         store.save_request(env_for("hello", rid=rid))
     path = f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"
-    env = {**os.environ, "HELPDESK_DB": str(tmp_path / "h.db"), "PATH": path}
+    env = {**os.environ, "DATABASE_URL": db_url, "DATABASE_AUTH": "password", "PATH": path}
     for request_id, shown, hidden in (("", "slack_1", "slack_2"), ("slack_2", "slack_2", "slack_1")):
         r = subprocess.run(["sh", "-c", manage.trail_command(request_id)], env=env, capture_output=True, text=True, check=False)
         assert shown in r.stdout and hidden not in r.stdout, r.stderr

@@ -5,7 +5,7 @@
 #
 # Settings are stack parameters. One left unset here keeps the value of the last deploy,
 # or takes the template's default on the first:
-#   DRY_RUN, LIVE_USERS, MODEL_PROVIDERS, BEDROCK_MODEL
+#   DRY_RUN, LIVE_USERS, MODEL_PROVIDERS, BEDROCK_MODEL, DATABASE_BACKUP_DAYS
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -42,19 +42,38 @@ aws ecr get-login-password --region "$REGION" | docker login --username AWS --pa
 docker build --platform linux/arm64 --provenance=false -f deploy/agentcore/Dockerfile -t "$IMAGE" .
 docker push "$IMAGE"
 
+# Zones AgentCore supports in every Region it runs in: az1, and az2 (az3 in us-west-1).
+zone() {
+  aws ec2 describe-availability-zones --region "$REGION" --filters Name=zone-type,Values=availability-zone \
+    --query "AvailabilityZones[?ends_with(ZoneId, '-$1')].ZoneName | [0]" --output text
+}
+ZONE_A=$(zone az1)
+ZONE_B=$(zone "$([ "$REGION" = us-west-1 ] && echo az3 || echo az2)")
+
 PACKAGED=$(mktemp)
-trap 'rm -f "$PACKAGED"' EXIT
+trap 'rm -f "$PACKAGED" "$PACKAGED.json"' EXIT
 aws cloudformation package --region "$REGION" --template-file deploy/agentcore/template.yaml \
   --s3-bucket "$BUCKET" --output-template-file "$PACKAGED" >/dev/null
 
-PARAMS=("ImageUri=$IMAGE" "RepositoryName=$REPO" "HelpdeskSecretArn=$ENV_ARN" "SigningSecretArn=$SIGNING_ARN")
+PARAMS=("ImageUri=$IMAGE" "RepositoryName=$REPO" "HelpdeskSecretArn=$ENV_ARN" "SigningSecretArn=$SIGNING_ARN"
+  "ZoneA=$ZONE_A" "ZoneB=$ZONE_B")
 [ -z "${DRY_RUN+x}" ] || PARAMS+=("DryRun=$DRY_RUN")
 [ -z "${LIVE_USERS+x}" ] || PARAMS+=("LiveUsers=$LIVE_USERS")
 [ -z "${MODEL_PROVIDERS+x}" ] || PARAMS+=("ModelProviders=$MODEL_PROVIDERS")
 [ -z "${BEDROCK_MODEL+x}" ] || PARAMS+=("BedrockModel=$BEDROCK_MODEL")
+[ -z "${DATABASE_BACKUP_DAYS+x}" ] || PARAMS+=("DatabaseBackupDays=$DATABASE_BACKUP_DAYS")
 
 aws cloudformation deploy --region "$REGION" --stack-name "$STACK" --template-file "$PACKAGED" \
   --capabilities CAPABILITY_IAM --parameter-overrides "${PARAMS[@]}"
+
+# Create or update the database, its roles and its tables, from inside the VPC.
+MIGRATE=$(aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
+  --query "Stacks[0].Outputs[?OutputKey=='MigrateFunctionName'].OutputValue" --output text)
+FAILED=$(aws lambda invoke --region "$REGION" --function-name "$MIGRATE" --cli-read-timeout 180 \
+  --query FunctionError --output text "$PACKAGED.json")
+cat "$PACKAGED.json"; echo
+[ "$FAILED" = None ] || { echo "The database migration failed; see the log of $MIGRATE." >&2; exit 1; }
+
 aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
   --query "Stacks[0].Outputs[].[OutputKey,OutputValue]" --output table
 echo "A session that is already running keeps the old version until it stops: manage.py restart"

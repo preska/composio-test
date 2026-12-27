@@ -1,7 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Northwind helpdesk on Amazon Bedrock AgentCore. Slack -> HTTP API -> Lambda -> SQS FIFO ->
-  Lambda -> AgentCore Runtime (one session), with SQLite on EFS. Deployed by deploy.sh.
+  Lambda -> AgentCore Runtime (one session) -> private Amazon RDS for PostgreSQL. Deployed by
+  deploy.sh.
 
 Parameters:
   ImageUri:
@@ -36,38 +37,220 @@ Parameters:
     Type: String
     Default: anthropic.claude-haiku-5-5
     Description: A Messages API model ID, or an inference profile such as us.anthropic.claude-haiku-5-5.
+  ZoneA:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Description: An Availability Zone AgentCore supports (deploy.sh picks it).
+  ZoneB:
+    Type: AWS::EC2::AvailabilityZone::Name
+  DatabaseClass:
+    Type: String
+    Default: db.t4g.micro
+  DatabaseMultiAZ:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: A standby in the second zone. Doubles the cost of the database.
+  DatabaseBackupDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 35
+    Description: Days of automatic backups. An account on the AWS free plan allows only 1.
 
 Resources:
-  # ---------------------------------------------------------------- storage
-  # Audit log, approvals and paused runs. EFS, not AgentCore session storage, which is
-  # wiped whenever the runtime is updated. Kept if the stack is deleted.
-  FileSystem:
-    Type: AWS::EFS::FileSystem
-    DeletionPolicy: Retain
-    UpdateReplacePolicy: Retain
+  # ---------------------------------------------------------------- network
+  # The database has no public address. The runtime reaches it from the private subnets, and
+  # Slack, Bedrock and Composio through the NAT gateway.
+  Vpc:
+    Type: AWS::EC2::VPC
     Properties:
-      Encrypted: true
-      BackupPolicy:
-        Status: ENABLED
-      FileSystemTags:
-        - Key: Name
-          Value: !Ref AWS::StackName
+      CidrBlock: 10.42.0.0/20
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: !Ref AWS::StackName}]
 
-  AccessPoint:
-    Type: AWS::EFS::AccessPoint
-    DeletionPolicy: Retain
-    UpdateReplacePolicy: Retain
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+
+  InternetAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
     Properties:
-      FileSystemId: !Ref FileSystem
-      PosixUser:
-        Uid: "1000"
-        Gid: "1000"
-      RootDirectory:
-        Path: /helpdesk
-        CreationInfo:
-          OwnerUid: "1000"
-          OwnerGid: "1000"
-          Permissions: "0700"
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref ZoneA
+      CidrBlock: 10.42.0.0/24
+      Tags: [{Key: Name, Value: !Sub "${AWS::StackName}-public"}]
+
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref ZoneA
+      CidrBlock: 10.42.1.0/24
+      Tags: [{Key: Name, Value: !Sub "${AWS::StackName}-private-a"}]
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref ZoneB
+      CidrBlock: 10.42.2.0/24
+      Tags: [{Key: Name, Value: !Sub "${AWS::StackName}-private-b"}]
+
+  NatAddress:
+    Type: AWS::EC2::EIP
+    DependsOn: InternetAttachment
+    Properties:
+      Domain: vpc
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      AllocationId: !GetAtt NatAddress.AllocationId
+
+  PublicRoutes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetAttachment
+    Properties:
+      RouteTableId: !Ref PublicRoutes
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRoutes
+
+  PrivateRoutes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRoutes
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetA
+      RouteTableId: !Ref PrivateRoutes
+
+  PrivateSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetB
+      RouteTableId: !Ref PrivateRoutes
+
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Helpdesk runtime and migration function; nothing connects to them
+      VpcId: !Ref Vpc
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL, from the helpdesk only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref AppSecurityGroup
+          Description: Helpdesk runtime and migration function
+
+  # ---------------------------------------------------------------- database
+  # Requests, approvals and the audit log. A final snapshot is kept if the stack is deleted.
+  DatabaseSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private subnets
+      SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: "18"
+      DBInstanceClass: !Ref DatabaseClass
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      MultiAZ: !Ref DatabaseMultiAZ
+      PubliclyAccessible: false
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      VPCSecurityGroups: [!Ref DatabaseSecurityGroup]
+      # RDS keeps and rotates the administrator's password; only MigrateFunction reads it.
+      MasterUsername: helpdesk_admin
+      ManageMasterUserPassword: true
+      # The running helpdesk has no database password at all.
+      EnableIAMDatabaseAuthentication: true
+      BackupRetentionPeriod: !Ref DatabaseBackupDays
+      CopyTagsToSnapshot: true
+      AutoMinorVersionUpgrade: true
+
+  # Creates the database, roles and tables. deploy.sh runs it after every deployment.
+  MigrateRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      Policies:
+        - PolicyName: migrate
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !GetAtt Database.MasterUserSecret.SecretArn
+
+  MigrateFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: [PrivateDefaultRoute, PrivateSubnetARoutes, PrivateSubnetBRoutes]
+    Properties:
+      Description: Creates or updates the helpdesk's database, roles and tables
+      PackageType: Image
+      Architectures: [arm64]
+      Code:
+        ImageUri: !Ref ImageUri
+      ImageConfig:
+        EntryPoint: [python, -m, awslambdaric]
+        Command: [helpdesk.db.lambda_handler]
+      Role: !GetAtt MigrateRole.Arn
+      Timeout: 120
+      MemorySize: 512
+      VpcConfig:
+        SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+        SecurityGroupIds: [!Ref AppSecurityGroup]
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub postgresql://helpdesk_app@${Database.Endpoint.Address}:${Database.Endpoint.Port}/helpdesk?sslmode=verify-full&sslrootcert=/app/rds-ca.pem
+          DATABASE_ADMIN_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
 
   # ---------------------------------------------------------------- runtime
   RuntimeRole:
@@ -120,28 +303,14 @@ Resources:
                 Resource:
                   - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.*
                   - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*.anthropic.*
-              - Sid: FindVolume
+              - Sid: SignInToDatabase
                 Effect: Allow
-                Action: elasticfilesystem:DescribeAccessPoints
-                Resource: [!GetAtt FileSystem.Arn, !GetAtt AccessPoint.Arn]
-              - Sid: OpenVolume
-                Effect: Allow
-                Action: elasticfilesystem:CreateMountSession
-                Resource: !GetAtt FileSystem.Arn
-              - Sid: UseVolume
-                Effect: Allow
-                Action:
-                  - elasticfilesystem:ClientMount
-                  - elasticfilesystem:ClientWrite
-                  - elasticfilesystem-endpoint:ClientMount
-                  - elasticfilesystem-endpoint:ClientWrite
-                Resource: !GetAtt FileSystem.Arn
-                Condition:
-                  ArnEquals:
-                    elasticfilesystem:AccessPointArn: !GetAtt AccessPoint.Arn
+                Action: rds-db:connect
+                Resource: !Sub arn:${AWS::Partition}:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${Database.DbiResourceId}/helpdesk_app
 
   Runtime:
     Type: AWS::BedrockAgentCore::Runtime
+    DependsOn: [PrivateDefaultRoute, PrivateSubnetARoutes, PrivateSubnetBRoutes]
     Properties:
       AgentRuntimeName: !Ref RuntimeName
       Description: Northwind HR and IT helpdesk
@@ -149,19 +318,18 @@ Resources:
         ContainerConfiguration:
           ContainerUri: !Ref ImageUri
       RoleArn: !GetAtt RuntimeRole.Arn
-      PlatformVersion: V2 # needed to mount EFS without a VPC
       NetworkConfiguration:
-        NetworkMode: PUBLIC
+        NetworkMode: VPC
+        NetworkModeConfig:
+          Subnets: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+          SecurityGroups: [!Ref AppSecurityGroup]
       ProtocolConfiguration: HTTP
-      FilesystemConfigurations:
-        - EfsAccessPoint:
-            AccessPointArn: !GetAtt AccessPoint.Arn
-            MountPath: /mnt/helpdesk
       LifecycleConfiguration:
         IdleRuntimeSessionTimeout: 900
         MaxLifetime: 28800
       EnvironmentVariables:
-        HELPDESK_DB: /mnt/helpdesk/helpdesk.db
+        DATABASE_URL: !Sub postgresql://helpdesk_app@${Database.Endpoint.Address}:${Database.Endpoint.Port}/helpdesk?sslmode=verify-full&sslrootcert=/app/rds-ca.pem
+        DATABASE_AUTH: iam
         HELPDESK_SECRET_ARN: !Ref HelpdeskSecretArn
         SLACK_SIGNING_SECRET_ARN: !Ref SigningSecretArn
         AWS_REGION: !Ref AWS::Region
@@ -291,7 +459,7 @@ Resources:
         Variables:
           QUEUE_URL: !Ref Queue
           RUNTIME_ARN: !GetAtt Runtime.AgentRuntimeArn
-          # One session for the whole helpdesk: one microVM, one process, one writer.
+          # One session for the whole helpdesk: one microVM, one process, requests in order.
           SESSION_ID: northwind-helpdesk-single-session-0001
 
   DeliverFromQueue:
@@ -311,5 +479,7 @@ Outputs:
     Value: northwind-helpdesk-single-session-0001
   DeadLetterQueueUrl:
     Value: !Ref DeadLetterQueue
-  FileSystemId:
-    Value: !Ref FileSystem
+  MigrateFunctionName:
+    Value: !Ref MigrateFunction
+  DatabaseId:
+    Value: !Ref Database

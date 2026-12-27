@@ -22,10 +22,6 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 STACK = os.environ.get("STACK_NAME", "northwind-helpdesk")
-LATEST = (
-    "import os, sqlite3; r = sqlite3.connect(os.environ['HELPDESK_DB'])"
-    ".execute('SELECT id FROM requests ORDER BY rowid DESC LIMIT 1').fetchone(); print(r[0] if r else 'none')"
-)
 
 
 def outputs() -> dict:
@@ -36,7 +32,7 @@ def outputs() -> dict:
 def trail_command(request_id: str) -> str:
     if request_id and not re.fullmatch(r"[A-Za-z0-9_-]+", request_id):
         raise SystemExit(f"not a request ID: {request_id!r}")
-    return f'python -m helpdesk trail {request_id or f"""$(python -c "{LATEST}")"""}'
+    return f"python -m helpdesk trail {request_id}".rstrip()
 
 
 def main(argv=None) -> int:

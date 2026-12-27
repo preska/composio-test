@@ -13,8 +13,18 @@ from helpdesk.store import Store
 A, B, HR, IT = "E1010", "E1030", "E1005", "E1006"
 
 
-def make_world():
-    """Dry-run settings, an in-memory store, the roster and a gateway."""
+def rows(store, query, params=()):
+    """The rows of one query, as tuples."""
+    return [tuple(r.values()) for r in store._run(query, params)]
+
+
+def value(store, query, params=()):
+    """The first column of the first row."""
+    return rows(store, query, params)[0][0]
+
+
+def make_world(db_url):
+    """Dry-run settings, a store on the test database, the roster and a gateway."""
     s = load_settings(
         dry_run=True,
         record_sheets={A: "sheetA", B: "sheetB"},
@@ -24,7 +34,7 @@ def make_world():
         hr_approver=HR,
         it_approver=IT,
     )
-    store = Store(":memory:")
+    store = Store(db_url)
     ro = Roster()
     return s, store, ro, Gateway(s, store, ro)
 

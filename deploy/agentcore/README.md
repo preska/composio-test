@@ -6,11 +6,15 @@ tickets, and sends sensitive changes to a named person to approve.
 
 **What you need:** an AWS account and a Slack workspace where you can install apps.
 
+**What it costs:** a private PostgreSQL database and a NAT gateway run all the time, roughly $50 a
+month together in `us-west-2`, plus small charges for use. [Check the current
+prices](https://calculator.aws/), and [remove everything](#remove-everything) when you're done.
+
 **It is safe to try.** The bot starts in **dry run**: it answers, routes and asks for approval for
 real, but only logs the calls that would change a sheet or open a ticket. All employees are
 fictional. Composio, Google and GitHub accounts are needed only to [go live](#go-live-optional).
 
-![Hosted on AWS: Slack sends signed events to API Gateway; a Lambda function checks the signature and queues each request in SQS; a second Lambda function delivers them in order to one AgentCore session running the helpdesk, which checks the signature again, calls Claude on Amazon Bedrock and, when live, Composio, keeps its SQLite database on EFS, and replies to Slack directly.](architecture.svg)
+![Hosted on AWS: Slack sends signed events to API Gateway; a Lambda function checks the signature and queues each request in SQS; a second Lambda function delivers them in order to one AgentCore session running the helpdesk, which checks the signature again, calls Claude on Amazon Bedrock and, when live, Composio, keeps its state in a private Amazon RDS for PostgreSQL database, and replies to Slack directly.](architecture.svg)
 
 **Contents:** [Deploy](#deploy) · [Demo script](#demo-script) · [Go live](#go-live-optional) ·
 [Operate](#operate) · [Troubleshooting](#troubleshooting) · [Remove everything](#remove-everything) ·
@@ -24,7 +28,7 @@ Run every command from the repository root, in one terminal.
 
 - [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html),
   [Docker](https://docs.docker.com/get-started/get-docker/) (running) and Python 3.12+.
-- An AWS identity that may create IAM roles, Lambda, API Gateway, SQS, EFS, ECR, S3, Secrets
+- An AWS identity that may create IAM roles, VPC, RDS, Lambda, API Gateway, SQS, ECR, S3, Secrets
   Manager and AgentCore resources. In a sandbox account, `AdministratorAccess` is simplest.
 
 ```bash
@@ -40,7 +44,11 @@ Region, pick one that has both AgentCore and Claude Haiku 5.5 on Bedrock.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-agentcore.txt -e .
+docker compose up -d --wait
+.venv/bin/python -m helpdesk db init
 ```
+
+The last two commands start a local PostgreSQL, used only for the check in step 2.
 
 On an Intel or AMD Linux machine, let Docker build ARM images once:
 `docker run --privileged --rm tonistiigi/binfmt --install arm64`.
@@ -120,8 +128,8 @@ This creates AWS resources that are billed to your account until you
 deploy/agentcore/deploy.sh
 ```
 
-It builds the image, uploads it and creates the `northwind-helpdesk` stack. Allow several minutes:
-AWS prepares the runtime before it reports it ready. Then:
+It builds the image, uploads it, creates the `northwind-helpdesk` stack, and then creates the tables
+in the new database. The first time, allow 15 to 20 minutes, mostly for the database. Then:
 
 ```bash
 .venv/bin/python deploy/agentcore/manage.py check
@@ -192,7 +200,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -d '{}' \
 It prints `401`: refused.
 
 **Worth saying.** The bot runs in your own AWS account, with the model on Bedrock and no model API
-key. No instance runs while nobody is asking. To replay the script, just post the messages again.
+key. The database has no public address and no password in the bot, and the bot can add to the audit
+log but not change it. The bot itself stops when nobody is asking. To replay the script, just post the messages again.
 
 ## Go live (optional)
 
@@ -214,14 +223,14 @@ Live calls change real Google Sheets and open real GitHub issues.
 
 To return to dry run: `DRY_RUN=1 deploy/agentcore/deploy.sh`, then `manage.py restart`.
 
-`DRY_RUN`, `LIVE_USERS`, `MODEL_PROVIDERS`, `BEDROCK_*`, `HELPDESK_DB` and `AWS_*` inside the uploaded
-file are ignored; only `deploy.sh` sets them.
+`DRY_RUN`, `LIVE_USERS`, `MODEL_PROVIDERS`, `BEDROCK_*`, `DATABASE_*` and `AWS_*` inside the uploaded
+file are ignored; the stack sets them.
 
 ## Operate
 
 | To | Do |
 |---|---|
-| Release new code | `deploy.sh`, then `manage.py restart`. Settings you don't pass keep their value |
+| Release new code | `deploy.sh`, which also updates the tables, then `manage.py restart`. Settings you don't pass keep their value |
 | Change a Slack or Composio setting | `aws secretsmanager put-secret-value …` as above, then `manage.py restart` |
 | See one request | `manage.py trail slack_1700000000_000100` (the message's timestamp) |
 | Find failed requests | `manage.py failed`. Read their `trail` before redoing one by hand: a request that stopped midway is never retried, because it may already have changed something |
@@ -246,6 +255,8 @@ Logs are in CloudWatch: `/aws/bedrock-agentcore/runtimes/…` for the bot, and
 | `deploy.sh`: `Secret … is missing` | Do step 4 in the same Region as `AWS_REGION` |
 | `deploy.sh`: `exec format error` while building | Run the `binfmt` command in step 1 |
 | The stack fails | `aws cloudformation describe-stack-events --stack-name northwind-helpdesk --query "StackEvents[?contains(ResourceStatus,'FAILED')].[LogicalResourceId,ResourceStatusReason]" --output table`. After a failed first deploy, delete the stack before trying again |
+| `deploy.sh`: `The database migration failed` | Read the log of `MigrateFunction` in CloudWatch, then run `deploy.sh` again; it is safe to repeat |
+| `check` lists `database` | The migration hasn't run, or the runtime can't reach the database: run `deploy.sh` again and look for its migration line |
 | `check` returns `"ok": false` | Fix the settings it names in the secret, then `manage.py restart` |
 | Slack can't verify the URL | The signing secret is wrong or from another app. Correct it with `aws secretsmanager put-secret-value --secret-id northwind-helpdesk/slack-signing-secret --secret-string …`, wait 5 minutes for the relay to reload it, run `manage.py restart`, and try again |
 | No reply at all | Is the bot invited to the channel? Is Socket Mode off? Does `ReceiveFunction` log a request? |
@@ -257,12 +268,12 @@ Logs are in CloudWatch: `/aws/bedrock-agentcore/runtimes/…` for the bot, and
 
 ## Remove everything
 
-Deleting the stack keeps the audit log, so the first command notes its file system ID. **The last
-block deletes the audit log, the images and the secrets for good.**
+Deleting the stack keeps a final snapshot of the database, with the audit log. **The last block
+deletes that snapshot, the images and the secrets for good.**
 
 ```bash
-FS=$(aws cloudformation describe-stacks --stack-name northwind-helpdesk \
-  --query "Stacks[0].Outputs[?OutputKey=='FileSystemId'].OutputValue" --output text); echo "$FS"
+DB=$(aws cloudformation describe-stacks --stack-name northwind-helpdesk \
+  --query "Stacks[0].Outputs[?OutputKey=='DatabaseId'].OutputValue" --output text); echo "$DB"
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 
 aws cloudformation delete-stack --stack-name northwind-helpdesk
@@ -270,7 +281,10 @@ aws cloudformation wait stack-delete-complete --stack-name northwind-helpdesk
 ```
 
 ```bash
-aws efs delete-file-system --file-system-id "$FS"
+for snap in $(aws rds describe-db-snapshots --db-instance-identifier "$DB" --snapshot-type manual \
+  --query "DBSnapshots[].DBSnapshotIdentifier" --output text); do
+  aws rds delete-db-snapshot --db-snapshot-identifier "$snap"
+done
 aws ecr delete-repository --repository-name northwind-helpdesk --force
 aws s3 rb "s3://northwind-helpdesk-deploy-$ACCOUNT-$AWS_REGION" --force
 for s in env slack-signing-secret; do
@@ -278,7 +292,8 @@ for s in env slack-signing-secret; do
 done
 ```
 
-Automatic EFS backups stay in AWS Backup until they expire. Delete the Slack app at
+If the stack can't delete a subnet or security group, AgentCore is still releasing its network
+interface: wait a while and delete the stack again. Delete the Slack app at
 [api.slack.com/apps](https://api.slack.com/apps).
 
 ## How it works
@@ -299,8 +314,11 @@ The numbers match the diagram at the top.
 |---|---|
 | Slack HTTP events, not Socket Mode | AgentCore runs on request and stops when idle, so it can't hold a Socket Mode connection |
 | A queue in between | Slack wants an answer in 3 seconds; a cold start plus the agent takes longer |
-| One fixed session | One session is one microVM: a single process with one database writer, which approvals assume. Requests are handled one at a time |
-| EFS, not AgentCore session storage | Session storage is wiped on every update; the audit log and pending approvals must survive |
+| One fixed session | One session is one microVM and one process, so requests are handled one at a time and in order |
+| PostgreSQL on Amazon RDS, not AgentCore session storage | Session storage is wiped on every update; the audit log and pending approvals must survive |
+| Private subnets and a NAT gateway | The database gets no public address; the bot still reaches Slack, Bedrock and Composio |
+| IAM sign-in to the database | The bot has no database password to store, leak or rotate |
+| A separate migration function | Only it can read the administrator's password; the running bot can't change tables or the audit log |
 | Two secrets | The public function can read the signing secret but not the Composio key |
 
 Security details are in [`SECURITY.md`](../../SECURITY.md#hosted-on-amazon-bedrock-agentcore).
