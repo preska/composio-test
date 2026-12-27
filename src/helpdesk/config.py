@@ -129,8 +129,7 @@ class Settings:
     database_url: str = field(default=_env("DATABASE_URL") or LOCAL_DATABASE_URL, repr=False)
     database_auth: str = _env("DATABASE_AUTH", "password").lower()
 
-    # Replay maps every sample employee onto one of the connected test accounts
-    # (assignment: "map each employee ID to one of your test accounts").
+    # Replay maps every sample employee onto one of the connected test accounts.
     employee_a: str = _env("EMPLOYEE_A_ID", "E1010")
     employee_b: str = _env("EMPLOYEE_B_ID", "E1030")
     map_identities: bool = False
