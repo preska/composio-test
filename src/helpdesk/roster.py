@@ -69,7 +69,7 @@ class Roster:
         if row and env.slack_handle and row["slack_handle"].lower() != env.slack_handle.lower():
             row = None
         if row and row.get("status", "Active") != "Active":
-            row = None  # leavers lose the helpdesk the moment the roster says so
+            row = None  # leavers lose the helpdesk once the roster (read at startup) says so
         env.employee = dict(row) if row else None
         return env
 

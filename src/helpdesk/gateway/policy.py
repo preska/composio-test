@@ -5,7 +5,7 @@ goes. The agent never chooses its own route. The first rule that applies wins:
 
   human_review              sensitive, the sender can't be verified, or the model
                             classifier can't be reached: the loop starts
-                            paused at an approval item; no model runs until it's decided
+                            paused at an approval item; no agent runs until it's decided
   workflow:address_change   the rules and the model both say address_change: fixed code runs
   workflow:onboarding       both say onboarding: fixed code gives the People team and IT
                             their tasks

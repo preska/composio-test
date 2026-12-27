@@ -48,9 +48,9 @@ class _MisbehavingModel:
 
 
 # (request ID or None, employee, text or None, what it shows, scripted agent turns or None).
-# One case per route, then the agent's failure cases.
+# The main routes, then the agent's failure cases.
 DEMOS = [
-    ("req_006", None, None, "address change: fixed workflow, run as the employee, no model", None),
+    ("req_006", None, None, "address change: fixed workflow, run as the employee, no agent", None),
     (
         None,
         "E1026",
@@ -459,7 +459,7 @@ def cmd_revoke(args) -> int:
     for a in items:
         print(f"{a.id}  {a.toolkit.slug:<14} {a.status}")
     if not args.yes:
-        print("Dry run. Re-run with --yes to delete these connections (and revoke their tokens).")
+        print("Dry run. Re-run with --yes to delete these connections and ask Composio to revoke their tokens.")
         return 0
     settings = load_settings()
     store = Store(settings.database_url, settings.database_auth)
@@ -473,6 +473,7 @@ def cmd_revoke(args) -> int:
             toolkit=a.toolkit.slug,
         )
         print(f"deleted {a.id}")
+    print("Tokens are revoked in the background; see the result in the Composio dashboard.")
     return 0
 
 
@@ -565,7 +566,7 @@ def main(argv=None) -> int:
     t = sub.add_parser("trail", help="the audit record of one request")
     t.add_argument("request_id", nargs="?", help="default: the latest request")
     t.add_argument("--replay", action="store_true", help="read the replay database")
-    sub.add_parser("demo", help="one request per route, then the agent's failure cases")
+    sub.add_parser("demo", help="the main routes, then the agent's failure cases")
     sub.add_parser("routing-demo", help="how requests are classified and which agent gets them")
     d = sub.add_parser("db", help="create or update the PostgreSQL databases and roles")
     d.add_argument("action", choices=["init"])

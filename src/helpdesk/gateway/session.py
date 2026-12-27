@@ -11,7 +11,7 @@ through these methods:
   fail()          the safe outcome when the model can't be reached
 
 The gateway itself uses run_workflow() for the workflow route and pause_for_approval()
-for the human-review route: those requests never reach the model before a decision.
+for the human-review route: those requests never reach the agent before a decision.
 """
 
 from __future__ import annotations
@@ -248,8 +248,8 @@ class Session:
         return self._result(Reply("thread", CLARIFY_REPLY), "asked for more detail", policy.CLARIFY)
 
     def pause_for_approval(self, reason: str) -> Result:
-        """Create the approval item and save a paused run with it. Nothing reaches the
-        model until the approver decides; Gateway.resume() then starts the loop."""
+        """Create the approval item and save a paused run with it. The agent
+        doesn't start until the approver decides; Gateway.resume() then starts the loop."""
         from .. import approvals
 
         aid, reply, prop = approvals.intake(

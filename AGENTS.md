@@ -35,7 +35,7 @@ python3 -m venv .venv
 chmod 600 .env                                   # owner-only, before any secret goes in
 docker compose up -d --wait                      # PostgreSQL on 127.0.0.1:5433; needs Docker running
 .venv/bin/python -m helpdesk db init             # databases, roles and tables; safe to repeat
-.venv/bin/pytest                                 # expect "237 passed", no accounts needed
+.venv/bin/pytest                                 # expect "238 passed", no accounts needed
 ```
 
 **STOP** if tests fail. If Docker isn't available, ask the operator for a PostgreSQL 16+ server; they
@@ -53,7 +53,7 @@ reports missing credentials, ask the operator to run `ant auth login` or to
 put `ANTHROPIC_API_KEY` in `.env` themselves, then run the check again. Then:
 
 ```bash
-.venv/bin/python -m helpdesk demo                # one request per route, dry run, ~30 s
+.venv/bin/python -m helpdesk demo                # main routes and failure cases, dry run, ~30 s
 .venv/bin/python -m helpdesk replay              # 100 sample requests
 ```
 

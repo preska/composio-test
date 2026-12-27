@@ -85,7 +85,7 @@ class Gateway(Access):
     # ---------------------------------------------------------------- open
     def open(self, env: Envelope) -> Session | Result:
         """Identity check, screening and routing. Returns a session for the agent
-        route; the human-review and workflow routes finish here, without the model."""
+        route; the human-review and workflow routes finish here, without the agent."""
         from .. import approvals
 
         self.roster.enrich(env)

@@ -81,11 +81,13 @@ def get_record(s: Session, args: dict) -> dict:
         return {"error": "field not available"}
     employee_id = (args.get("employee_id") or env.employee_id).strip().upper()
     try:
-        # Always runs as the requester; the target sheet comes from the model.
+        # Always runs as the requester; the target sheet comes from the model, so only the
+        # requester's own is allowed, even for the Head of People.
         r = gw.call(
             acting_user=env.employee_id,
             tool=READ,
             request_id=env.request_id,
+            own_record_only=True,
             args={"spreadsheet_id": gw.s.record_sheet_for(employee_id), "range": "A1:Z2"},
         )
     except GatewayDenied as e:

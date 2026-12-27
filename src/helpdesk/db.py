@@ -7,7 +7,7 @@ Three roles, so that no part of the running helpdesk is a database administrator
                     state; may add to the audit log but not change or delete it; no DDL
   helpdesk_auditor  read-only, no login; grant it to people who review the log
 
-The model has no database access at all. It sees three gateway tools, and the gateway
+The model has no database access at all. It sees at most four gateway tools, and the gateway
 code runs the fixed, parameterized statements in store.py.
 """
 

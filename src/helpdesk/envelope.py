@@ -9,7 +9,7 @@ from typing import Any, Literal
 @dataclass
 class Envelope:
     request_id: str
-    source: str  # "replay" | "slack"
+    source: str  # "replay" | "slack" | "cli" | "demo"
     channel: str
     employee_id: str  # who sent it; also their Composio user ID
     slack_handle: str

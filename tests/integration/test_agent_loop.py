@@ -25,6 +25,21 @@ def test_agent_cannot_read_another_employees_record(setup):
     assert [tuple(x) for x in denied] == [(A, "denied")]  # ran as the requester, and was refused
 
 
+def test_agent_does_not_get_the_head_of_peoples_wider_access(setup):
+    s, store, ro, gw = setup
+    sheet = {"spreadsheet_id": s.record_sheet_for(B), "range": "A1:Z2"}
+    gw.authorize(HR, "GOOGLESHEETS_VALUES_GET", sheet, None)  # policy 2, used for approvals
+    llm = ScriptedModel(
+        tool_call("get_record", employee_id=B, field="location"),
+        say("I can't share that."),
+        final("answered", "I can only look up your own record."),
+    )
+    llm.classify = ("record_question", False)
+    r = run(gw, llm, "where is E1030 based?", emp=HR)
+    assert r.detail["refused"] == [f"get_record({B}, location)"]
+    assert [tuple(x) for x in rows(store, "SELECT acting_user, status FROM tool_calls")] == [(HR, "denied")]
+
+
 def test_agent_reads_own_record_and_replies_by_dm(setup):
     s, store, ro, gw = setup
     llm = ScriptedModel(

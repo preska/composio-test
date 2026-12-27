@@ -5,7 +5,7 @@ Northwind employee ID or the ticket service user). The gateway decides, in code
 and not in a prompt, whether that identity may make that call:
 
   employee     read own record sheet; write only the home_address cell of it
-  HR approver  read any sheet; write the master sheet only for a call that is
+  HR approver  read any record, for approvals only, not through the agent; write the master sheet only for a call that is
                listed in an approval that they themselves approved
   ticket_bot   create issues in the configured repo, nothing else
 
@@ -82,7 +82,9 @@ class Access:
         self._roster_ids = [r["employee_id"] for r in roster.rows]
 
     # ---------------------------------------------------------------- policy
-    def authorize(self, acting_user: str, tool: str, args: dict, approval_id: str | None) -> None:
+    def authorize(
+        self, acting_user: str, tool: str, args: dict, approval_id: str | None, own_record_only: bool = False
+    ) -> None:
         s = self.s
         sheet = args.get("spreadsheet_id", "")
         is_employee = acting_user in self.roster.by_id
@@ -103,7 +105,8 @@ class Access:
         if tool == READ:
             if sheet == s.record_sheet_for(acting_user):
                 return
-            if acting_user == s.hr_approver and (sheet == s.master_sheet or s.owner_of_record_sheet(sheet)):
+            # The agent never gets the Head of People's wider access, only their own record.
+            if not own_record_only and acting_user == s.hr_approver and (sheet == s.master_sheet or s.owner_of_record_sheet(sheet)):
                 return  # policy 2: the People team can view every record
             raise GatewayDenied(f"{acting_user} may not read sheet {sheet}")
 
@@ -144,9 +147,10 @@ class Access:
         args: dict,
         request_id: str | None,
         approval_id: str | None = None,
+        own_record_only: bool = False,
     ) -> ToolResult:
         try:
-            self.authorize(acting_user, tool, args, approval_id)
+            self.authorize(acting_user, tool, args, approval_id, own_record_only)
         except GatewayDenied as e:
             self.store.log_tool_call(
                 request_id=request_id,
