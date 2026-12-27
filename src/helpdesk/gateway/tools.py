@@ -4,6 +4,7 @@ The model supplies arguments; code decides the identity a call runs as and write
 text that leaves the system:
 
   get_record               read one field of a record, always as the requester (GOOGLESHEETS_VALUES_GET)
+  get_pto_balance          MOCK: the requester's PTO days left, from sample data (no Composio call)
   open_it_ticket           file an IT ticket as ticket_bot; the model picks a category,
                            code writes the text (GITHUB_CREATE_AN_ISSUE)
   hand_off_to_people_team  create a review item for the Head of People (no Composio call)
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .. import mocks
 from .access import ISSUE, READ, GatewayDenied, values_to_records
 
 if TYPE_CHECKING:
@@ -47,6 +49,12 @@ SCHEMAS = {
             "field": {"type": "string", "enum": READABLE_FIELDS},
         },
         ["employee_id", "field"],
+    ),
+    "get_pto_balance": _fn(
+        "get_pto_balance",
+        "How many PTO days the requesting employee has left this year.",
+        {},
+        [],
     ),
     "open_it_ticket": _fn(
         "open_it_ticket",
@@ -91,6 +99,15 @@ def get_record(s: Session, args: dict) -> dict:
     if fld == "manager_id" and value:
         value = f"{gw.roster.full_name(value)} ({value})"
     return {fld: value}
+
+
+def get_pto_balance(s: Session, args: dict) -> dict:
+    """Takes no employee ID, so it can only ever be about the requester."""
+    days = mocks.pto_days_left(s.env.employee_id)
+    if days is None:
+        return {"error": "no PTO balance on file"}
+    s.facts.own_record_read = True
+    return {"pto_days_left": days, "source": "mock HR system"}
 
 
 def open_it_ticket(s: Session, args: dict) -> dict:
@@ -150,6 +167,7 @@ def hand_off(s: Session, question: str, note: str) -> dict:
 
 ALLOWED = {
     "get_record": get_record,
+    "get_pto_balance": get_pto_balance,
     "open_it_ticket": open_it_ticket,
     "hand_off_to_people_team": lambda s, a: hand_off(
         s, a.get("question") or s.env.text, "policy not covered; agent did not guess"

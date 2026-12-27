@@ -1,10 +1,12 @@
 """Approval items: who approves, what runs, and what never runs."""
 
+from dataclasses import replace
+
 import pytest
 from support import HR, IT, mk, rows, value
 
 from helpdesk import approvals
-from helpdesk.gateway import READ, WRITE, GatewayDenied
+from helpdesk.gateway import READ, WRITE, GatewayDenied, ToolResult
 
 
 def test_manager_change_runs_as_approver_and_only_after_approval(env):
@@ -76,3 +78,33 @@ def test_approver_cannot_approve_own_offboarding(env):
     assert prop.subject == HR
     with pytest.raises(approvals.ApprovalError):
         approvals.decide(aid, HR, True, gw, store)
+
+
+class _Sheet:
+    """The live master sheet: one row, or a failed read."""
+
+    def __init__(self, row):
+        self.row, self.calls = row, []
+
+    def execute(self, user, tool, args):
+        self.calls.append((user, tool, args["range"]))
+        return ToolResult(self.row is not None, {"values": [self.row or []]}, "live", error=None if self.row else "down")
+
+
+@pytest.mark.parametrize(
+    "title,note", [("Lead Engineer", False), (None, True), ("someone else", True)], ids=["live", "unreadable", "moved"]
+)
+def test_the_card_shows_the_live_value(env, title, note):
+    s, store, ro, gw = env
+    marcus = next(r for r in ro.rows if ro.full_name(r["employee_id"]) == "Marcus Kim")
+    row = None if title is None else [*list(marcus.values())[:6], title]
+    if title == "someone else":
+        row[0] = "E1001"
+    gw.s = replace(s, dry_run=False, live_users=frozenset({HR}))
+    gw.executor = sheet = _Sheet(row)
+    e = mk("Please update Marcus Kim's title to Staff Engineer", emp="E1026")
+    _, _, prop = approvals.intake(e, "title_change", gw, store)
+    shown = marcus["title"] if note else title
+    assert f"from {shown!r} to 'Staff Engineer'" in prop.summary
+    assert any("couldn't be read" in n for n in prop.notes) is note
+    assert [(u, t) for u, t, _ in sheet.calls] == [(HR, READ)] and ":" in sheet.calls[0][2]  # one row, read only

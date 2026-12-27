@@ -7,7 +7,7 @@ import json
 import sys
 from datetime import UTC, datetime
 
-from . import approvals
+from . import approvals, panel
 from .adapters import replay as replay_adapter
 from .config import ROOT, ConfigError, env_source, load_settings, rel
 from .llm import ModelNotConfigured
@@ -279,6 +279,48 @@ def cmd_demo(args) -> int:
     return 0
 
 
+# The routing demo: what is asked, which method should classify it, and who should handle it.
+# A pair is a question and the employee's answer to the helpdesk's clarifying question.
+ROUTING_DEMOS = [
+    ("What's our PTO policy?", "Rules", "HR Agent"),
+    ("How many vacation days do I have?", "Rules", "HR Agent"),
+    ("My VPN is not connecting", "Rules", "IT Agent"),
+    ("I need access to Salesforce", "Rules", "IT Agent"),
+    ("My computer is acting weird", "LLM", "IT Agent"),
+    ("I need help preparing for a new employee joining", "LLM", "HR + IT"),
+    ("My laptop is broken, and how many PTO days do I get?", "LLM", "HR Agent + IT Agent"),
+    ("Can you help me?", "LLM", "Clarifying question"),
+    (("Can you help me?", "I can't get into my email"), "LLM", "IT Agent"),
+    ("Please update my job title to Senior Account Executive", "Rules", "Human review"),
+]
+
+
+def cmd_routing_demo(args) -> int:
+    """Each request with its classification, the agent chosen for it and the reply. Dry run."""
+    from .envelope import Envelope
+
+    settings = load_settings(dry_run=True)
+    store = Store(settings.demo_database_url, settings.database_auth)
+    store.reset()
+    hd = Helpdesk(settings, store)
+    emp = hd.roster.get("E1010")
+    assert emp
+    wrong = 0
+    for i, (said, method, target) in enumerate(ROUTING_DEMOS, 1):
+        text = said if isinstance(said, str) else "\n".join(said)
+        env = Envelope(
+            f"routing_{i}", "demo", "#ask-hr-it", "E1010", emp["slack_handle"], "2026-12-15T10:00:00-08:00", text
+        )
+        env.follow_up = text != said
+        o = hd.handle(env)
+        got = (o.detail["classification"]["method"], " + ".join(o.detail["routing"]["target_agents"]))
+        ok = got == (method, target)
+        wrong += not ok
+        print(f"\n[{i}] {'ok' if ok else f'UNEXPECTED, wanted {method}, {target}'}\n{panel.render(env, o)}")
+    print(f"\n{len(ROUTING_DEMOS) - wrong}/{len(ROUTING_DEMOS)} routed as expected")
+    return 1 if wrong else 0
+
+
 def cmd_ask(args) -> int:
     """One message in, one reply out: the bot without Slack. Dry-run unless
     --live, and live only for identities in LIVE_USERS."""
@@ -298,16 +340,16 @@ def cmd_ask(args) -> int:
         args.actor,
         emp["slack_handle"] if emp else "",
         datetime.now().astimezone().isoformat(timespec="seconds"),
-        args.text,
+        f"{args.after}\n{args.text}" if args.after else args.text,
+        follow_up=bool(args.after),
     )
     o = hd.handle(env)
     for c in store.trail(rid)["tool_calls"]:
         print(f"tool: {c['tool']} as {c['acting_user']} [{c['mode']}] {c['status']} {c['error'] or ''}")
-    print(f"route: {o.route} | category: {o.category}{'*' if o.sensitive else ''} | {o.result}")
+    print(f"route: {o.route} | category: {o.category}{'*' if o.sensitive else ''}")
     if o.approval_id:
         print(f"approval: {o.approval_id}")
-    if o.reply:
-        print(f"reply ({o.reply.visibility}): {o.reply.text}")
+    print(panel.render(env, o))
     return 0
 
 
@@ -524,11 +566,13 @@ def main(argv=None) -> int:
     t.add_argument("request_id", nargs="?", help="default: the latest request")
     t.add_argument("--replay", action="store_true", help="read the replay database")
     sub.add_parser("demo", help="one request per route, then the agent's failure cases")
+    sub.add_parser("routing-demo", help="how requests are classified and which agent gets them")
     d = sub.add_parser("db", help="create or update the PostgreSQL databases and roles")
     d.add_argument("action", choices=["init"])
     k = sub.add_parser("ask", help="one request without Slack; dry run unless --live")
     k.add_argument("--as", dest="actor", required=True)
     k.add_argument("--live", action="store_true")
+    k.add_argument("--after", help="the employee's earlier message, when this one answers a clarifying question")
     k.add_argument("text")
     rp = sub.add_parser("report", help="write the results report from a saved replay")
     rp.add_argument("--from", dest="source", default="data/replay_latest.json")
@@ -562,6 +606,7 @@ def main(argv=None) -> int:
         "approvals": cmd_approvals,
         "trail": cmd_trail,
         "demo": cmd_demo,
+        "routing-demo": cmd_routing_demo,
         "db": cmd_db,
         "check": cmd_check,
         "connections": cmd_connections,

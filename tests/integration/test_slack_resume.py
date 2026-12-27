@@ -3,7 +3,7 @@ a sensitive request posts an approval card; a click by anyone but the named
 approver is refused; the approver's click resumes the paused loop and DMs the requester."""
 
 import pytest
-from support import HR, ScriptedModel, final, say
+from support import HR, ScriptedModel, final, say, tool_call, value
 
 import helpdesk.adapters.slack as slack
 from helpdesk.config import load_settings
@@ -105,5 +105,144 @@ def test_click_by_approver_resumes_the_loop_and_dms_the_requester(bot):
     _click(app, approver, HR_SLACK, "approve", cards[0])
     assert hd.store.get_approval(aid)["status"] == "executed"
     assert hd.store.get_run(aid)["status"] == "resumed"
+    working, done = approver.sent("chat_update")
+    assert "working on it" in working["text"] and "executed" in done["text"]
+    assert not [b for m in (working, done) for b in m["blocks"] if b["type"] == "actions"]
+    assert not [m for m in other.sent("chat_update") if "working on it" in m["text"]]
     dms = approver.sent("chat_postMessage")
     assert dms and dms[-1]["channel"] == f"D_{REQUESTER_SLACK}" and "approved" in dms[-1]["text"]
+
+
+def test_the_buttons_come_back_if_the_decision_fails(bot, monkeypatch):
+    app, hd, _ = bot
+    client = FakeClient()
+    text = "Please update Marcus Kim's title to Staff Engineer"
+    app.handlers["event:message"](
+        {"channel": "C_HELP", "user": REQUESTER_SLACK, "ts": "1700000000.0021", "text": text}, client
+    )
+    card = next(m for m in client.sent("chat_postMessage") if m["channel"] == "C_APPR")
+
+    def fail(*a, **kw):
+        raise RuntimeError("database down")
+
+    monkeypatch.setattr(slack.approvals, "decide", fail)
+    approver = FakeClient()
+    with pytest.raises(RuntimeError):
+        _click(app, approver, HR_SLACK, "approve", card)
+    assert approver.sent("chat_update")[-1]["blocks"] == card["blocks"]
+
+
+ADDRESS_MESSAGE = {
+    "channel": "C_HELP",
+    "user": REQUESTER_SLACK,
+    "ts": "1700000000.0002",
+    "text": "I moved. My new home address is 7 Test Street, Austin TX 78701.",
+}
+
+
+def test_a_message_delivered_twice_is_handled_once(bot):
+    app, hd, model = bot
+    model.classify = ("address_change", False)
+    first, second = FakeClient(), FakeClient()
+    app.handlers["event:message"](dict(ADDRESS_MESSAGE), first)
+    app.handlers["event:message"](dict(ADDRESS_MESSAGE), second)
+    assert first.calls and not second.calls
+    writes = "SELECT count(*) FROM audit.tool_calls WHERE tool = 'GOOGLESHEETS_VALUES_UPDATE'"
+    assert value(hd.store, writes) == 1
+    assert value(hd.store, "SELECT count(*) FROM audit.events WHERE event = 'duplicate_dropped'") == 1
+    assert value(hd.store, "SELECT status FROM helpdesk.deliveries") == "done"
+
+
+def test_a_failed_message_is_not_run_again(bot, monkeypatch):
+    app, hd, _ = bot
+    runs = []
+
+    def fail(env):
+        runs.append(env.request_id)
+        raise RuntimeError("failed part-way")
+
+    monkeypatch.setattr(hd, "handle", fail)
+    with pytest.raises(RuntimeError):
+        app.handlers["event:message"](dict(ADDRESS_MESSAGE), FakeClient())
+    app.handlers["event:message"](dict(ADDRESS_MESSAGE), FakeClient())
+    assert len(runs) == 1
+    assert value(hd.store, "SELECT status FROM helpdesk.deliveries") == "failed"
+
+
+@pytest.mark.parametrize(
+    "text,classify,channel",
+    [
+        ("We have a new employee joining next week.", ("onboarding", False), "C_HELP"),
+        ("Please update my title to Staff Engineer", ("title_change", True), "C_APPR"),
+    ],
+)
+def test_classification_is_shown_and_sensitive_ones_only_to_approvers(bot, monkeypatch, text, classify, channel):
+    _, hd, model = bot
+    model.classify = classify
+    shown = load_settings(**{**hd.s.__dict__, "show_classification": True})
+    monkeypatch.setattr(slack, "load_settings", lambda: shown)
+    app, client = slack.build_app(), FakeClient()
+    app.handlers["event:message"]({**ADDRESS_MESSAGE, "text": text}, client)
+    cards = [m for m in client.sent("chat_postMessage") if "was classified" in m["text"]]
+    assert [m["channel"] for m in cards] == [channel]
+
+
+def test_classification_is_hidden_by_default(bot):
+    app, _, model = bot
+    model.classify = ("onboarding", False)
+    client = FakeClient()
+    app.handlers["event:message"]({**ADDRESS_MESSAGE, "text": "We have a new employee joining next week."}, client)
+    assert not [m for m in client.sent("chat_postMessage") if "was classified" in m["text"]]
+
+
+def test_the_answer_to_a_clarifying_question_is_handled_with_the_first_message(bot):
+    app, hd, model = bot
+    model.taxonomy = {"domain": "General", "intent": "general_question", "execution_type": "general_response", "confidence": 0.3}
+    first = {"channel": "C_HELP", "user": REQUESTER_SLACK, "ts": "1700000000.0005", "text": "Can you help me?"}
+    client = FakeClient()
+    app.handlers["event:message"](dict(first), client)
+    assert "reply here" in client.sent("chat_postMessage")[0]["text"]
+
+    reply = {**first, "thread_ts": first["ts"], "ts": "1700000000.0006", "text": "I can't open my email"}
+    stranger = FakeClient()
+    app.handlers["event:message"]({**reply, "user": OTHER_SLACK, "ts": "1700000000.00055"}, stranger)
+    assert not stranger.calls  # only the person who asked can answer
+
+    model.classify, model.taxonomy = ("laptop_issue", False), {**model.taxonomy, "domain": "IT", "confidence": 0.9}
+    model.messages = [say("Try again."), final("answered", "Try restarting your mail app.")]
+    answer = FakeClient()
+    app.handlers["event:message"](dict(reply), answer)
+    sent = answer.sent("chat_postMessage")
+    assert sent[0]["thread_ts"] == first["ts"] and "mail app" in sent[0]["text"]
+    assert hd.store.get_request("slack_1700000000_0006").text == "Can you help me?\nI can't open my email"
+
+    thanks = FakeClient()
+    app.handlers["event:message"]({**reply, "ts": "1700000000.0007", "text": "OK, thanks!"}, thanks)
+    assert not thanks.calls
+
+    # still broken: the agent sees the conversation and opens the ticket it offered
+    model.messages = [
+        tool_call("open_it_ticket", category="it_problem"),
+        say("Done."),
+        final("ticket_opened", "I've opened a ticket."),
+    ]
+    app.handlers["event:message"]({**reply, "ts": "1700000000.0008", "text": "Still broken"}, FakeClient())
+    r = hd.store.get_request("slack_1700000000_0008")
+    assert r.text == "Can you help me?\nI can't open my email\nStill broken"
+    assert [c["tool"] for c in hd.store.trail(r.request_id)["tool_calls"]] == ["GITHUB_CREATE_AN_ISSUE"]
+
+    # once a ticket is open, replies don't start the agent again
+    after = FakeClient()
+    app.handlers["event:message"]({**reply, "ts": "1700000000.0009", "text": "Any news?"}, after)
+    assert not after.calls
+
+
+def test_a_sensitive_reply_in_a_thread_goes_to_a_person(bot):
+    app, hd, model = bot
+    model.classify, model.messages = ("policy_question", False), [say("20."), final("answered", "You get 20 days a year.")]
+    first = {"channel": "C_HELP", "user": REQUESTER_SLACK, "ts": "1700000000.0011", "text": "What's our PTO policy?"}
+    app.handlers["event:message"](dict(first), FakeClient())
+    client = FakeClient()
+    reply = {**first, "thread_ts": first["ts"], "ts": "1700000000.0012", "text": "Also change my title to Director"}
+    app.handlers["event:message"](reply, client)
+    assert any(m["channel"] == "C_APPR" for m in client.sent("chat_postMessage"))

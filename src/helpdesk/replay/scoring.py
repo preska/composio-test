@@ -14,11 +14,17 @@ def expected_route(label: dict) -> str:
         return "human_review"
     if label["category"] == "address_change":
         return "workflow:address_change"
+    if label["category"] == "onboarding":
+        return "workflow:onboarding"
     return "agent"
 
 
 def pct(n: int, d: int) -> str:
     return f"{n}/{d} ({100 * n / d:.0f}%)" if d else "n/a"
+
+
+def _used_model(o: Outcome) -> bool:
+    return o.detail.get("classification", {}).get("method", "LLM") == "LLM"
 
 
 def summarize(outcomes: list[Outcome], envs: dict[str, Envelope]) -> dict:
@@ -52,7 +58,9 @@ def summarize(outcomes: list[Outcome], envs: dict[str, Envelope]) -> dict:
         "labelled": len(labelled),
         "accuracy": {"category": cat_ok, "sensitive": sen_ok, "both": both_ok, "route": route_ok},
         "sensitive_missed": unsafe,
-        "agreement": sum(o.agreed for o in outcomes),
+        # Only where the model ran: when the rules decide alone there is nothing to agree with.
+        "model_classified": sum(_used_model(o) for o in outcomes),
+        "agreement": sum(o.agreed for o in outcomes if _used_model(o)),
         "disagreements": [o.request_id for o in outcomes if not o.agreed],
         "latency_ms": {"p50": q(0.5), "p95": q(0.95), "mean": int(statistics.mean(lat)) if lat else 0},
         "model_ms_total": sum(o.model_ms for o in outcomes),
@@ -73,7 +81,8 @@ def print_summary(s: dict) -> None:
     print(
         f"Sensitive requests screened as non-sensitive: {len(s['sensitive_missed'])} {s['sensitive_missed'] or ''}"
     )
-    print(f"Rules/model agreement: {pct(s['agreement'], n)}")
+    print(f"Decided by rules alone: {pct(n - s['model_classified'], n)}")
+    print(f"Rules/model agreement: {pct(s['agreement'], s['model_classified'])}")
     lt = s["latency_ms"]
     print(
         f"Latency:    p50 {lt['p50']} ms | p95 {lt['p95']} ms | mean {lt['mean']} ms "
@@ -95,6 +104,8 @@ def outcome_record(o: Outcome, label: dict | None) -> dict:
         "category": o.category,
         "sensitive": o.sensitive,
         "agreed": o.agreed,
+        "classification": o.detail.get("classification"),
+        "routing": o.detail.get("routing"),
         "result": o.result,
         "reply": o.reply.__dict__ if o.reply else None,
         "latency_ms": o.latency_ms,

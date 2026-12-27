@@ -58,6 +58,7 @@ class ChatResult:
     prompt_tokens: int
     output_tokens: int
     cached: bool
+    model: str = ""  # the model that answered, as the API names it
 
 
 def _strict(schema: dict) -> dict:
@@ -317,7 +318,14 @@ class Claude:
             if hit:
                 resp, ms = hit
                 return self._count(
-                    ChatResult(resp["message"], ms, resp.get("prompt_tokens", 0), resp.get("output_tokens", 0), True)
+                    ChatResult(
+                        resp["message"],
+                        ms,
+                        resp.get("prompt_tokens", 0),
+                        resp.get("output_tokens", 0),
+                        True,
+                        resp.get("model", ""),
+                    )
                 )
 
         t0 = time.monotonic()
@@ -331,7 +339,12 @@ class Claude:
         content = [b.to_dict(mode="json") for b in r.content]
         u = r.usage
         prompt_tokens = (u.input_tokens or 0) + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0)
-        resp = {"message": from_claude(content), "prompt_tokens": prompt_tokens, "output_tokens": u.output_tokens or 0}
+        resp = {
+            "message": from_claude(content),
+            "prompt_tokens": prompt_tokens,
+            "output_tokens": u.output_tokens or 0,
+            "model": r.model,
+        }
         if self.use_cache and self.store is not None:
             self.store.cache_put(key, resp, ms)
-        return self._count(ChatResult(resp["message"], ms, prompt_tokens, resp["output_tokens"], False))
+        return self._count(ChatResult(resp["message"], ms, prompt_tokens, resp["output_tokens"], False, r.model))

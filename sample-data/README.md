@@ -6,6 +6,7 @@ Northwind is a fictional company. Every name, address and number here is made up
 
 - `requests.jsonl`: 100 Slack messages sent to the #ask-hr-it channel in December 2026, one JSON object per line.
 - `employees.csv`: Northwind's employee roster (60 people). Use it as the HR system of record, for example by loading it into a Google Sheet.
+- `pto_balances.csv`: PTO days left for each full-time employee. Mock data for the prototype, in place of an HR system.
 - `README.md`: this file, with Northwind's HR and IT policies.
 
 ## Request format

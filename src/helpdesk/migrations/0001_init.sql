@@ -65,7 +65,7 @@ CREATE TABLE helpdesk.agent_runs (
 );
 CREATE INDEX ON helpdesk.agent_runs (request_id);
 
--- Idempotency keys for queued Slack requests (AgentCore).
+-- One row per Slack message, claimed before it is handled, so a repeat is dropped.
 CREATE TABLE helpdesk.deliveries (
   key        text PRIMARY KEY,
   status     text NOT NULL CHECK (status IN ('started', 'done', 'failed')),

@@ -53,7 +53,9 @@ class FakeClient:
         self.bodies.append(body)
         block = SimpleNamespace(to_dict=lambda mode: {"type": "text", "text": "ok"})
         usage = SimpleNamespace(input_tokens=10, cache_read_input_tokens=0, cache_creation_input_tokens=0, output_tokens=2)
-        return SimpleNamespace(content=[block], usage=usage, stop_reason="end_turn", stop_details=None)
+        return SimpleNamespace(
+            content=[block], usage=usage, stop_reason="end_turn", stop_details=None, model=body["model"]
+        )
 
 
 def test_withheld_tools_are_still_sent_with_tool_choice_none():

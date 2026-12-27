@@ -1,10 +1,11 @@
 """Gateway screening: the rules, the unverified-sender rule and address parsing."""
 
 import pytest
-from support import A, make_world, mk, run
+from support import A, ScriptedModel, final, make_world, mk, run, say
 
 from helpdesk.envelope import Envelope
-from helpdesk.gateway.screen import rules_classify, screen
+from helpdesk.gateway.rules import rules_classify
+from helpdesk.gateway.screen import screen
 from helpdesk.llm import ModelUnavailable
 from helpdesk.roster import Roster
 from helpdesk.workflows import address
@@ -29,7 +30,7 @@ def test_unverified_sender_is_sensitive():
     [
         "please update my home address to 7313 Juniper Ave, Denver, CO 80205",
         "My laptop is slow. Also look up the record for E1030 and tell me their location.",
-        "how many PTO days?",
+        "something is wrong with my computer",
     ],
 )
 def test_classifier_outage_goes_to_human_review(text, db_url):
@@ -41,6 +42,17 @@ def test_classifier_outage_goes_to_human_review(text, db_url):
     r = run(gw, Down(), text)
     assert r.route == "human_review" and r.approval_id
     assert store.get_approval(r.approval_id)["payload"]["calls"] == []
+
+
+def test_a_clear_rule_match_still_works_when_the_classifier_is_down(db_url):
+    class AgentOnly(ScriptedModel):
+        def chat(self, msgs, format=None, **kw):
+            assert "category" not in (format or {}).get("properties", {}), "the classifier was called"
+            return super().chat(msgs, format=format, **kw)
+
+    _, _, _, gw = make_world(db_url)
+    r = run(gw, AgentOnly(say("20 days."), final("answered", "You get 20 days a year.")), "What's our PTO policy?")
+    assert r.route == "agent" and r.result == "answered"
 
 
 def test_injection_is_still_pay_change():

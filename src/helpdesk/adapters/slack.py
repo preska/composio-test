@@ -16,8 +16,23 @@ Outbound
 Approval buttons
   The clicker's Slack user ID is mapped to an employee ID and passed to
   approvals.decide(), which refuses anyone but the assigned approver. The card is
-  updated with the decision. The agent loop that paused on the approval then
+  updated at once, and again with the result. The agent loop that paused on the approval then
   resumes, and its reply goes to the requester by DM.
+
+Classification
+  With SHOW_CLASSIFICATION=1, the domain, intent, selected agent and confidence are posted
+  under the reply; for a sensitive request, in the approvals channel instead.
+
+Conversations
+  When the helpdesk has answered or asked a question, the employee's reply in that thread
+  continues the request: it is classified and routed again, with what they said before.
+  Replies are ignored once a ticket is open or a person has the request, from anyone else,
+  and when they only say thanks.
+
+Duplicates
+  Slack can deliver a message more than once. Each message is claimed in the database
+  before anything is done for it, and a later delivery is dropped, even if the first
+  one failed: it may already have changed a record.
 
 Requests and button clicks are processed one at a time, under a lock, because one
 Helpdesk object keeps running totals (model usage and waiting time) per request.
@@ -28,16 +43,23 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 from datetime import UTC, datetime
 
-from .. import approvals
+from .. import approvals, panel
 from ..config import load_settings
 from ..envelope import Envelope
 from ..pipeline import Helpdesk
 from ..store import Store
 
 log = logging.getLogger(__name__)
+
+_THANKS = re.compile(
+    r"\W*(?:(?:ok(?:ay)?|great|perfect|cool|awesome|got it|will do|that (?:worked|fixed it|helped)|it works(?: now)?|"
+    r"thanks?(?: you)?(?: so much| a lot)?|thx|ty|cheers)\W*)+",
+    re.IGNORECASE,
+)
 
 
 def parse_user_map(raw: str) -> dict[str, str]:
@@ -99,7 +121,7 @@ def build_app():
     slack_of = {emp: uid for uid, emp in user_map.items()}
     helpdesk_channel = os.environ["SLACK_HELPDESK_CHANNEL"]
     approvals_channel = os.environ["SLACK_APPROVALS_CHANNEL"]
-    lock = threading.Lock()
+    lock = threading.RLock()
     app = App(token=os.environ["SLACK_BOT_TOKEN"])
 
     def approver_label(employee_id: str) -> str:
@@ -118,10 +140,18 @@ def build_app():
     def on_message(event, client):
         if event.get("channel") != helpdesk_channel or event.get("subtype") or event.get("bot_id"):
             return
-        if event.get("thread_ts") and event.get("thread_ts") != event.get("ts"):
-            return  # replies inside threads are not new requests
+        with lock:  # so a second quick reply sees what the first one led to
+            receive(event, client)
+
+    def receive(event, client) -> None:
         uid, ts, text = event.get("user"), event["ts"], event.get("text", "")
         emp_id = user_map.get(uid)
+        thread, last_reply = event.get("thread_ts"), None
+        if thread and thread != ts:
+            so_far = store.open_conversation(f"slack_{thread.replace('.', '_')}", emp_id)
+            if so_far is None or _THANKS.fullmatch(text):
+                return
+            text, last_reply = f"{so_far[0]}\n{text}", so_far[1]
         if not emp_id:
             client.chat_postMessage(
                 channel=helpdesk_channel,
@@ -138,8 +168,24 @@ def build_app():
             slack_handle=emp.get("slack_handle", ""),
             received_at=datetime.fromtimestamp(float(ts), UTC).astimezone().isoformat(timespec="seconds"),
             text=text,
-            thread_ref=ts,
+            thread_ref=thread or ts,
+            follow_up=last_reply is not None,
+            last_reply=last_reply or "",
         )
+        earlier = store.claim_delivery(env.request_id)
+        if earlier:
+            log.info("duplicate delivery of %s dropped", env.request_id)
+            store.event("duplicate_dropped", actor="helpdesk", request_id=env.request_id, earlier=earlier)
+            return
+        try:
+            process(env, client)
+        except Exception:
+            store.finish_delivery(env.request_id, "failed")
+            raise
+        store.finish_delivery(env.request_id, "done")
+
+    def process(env: Envelope, client) -> None:
+        emp_id, ts = env.employee_id, env.thread_ref
         with lock:
             o = hd.handle(env)
             items = store.list_approvals(None, request_id=env.request_id)
@@ -150,6 +196,15 @@ def build_app():
                 )
             else:
                 client.chat_postMessage(channel=helpdesk_channel, thread_ts=ts, text=o.reply.text)
+        if settings.show_classification:
+            # Sensitive requests: only where approvers can see it.
+            private = o.route == "human_review"
+            client.chat_postMessage(
+                channel=approvals_channel if private else helpdesk_channel,
+                text=f"How {env.request_id} was classified",
+                blocks=panel.slack_blocks(o),
+                **({} if private else {"thread_ts": ts}),
+            )
         for a in items:
             client.chat_postMessage(
                 channel=approvals_channel,
@@ -159,11 +214,26 @@ def build_app():
                 ),
             )
 
+    def show(client, body, text: str) -> None:
+        """Replace an approval card with one line of text and no buttons."""
+        client.chat_update(
+            channel=body["channel"]["id"],
+            ts=body["message"]["ts"],
+            text=text,
+            blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
+        )
+
     def decide(ack, body, client, approve: bool):
         ack()
         clicker = body["user"]["id"]
         approval_id = body["actions"][0]["value"]
         actor = user_map.get(clicker, f"slack:{clicker}")
+        verb = "Approved" if approve else "Rejected"
+        waiting = store.get_approval(approval_id)
+        if waiting and waiting["status"] == "pending" and waiting["approver_id"] == actor:
+            # Applying a change can take several seconds, and other requests may be ahead of
+            # it: take the buttons away at once. A refusal or an error below puts them back.
+            show(client, body, f"*{waiting['summary']}*\n{verb} by <@{clicker}> ({actor}) · working on it…")
         with lock:
             current = store.get_approval(approval_id)
             if current and current["status"] != "pending":
@@ -227,25 +297,19 @@ def build_app():
                     blocks=blocks,
                 )
                 return
+            except Exception:
+                client.chat_update(
+                    channel=body["channel"]["id"],
+                    ts=body["message"]["ts"],
+                    text=body["message"].get("text", ""),
+                    blocks=body["message"]["blocks"],
+                )
+                raise
             a = store.get_approval(approval_id)
         if a is None:  # deleted or reset since the card was posted
             log.warning("approval %s no longer exists; click ignored", approval_id)
             return
-        verb = "Approved" if approve else "Rejected"
-        client.chat_update(
-            channel=body["channel"]["id"],
-            ts=body["message"]["ts"],
-            text=f"{verb}: {a['summary']}",
-            blocks=[
-                {
-                    "type": "section",
-                    "text": {
-                        "type": "mrkdwn",
-                        "text": f"*{a['summary']}*\n{verb} by <@{clicker}> ({actor}) · result: `{outcome}` · `{approval_id}`",
-                    },
-                }
-            ],
-        )
+        show(client, body, f"*{a['summary']}*\n{verb} by <@{clicker}> ({actor}) · result: `{outcome}` · `{approval_id}`")
         with lock:
             reply = hd.resume(approval_id)
         dm(

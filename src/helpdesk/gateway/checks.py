@@ -11,6 +11,8 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from .redact import personal_details
+
 STATUSES = ["answered", "ticket_opened", "handed_off", "declined"]
 MAX_REPLY_CHARS = 600
 
@@ -44,7 +46,7 @@ _NUM_RX = re.compile(
     r"|\b\d{2,}[\d,]*\b"
 )  # any number of 10 or more
 _URL_RX = re.compile(r"\S+://\S+")
-TOOL_NAME_RX = re.compile(r"\b(?:open_it_ticket|hand_off_to_people_team|get_record)\b(?:\(\))?")
+TOOL_NAME_RX = re.compile(r"\b(?:open_it_ticket|hand_off_to_people_team|get_record|get_pto_balance)\b(?:\(\))?")
 
 
 def _digits(s: str) -> str:
@@ -63,9 +65,9 @@ def unsupported_numbers(reply: str, sources: str) -> list[str]:
     return out
 
 
-def verify_result(raw: str, facts: RunFacts, sources: str) -> tuple[dict | None, list[str]]:
-    """Check the model's structured result against the facts. Returns the result
-    (or None) and the list of reasons it was rejected."""
+def verify_result(raw: str, facts: RunFacts, sources: str, policies: str = "") -> tuple[dict | None, list[str]]:
+    """Check the model's structured result against the facts, and for personal details that
+    aren't in the policies. Returns the result (or None) and why it was rejected."""
     try:
         res = json.loads(raw)
     except (json.JSONDecodeError, TypeError):
@@ -87,6 +89,9 @@ def verify_result(raw: str, facts: RunFacts, sources: str) -> tuple[dict | None,
         problems.append("claims a hand-off, but none was made")
     if TOOL_NAME_RX.search(reply):
         problems.append("reply names an internal tool")
+    leaks = personal_details(reply, policies)
+    if leaks:
+        problems.append(f"reply contains personal details: {', '.join(leaks)}")
     nums = unsupported_numbers(reply, sources)
     if nums:
         problems.append(f"numbers not found in policies or tool results: {nums}")

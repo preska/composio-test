@@ -21,7 +21,7 @@ def test_ordinary_numbers_are_kept():
 def test_the_model_sees_no_name_title_or_location():
     from support import mk
 
-    from helpdesk.gateway.screen import model_classify
+    from helpdesk.gateway.model_classifier import model_classify
 
     seen = []
 

@@ -26,8 +26,10 @@ from ..llm import ModelUnavailable
 from . import policy, tools
 from .access import GatewayDenied
 from .checks import RESULT_FORMAT, RunFacts, verify_result
+from .model import AuditedModel
 from .redact import redact
 from .screen import Screen
+from .taxonomy import GENERAL
 
 if TYPE_CHECKING:
     from . import Gateway
@@ -35,6 +37,11 @@ if TYPE_CHECKING:
 SAFE_REPLY = (
     "I couldn't give you a reliable answer, so I've passed your question to the "
     "People team. They'll follow up with you."
+)
+CLARIFY_REPLY = (
+    "I want to get this to the right team, but I'm not sure what you need. Please reply here "
+    "with a bit more detail: is it about HR (time off, benefits, payroll, your record), or IT (a device, "
+    "sign-in, VPN, access to an app)?"
 )
 UNAVAILABLE_REPLY = "I can't answer right now; I've passed your question to the People team."
 
@@ -58,11 +65,12 @@ class Result:
 
     reply: Reply | None
     result: str
-    route: str  # "agent" | "workflow:address_change" | "human_review", chosen by policy.route()
+    route: str  # chosen by policy.route(), which lists them
     screen: Screen
     approval_id: str | None = None
     detail: dict[str, Any] = field(default_factory=dict)
     model_ms: int = 0
+    routing: policy.Routing | None = None
 
 
 @dataclass
@@ -76,25 +84,33 @@ class Session:
         gw: Gateway,
         env: Envelope,
         screen: Screen,
-        tools_: tuple[str, ...],
+        guardrails: policy.Guardrails,
         facts: RunFacts | None = None,
         approval_id: str | None = None,
         resumed: bool = False,
+        routing: policy.Routing | None = None,
     ):
         self.gw = gw
         self.env = env
         self.screen = screen
-        self.tools = tools_
+        self.guardrails = guardrails
+        self.tools = tuple(guardrails.tools)
         self.facts = facts or RunFacts()
         self.approval_id = approval_id
         self.resumed = resumed
+        self.routing = routing
         self.decision_text = ""  # set on resume: a fixed reply if the model can't give one
         self.messages: list[dict] = []
         # Tool schemas sent with every model call in this conversation. Fixed for the
         # whole conversation: tools are withheld with tool_choice "none", never removed.
-        self.schema_tools: tuple[str, ...] = tuple(tools_)
+        self.schema_tools: tuple[str, ...] = self.tools
         self.turns = 0
         self.model_ms = 0
+
+    @property
+    def domain(self) -> str:
+        """Whose role the agent takes. A resumed session only words a decision."""
+        return self.routing.domain if self.routing else GENERAL
 
     # ------------------------------------------------------------ what the model sees
     @property
@@ -107,14 +123,25 @@ class Session:
         # policy depends on it (for example employment_type for contractors).
         return (
             "Personal details in the message are masked, such as [street address].\n"
-            f"<message>\n{redact(self.env.text)}\n</message>"
+            f"<message>\n{redact(self.env.text)}\n</message>" + self._so_far
+        )
+
+    @property
+    def _so_far(self) -> str:
+        if not (self.env.follow_up and self.env.last_reply):
+            return ""
+        return (
+            "\n\nThis continues a conversation: the last line of the message answers your last reply, below. "
+            "Don't repeat steps you already gave. If a problem continues after your steps, and you can open "
+            "an IT ticket, open it now.\n"
+            f"<your_last_reply>\n{redact(self.env.last_reply)}\n</your_last_reply>"
         )
 
     # ------------------------------------------------------------ model calls
     def model(self, messages: list[dict], *, report: bool = False) -> dict:
-        llm = self.gw.llm
-        if llm is None:
+        if self.gw.llm is None:
             raise ModelUnavailable("no model configured")
+        llm = AuditedModel(self.gw.llm, self.gw.store, self.env.request_id, "report" if report else "agent")
         schemas = [tools.SCHEMAS[n] for n in self.schema_tools] or None
         if report:
             r = llm.chat(messages, format=RESULT_FORMAT, tools=schemas, allow_tools=False)
@@ -122,7 +149,7 @@ class Session:
             return dict(r.message)
         self.messages = messages
         self.turns += 1
-        offer = self.turns <= policy.MAX_MODEL_TURNS and bool(self.tools)
+        offer = self.turns <= self.guardrails.max_turns and bool(self.tools)
         r = llm.chat(messages, tools=schemas, allow_tools=offer)
         self.model_ms += r.model_ms
         msg = dict(r.message)
@@ -133,7 +160,7 @@ class Session:
     # ------------------------------------------------------------ tool calls
     def tool(self, name: str, args: dict) -> ToolOutcome:
         self.facts.tools.append(name)
-        kind, reason = policy.decide(self.tools, name, self.facts.attempts)
+        kind, reason = policy.decide(self.guardrails, name, self.facts.attempts)
         if kind == policy.DENY:
             self.refuse(name, reason)
             out: dict[str, Any] = {"error": f"not allowed: {reason}"}
@@ -193,17 +220,19 @@ class Session:
             approval_id or self.approval_id,
             self._detail(**extra),
             self.model_ms,
+            self.routing,
         )
 
     # ------------------------------------------------------------ routes the gateway runs
-    def run_workflow(self) -> Result:
-        """The fixed address workflow. Code picks every call; no model runs."""
+    def run_workflow(self, route: str) -> Result:
+        """A fixed workflow. Code picks every call; no model runs."""
         from .. import approvals
-        from ..workflows import address
+        from ..workflows import address, onboarding
 
+        workflow = {policy.WORKFLOW: address, policy.ONBOARDING: onboarding}[route]
         try:
-            reply, result, extra = address.run(self.env, self.gw)
-            return self._result(reply, result, policy.WORKFLOW, **extra)
+            reply, result, extra = workflow.run(self.env, self.gw)
+            return self._result(reply, result, route, **extra)
         except (address.AddressChangeFailed, GatewayDenied) as e:
             # A workflow that can't finish safely goes to a person.
             self.gw.store.event(
@@ -212,7 +241,11 @@ class Session:
             aid, reply, _ = approvals.intake(
                 self.env, self.screen.category, self.gw, self.gw.store, self.screen.rules_found_category
             )
-            return self._result(reply, f"workflow failed, sent for review: {e}", policy.WORKFLOW, aid)
+            return self._result(reply, f"workflow failed, sent for review: {e}", route, aid)
+
+    def ask_for_detail(self) -> Result:
+        """Fixed text, so a guess by the model is never stated back to the employee."""
+        return self._result(Reply("thread", CLARIFY_REPLY), "asked for more detail", policy.CLARIFY)
 
     def pause_for_approval(self, reason: str) -> Result:
         """Create the approval item and save a paused run with it. Nothing reaches the
@@ -253,8 +286,8 @@ class Session:
 
     def finish(self, raw: str) -> Result:
         """Check the model's final result. Nothing it wrote leaves unless it passes."""
-        sources = "\n".join([self.gw.policies, self.env.text, self.env.received_at, *self.facts.tool_outputs])
-        res, problems = verify_result(raw, self.facts, sources)
+        sources = "\n".join([self.gw.policies, self.env.text, self.env.last_reply, self.env.received_at, *self.facts.tool_outputs])
+        res, problems = verify_result(raw, self.facts, sources, self.gw.policies)
         if res is None:
             self.gw.store.event(
                 "agent_result_rejected",

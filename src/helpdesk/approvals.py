@@ -75,6 +75,28 @@ def _master_write(gw: Gateway, col: str, subject: str, value: str) -> dict:
     }
 
 
+def _current(gw: Gateway, env: Envelope, field: str, subject: str, notes: list[str]) -> str:
+    """The value the change would replace, so the approver decides on what is there now.
+
+    Live, it is read from the master sheet as the approver, one employee's row only. If it
+    can't be read, the employee file's value is used and the card says so."""
+    listed = (gw.roster.get(subject) or {}).get(field, "")
+    if gw.s.dry_run or gw.s.hr_approver not in gw.s.live_users:
+        return listed
+    row, col = master_row_for(gw.roster, subject), COLUMNS.index(field)
+    r = gw.call(
+        acting_user=gw.s.hr_approver,
+        tool=READ,
+        request_id=env.request_id,
+        args={"spreadsheet_id": gw.s.master_sheet, "range": f"A{row}:{chr(ord('A') + col)}{row}"},
+    )
+    cells = ((r.data or {}).get("values") or [[]])[0] if r.ok else []
+    if not cells or cells[0] != subject:
+        notes.append("the current value comes from the employee file; the live sheet couldn't be read")
+        return listed
+    return cells[col] if len(cells) > col else ""  # Google leaves out empty cells at the end
+
+
 def propose(env: Envelope, category: str, gw: Gateway) -> Proposal:
     ro: Roster = gw.roster
     s = gw.s
@@ -104,7 +126,7 @@ def propose(env: Envelope, category: str, gw: Gateway) -> Proposal:
         elif len(named) == 1 and re.search(r"\bme\b|\bmy team\b", text, re.IGNORECASE):
             subject, new = named[0], me
         if subject and new:
-            current = (ro.get(subject) or {}).get("manager_id", "")
+            current = _current(gw, env, "manager_id", subject, notes)
             if me == s.hr_approver:
                 notes.append("requested by the Head of People")
             elif me not in (current, new) and me != subject:
@@ -129,7 +151,7 @@ def propose(env: Envelope, category: str, gw: Gateway) -> Proposal:
         m = TITLE_RX.search(text)
         if m:
             title = m.group("title").strip()
-            current = (ro.get(subject) or {}).get("title", "")
+            current = _current(gw, env, "title", subject, notes)
             if subject == me:
                 notes.append("self-requested title change; confirm with their manager")
             return Proposal(

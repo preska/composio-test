@@ -42,11 +42,13 @@ def make_world(db_url):
 class ScriptedModel:
     """Returns the given messages in order, one per agent model call, and records which
     tools each call offered. Classification calls answer out_of_scope, not sensitive (so
-    the rules' category stands) unless classify=(category, sensitive) is given."""
+    the rules' category stands) unless classify=(category, sensitive) is given; taxonomy adds
+    the domain, intent, execution_type and confidence to that answer."""
 
-    def __init__(self, *messages, classify=None):
+    def __init__(self, *messages, classify=None, taxonomy=None):
         self.messages = list(messages)
         self.classify = classify  # (category, sensitive) to answer classification calls with
+        self.taxonomy = taxonomy or {}
         self.offered: list[list[str] | None] = []  # tools the model may call, per agent turn
         self.sent: list[list[str] | None] = []  # tool schemas sent, per agent turn
         self.usage = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0}
@@ -55,7 +57,8 @@ class ScriptedModel:
     def chat(self, msgs, format=None, tools=None, **kw):
         if format and "category" in format.get("properties", {}):
             cat, sens = self.classify or ("out_of_scope", False)
-            return ChatResult({"content": json.dumps({"category": cat, "sensitive": sens})}, 1, 0, 0, True)
+            answer = {"category": cat, "sensitive": sens, **self.taxonomy}
+            return ChatResult({"content": json.dumps(answer)}, 1, 0, 0, True)
         if not format:
             names = [t["function"]["name"] for t in tools] if tools else None
             self.sent.append(names)

@@ -16,7 +16,7 @@ dependencies = { file = ["requirements.txt"] }
 where = ["src"]
 
 [tool.setuptools.package-data]
-helpdesk = ["migrations/*.sql"]
+helpdesk = ["migrations/*.sql", "gateway/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

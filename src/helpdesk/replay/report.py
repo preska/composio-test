@@ -104,7 +104,9 @@ def write_report(source: Path, out: Path | None = None) -> Path:
         f"| Route (expected: human review if sensitive; address workflow if `address_change`; otherwise agent) | {pct(a['route'])} |"
     )
     w(f"| Sensitive requests screened as non-sensitive | {len(s['sensitive_missed'])} |")
-    w(f"| Rules and model chose the same category (all {n} requests) | {s['agreement']}/{n} |")
+    by_model = s.get("model_classified", n)
+    w(f"| Classified by the rules alone, without the model (all {n} requests) | {n - by_model}/{n} |")
+    w(f"| Rules and model chose the same category, where both ran | {s['agreement']}/{by_model} |")
     w("")
     if s["misses"]:
         w("Misses:")
@@ -118,12 +120,14 @@ def write_report(source: Path, out: Path | None = None) -> Path:
         w(
             "These messages were written by a separate agent that was given only the category "
             "definitions, policies and roster, not the screen's rules or the 100 sample messages. "
-            "The keyword rules were not changed after seeing these results."
+            "The set is no longer fully unseen: when the rules became the first step, one keyword "
+            "(\"locked out\") was removed after a comparison that included `hold_014`. With that keyword, "
+            "`hold_014` would be a category miss; its route would be the same."
         )
     else:
         w(
             "These scores are optimistic: the keyword rules were written after reading the 100 sample "
-            "messages. [`holdout.md`](holdout.md) checks messages the rules have never seen."
+            "messages. [`holdout.md`](holdout.md) checks messages written separately from the rules."
         )
     w("")
     w(
@@ -187,7 +191,7 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     w("| | Model calls | Tokens (prompt + output) | Model time |")
     w("|---|---:|---:|---:|")
     n_agent = sum(o["route"] == "agent" for o in outs)
-    w(f"| Gateway screen (all {n} requests) | {screen_calls} | {screen_tok:,} | {screen_ms / 1000:.0f} s |")
+    w(f"| LLM classifier ({by_model} requests) | {screen_calls} | {screen_tok:,} | {screen_ms / 1000:.0f} s |")
     w(
         f"| Agent loops ({n_agent} agent-route requests) | {agent_calls} | {agent_tok:,} | {(total_ms - screen_ms) / 1000:.0f} s |"
     )
@@ -230,7 +234,7 @@ def write_report(source: Path, out: Path | None = None) -> Path:
     w(
         f"The all-agent figure assumes every request costs what an agent-route request cost here: "
         f"{a_in:,.0f} input and {a_out:,.0f} output tokens and {a_ms / 1000:.1f} s of model time, "
-        f"times {n}, with no screen. Prices are the list price for `{priced}`, "
+        f"times {n}, with no classifier. Prices are the list price for `{priced}`, "
         f"${p_in_usd:.2f} per million input tokens and ${p_out_usd:.2f} per million output tokens "
         f"({PRICE_SRC})."
     )

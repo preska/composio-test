@@ -64,6 +64,12 @@ class Helpdesk:
 
         sc = r.screen
         detail = {**sc.detail(), **r.detail, "screen_model_ms": sc.model_ms}
+        # What the classifier said and what the router did with it, for panel.py.
+        detail["classification"] = sc.classification()
+        if env.follow_up and env.thread_ref:
+            detail["thread"] = f"slack_{env.thread_ref.replace('.', '_')}"  # links the turns of one conversation
+        if r.routing:
+            detail["routing"] = {"target_agents": list(r.routing.targets), "reason": r.routing.reason}
         if self.llm and u0 is not None and u1 is not None:
             u2 = self.llm.usage
             detail["usage"] = {

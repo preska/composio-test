@@ -124,6 +124,9 @@ class Settings:
     dry_run: bool = _env("DRY_RUN", "1") != "0"
     live_users: frozenset[str] = frozenset(u.strip() for u in _env("LIVE_USERS", "").split(",") if u.strip())
 
+    # Show how each request was classified, under the reply in Slack. For demos.
+    show_classification: bool = _env("SHOW_CLASSIFICATION", "0") == "1"
+
     # PostgreSQL, as the application role. repr=False: the URL can hold a password.
     # "iam" signs in to Amazon RDS with the AWS identity instead of a password.
     database_url: str = field(default=_env("DATABASE_URL") or LOCAL_DATABASE_URL, repr=False)

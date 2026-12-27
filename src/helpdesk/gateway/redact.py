@@ -20,6 +20,14 @@ MASKS: list[tuple[str, re.Pattern]] = [
 ]
 
 
+def personal_details(text: str, public: str = "") -> list[str]:
+    """The kinds of personal detail in a text, by label, never the detail itself.
+    Anything that also appears in `public` (the policies) is allowed."""
+    text = re.sub(r"\S+://\S+", "", text)  # ticket links hold long numbers
+    found = ["[street address]"] if mask_addresses(text) != text else []
+    return found + [label for label, rx in MASKS if any(m.group(0) not in public for m in rx.finditer(text))]
+
+
 def redact(text: str) -> str:
     # Street addresses first, with the same definition the address workflow parses,
     # so any address the workflow could act on is masked before the model sees it.

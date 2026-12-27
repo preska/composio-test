@@ -4,14 +4,16 @@ The agent holds only its goal and the loop. The gateway holds everything else:
 
   identity   open() resolves the caller against the roster; an unknown or inactive
              sender goes to a person
-  screening  two classifiers mark the request's category and whether it is sensitive
-  policy     the route (human review, fixed workflow or agent), chosen in code, and
-             allow or deny for each agent tool call (policy.py)
+  screening  rules, and the model when they can't decide, mark the request's category
+             and whether it is sensitive
+  policy     the route (human review, fixed workflow or agent), chosen in code; each
+             agent's own tools and limits; allow or deny for each tool call (policy.py)
   model      the model client; the agent's model calls go through the session
   tools      schemas, and the code each tool runs (tools.py)
   access     identity x tool x target checks, then execution through Composio as
              that identity (access.py)
-  checks     the model's final result is checked before any reply leaves (checks.py)
+  checks     the model's final result is checked for false claims and personal details
+             before any reply leaves (checks.py)
   audit      every step is written to the store
 
   Gateway.open(envelope)     -> a Session for the agent route, or the Result of the
@@ -44,6 +46,7 @@ from .access import (
     values_to_records,
 )
 from .checks import RunFacts
+from .model import AuditedModel
 from .screen import Screen, screen
 from .session import Result, Session, policy_text
 
@@ -93,7 +96,8 @@ class Gateway(Access):
             source=env.source,
             verified=env.employee is not None,
         )
-        sc = screen(env, self.roster, self.llm)
+        llm = AuditedModel(self.llm, self.store, env.request_id, "classify") if self.llm else None
+        sc = screen(env, self.roster, llm)
         self.store.event(
             "screened",
             actor="gateway",
@@ -101,8 +105,9 @@ class Gateway(Access):
             category=sc.category,
             sensitive=sc.sensitive,
             agreed=sc.agreed,
+            **sc.classification(),
         )
-        route = policy.route(sc)
+        routing = policy.route(sc)
         if env.employee is None:
             aid, reply, prop = approvals.intake(env, sc.category, self, self.store, sc.rules_found_category)
             return Result(
@@ -113,21 +118,25 @@ class Gateway(Access):
                 aid,
                 {"proposal": {"kind": prop.kind, "summary": prop.summary}},
                 sc.model_ms,
+                routing,
             )
-        tools_ = policy.AGENT_TOOLS if route == policy.AGENT else ()
         self.store.event(
             "routed",
             actor="gateway",
             request_id=env.request_id,
             caller=env.employee_id,
-            route=route,
-            tools=list(tools_),
+            route=routing.route,
+            target=routing.target,
+            reason=routing.reason,
+            tools=list(routing.guardrails.tools),
         )
-        session = Session(self, env, sc, tools_)
-        if route == policy.HUMAN_REVIEW:
+        session = Session(self, env, sc, routing.guardrails, routing=routing)
+        if routing.route == policy.HUMAN_REVIEW:
             return session.pause_for_approval("sensitive request" if sc.sensitive else "classifier unavailable")
-        if route == policy.WORKFLOW:
-            return session.run_workflow()
+        if routing.route in (policy.WORKFLOW, policy.ONBOARDING):
+            return session.run_workflow(routing.route)
+        if routing.route == policy.CLARIFY:
+            return session.ask_for_detail()
         return session
 
     # ---------------------------------------------------------------- resume
@@ -144,7 +153,7 @@ class Gateway(Access):
             self,
             env,
             Screen(**run["screen"]),
-            {},
+            policy.Guardrails(()),  # no tools: it only words the decision
             RunFacts(**run["facts"]),
             approval_id=approval_id,
             resumed=True,

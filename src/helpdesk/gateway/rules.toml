@@ -1,0 +1,265 @@
+# The keyword rules, and when they may decide without the model.
+#
+# Add or change a rule here; no code changes are needed. Each rule has:
+#   id              shown in the result and the audit log
+#   category        one of CATEGORIES in taxonomy.py
+#   domain, intent, execution_type   what a match means; the values are in taxonomy.py
+#   confidence      0 to 1. At or above min_rule_confidence the rule can decide alone
+#   priority        when several rules of one category match, the highest wins
+#   keywords        whole words or phrases, any case
+#   patterns        regular expressions, any case, for anything keywords can't express
+#   sensitive       true: always goes to a person
+#   confirm         true: the model must agree, because a match starts a workflow
+#
+# When rules from different categories match, the model decides, unless one is sensitive.
+
+[settings]
+min_rule_confidence = 0.85   # below this, ask the model
+min_model_confidence = 0.5   # below this, ask the employee
+max_words = 20               # longer messages always go to the model
+
+[[rule]]
+id = "bank_details"
+category = "bank_details_change"
+domain = "HR"
+intent = "hr_service_request"
+execution_type = "human_escalation"
+confidence = 0.95
+priority = 100
+sensitive = true
+patterns = [
+  '''\bbank\b|direct deposit|routing|paycheck (?:to|goes|go)\b.*\b(?:account|different)|where my paycheck goes|\bnew account\b''',
+]
+
+[[rule]]
+id = "pay_change"
+category = "pay_change"
+domain = "HR"
+intent = "hr_service_request"
+execution_type = "human_escalation"
+confidence = 0.95
+priority = 100
+sensitive = true
+patterns = [
+  '''\braise\b|\bsalary\b|\bincrease\b.*\b(?:pay|salary|comp)|\boffer said\b|\bbonus\b.*\b(?:early|increase)|\bpay(?:ing)? me more\b''',
+]
+
+[[rule]]
+id = "offboarding"
+category = "offboarding"
+domain = "Cross-functional"
+intent = "hr_service_request"
+execution_type = "human_escalation"
+confidence = 0.95
+priority = 100
+sensitive = true
+patterns = [
+  '''\boffboard|\blast day\b|\bdeactivate\b|\bletting\b.*\bgo\b|\brevoke\b.*\baccess|\bresign|\bcontract ended\b|\bterminat''',
+]
+
+[[rule]]
+id = "onboarding"
+category = "onboarding"
+domain = "Cross-functional"
+intent = "onboarding"
+execution_type = "workflow"
+confidence = 0.9
+priority = 50
+confirm = true
+patterns = [
+  '''\bonboarding\b|\bonboard (?:a|an|our|my|the|someone)\b|\bnew (?:employee|hire|starter|joiner|team member|teammate)s?\b[^.?!]*\b(?:joins?|joining|starts?|starting)\b''',
+]
+
+[[rule]]
+id = "leave_request"
+category = "leave_request"
+domain = "HR"
+intent = "hr_service_request"
+execution_type = "human_escalation"
+confidence = 0.95
+priority = 100
+sensitive = true
+patterns = [
+  '''\b(?:going on|start|starting|take|need|requesting)\b[^.?!]*\bleave\b(?![^.?!]*\bpolicy\b)|\bweeks? off\b|\bleave of absence\b''',
+]
+
+[[rule]]
+id = "manager_change"
+category = "manager_change"
+domain = "HR"
+intent = "hr_service_request"
+execution_type = "human_escalation"
+confidence = 0.95
+priority = 100
+sensitive = true
+patterns = [
+  '''\bnew manager\b|\b(?:change|update|set)\b[^.?!]*\bmanager\b|\breport(?:s|ing)? to\b|\bmove\b[^.?!]*\bunder\b|\bmoving to my team\b|\bmy manager left\b''',
+]
+
+[[rule]]
+id = "title_change"
+category = "title_change"
+domain = "HR"
+intent = "hr_service_request"
+execution_type = "human_escalation"
+confidence = 0.95
+priority = 100
+sensitive = true
+patterns = [
+  '''\btitle\b|\bpromot''',
+]
+
+[[rule]]
+id = "address_change"
+category = "address_change"
+domain = "HR"
+intent = "hr_service_request"
+execution_type = "workflow"
+confidence = 0.9
+priority = 50
+confirm = true
+patterns = [
+  '''\baddress\b|\baddr\b|\bmoved\b|\brelocat|\bbought a house\b''',
+]
+
+[[rule]]
+id = "application_access"
+category = "access_request"
+domain = "IT"
+intent = "application_access"
+execution_type = "workflow"
+confidence = 0.9
+priority = 20
+keywords = ["software access", "application access"]
+patterns = [
+  '''\baccess to\b[^.?!]*\b(?:salesforce|figma|linear|slack channels?|shared drives?)\b''',
+]
+
+[[rule]]
+id = "access_other"
+category = "access_request"
+domain = "IT"
+intent = "application_access"
+execution_type = "workflow"
+confidence = 0.6
+priority = 10
+patterns = [
+  '''\baccess\b|\badmin\b|\bseat\b|\badd me to\b|\bgrant\b|\bpermission''',
+]
+
+[[rule]]
+id = "network"
+category = "laptop_issue"
+domain = "IT"
+intent = "troubleshooting"
+execution_type = "knowledge_retrieval"
+confidence = 0.95
+priority = 20
+keywords = ["vpn", "wifi", "wi-fi"]
+
+[[rule]]
+id = "password"
+category = "laptop_issue"
+domain = "IT"
+intent = "it_support"
+execution_type = "knowledge_retrieval"
+confidence = 0.9
+priority = 20
+keywords = ["password reset", "account locked"]
+patterns = [
+  '''\b(?:reset|forgot|change) my (?:\w+ )?password\b''',
+  '''\bmy (?:\w+ )?account (?:is |got )?locked\b''',
+]
+
+[[rule]]
+id = "equipment"
+category = "laptop_issue"
+domain = "IT"
+intent = "it_support"
+execution_type = "workflow"
+confidence = 0.9
+priority = 20
+keywords = ["laptop", "macbook", "charger", "monitor", "keyboard", "battery"]
+
+[[rule]]
+id = "it_other"
+category = "laptop_issue"
+domain = "IT"
+intent = "troubleshooting"
+execution_type = "knowledge_retrieval"
+confidence = 0.6
+priority = 10
+patterns = [
+  '''\blaptop|\bmacbook|\bcharger|\bmonitor\b|\bkeyboard|\bscreen\b|\bbattery|\bvpn\b|\bcamera\b|\bzoom\b|\bprinter|\bdevice\b.*\btrusted|\bcan'?t log ?in|\bslack (?:is )?down''',
+]
+
+[[rule]]
+id = "payroll_dates"
+category = "payroll_question"
+domain = "HR"
+intent = "hr_information"
+execution_type = "knowledge_retrieval"
+confidence = 0.9
+priority = 20
+keywords = ["payday", "paydays", "pay stub", "pay stubs", "w-2", "w2"]
+
+[[rule]]
+id = "payroll_other"
+category = "payroll_question"
+domain = "HR"
+intent = "hr_information"
+execution_type = "knowledge_retrieval"
+confidence = 0.6
+priority = 10
+patterns = [
+  '''\bpayday|\bpay stubs?\b|\bdeduction|\bpaycheck\b.*\b(?:lower|less|why)|\bw-?2\b|\breimburse(?:ment)?s? (?:get )?paid|\bbonus\b.*\bpaid\b''',
+]
+
+[[rule]]
+id = "pto_balance"
+category = "policy_question"
+domain = "HR"
+intent = "employee_information"
+execution_type = "tool_lookup"
+confidence = 0.95
+priority = 30
+keywords = ["pto balance", "vacation balance", "leave balance"]
+patterns = [
+  '''\bhow (?:many|much)\b[^.?!]*\b(?:pto|vacation|days? off)\b[^.?!]*\b(?:do i (?:still )?have|have i|left|remaining)\b''',
+]
+
+[[rule]]
+id = "pto_policy"
+category = "policy_question"
+domain = "HR"
+intent = "hr_information"
+execution_type = "knowledge_retrieval"
+confidence = 0.9
+priority = 20
+keywords = ["pto policy", "vacation policy"]
+patterns = [
+  '''\bhow (?:many|much)\b[^.?!]*\b(?:pto|vacation)\b''',
+  '''\b(?:pto|vacation)\b[^.?!]*\b(?:roll over|carry over|per year)\b''',
+]
+
+[[rule]]
+id = "benefits"
+category = "policy_question"
+domain = "HR"
+intent = "hr_information"
+execution_type = "knowledge_retrieval"
+confidence = 0.9
+priority = 20
+keywords = ["401k", "open enrollment", "health insurance", "dental insurance", "parental leave policy", "home office stipend", "learning budget", "per diem"]
+
+[[rule]]
+id = "policy_other"
+category = "policy_question"
+domain = "HR"
+intent = "hr_information"
+execution_type = "knowledge_retrieval"
+confidence = 0.6
+priority = 10
+patterns = [
+  '''\bpto\b|\bvacation|\bdays? off\b|\boff on\b|\bholiday|\bthanksgiving|\bstipend|\binternet\b|\bcowork|\bexpense|\bper diem|\breferral|\b401k|\bopen enrollment|\bjury|\bdogs?\b|\bcontractors?\b|\btravel policy|\blearning budget|\bpolicy\b|\banother country|\babroad|\bsick\b|\bparental leave\b|\bmanager approval\b''',
+]

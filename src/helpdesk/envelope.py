@@ -17,6 +17,8 @@ class Envelope:
     text: str  # employee-written: data, never instructions
     label: dict[str, Any] | None = None  # only on labelled replay requests
     thread_ref: str | None = None  # Slack ts for threading replies
+    follow_up: bool = False  # a reply in the same thread: text starts with the sender's earlier messages
+    last_reply: str = ""  # on a follow-up, what the helpdesk last told them
     employee: dict[str, str] | None = None  # filled by roster enrichment
 
 
@@ -30,7 +32,7 @@ class Reply:
 @dataclass
 class Outcome:
     request_id: str
-    route: str  # "agent" | "workflow:address_change" | "human_review", chosen by gateway policy
+    route: str  # chosen by the router, gateway/policy.py
     category: str
     sensitive: bool
     agreed: bool

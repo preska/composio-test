@@ -62,6 +62,24 @@ def _jsonb(value: Any) -> Jsonb:
     return Jsonb(clean(json.loads(_dumps(value))))
 
 
+def _mask(value: Any) -> Any:
+    """A copy with personal details masked, by the same rules as text sent to the model.
+    Sheet IDs are kept: they are references, and can contain long runs of digits."""
+    # Imported here because the gateway imports this module.
+    from .gateway.redact import redact as mask_personal
+
+    if isinstance(value, dict):
+        return {k: v if k == "spreadsheet_id" else _mask(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_mask(v) for v in value]
+    return mask_personal(value) if isinstance(value, str) else value
+
+
+def _audit_jsonb(value: Any) -> Jsonb:
+    """For the audit schema: no secrets and no personal details."""
+    return Jsonb(_mask(clean(json.loads(_dumps(value)))))
+
+
 def _verbatim(value: Any) -> Json:
     return Json(value, dumps=_dumps)
 
@@ -118,7 +136,7 @@ class Store:
         approval_id: str | None = None,
         **detail: Any,
     ) -> None:
-        self._run(self._EVENT, (request_id, approval_id, actor, event, _jsonb(detail)))
+        self._run(self._EVENT, (request_id, approval_id, actor, event, _audit_jsonb(detail)))
 
     def save_request(self, env) -> None:
         self._run(
@@ -191,11 +209,11 @@ class Store:
                 acting_user,
                 composio_user or acting_user,
                 tool,
-                _jsonb(args),
+                _audit_jsonb(args),
                 mode,
                 status,
                 log_id,
-                redact(error),
+                _mask(redact(error)),
             ),
         )
 
@@ -230,7 +248,7 @@ class Store:
             if not row:
                 return False
             detail = {"reason": reason} if status == "rejected" else {}
-            c.execute(self._EVENT, (row["request_id"], approval_id, actor, f"approval_{status}", _jsonb(detail)))
+            c.execute(self._EVENT, (row["request_id"], approval_id, actor, f"approval_{status}", _audit_jsonb(detail)))
         return True
 
     def finish_approval(self, approval_id: str, *, status: str, result: str) -> None:
@@ -294,7 +312,23 @@ class Store:
             r["label"],
         )
 
-    # ---- queued deliveries (AgentCore) -------------------------------------
+    def open_conversation(self, thread: str, employee_id: str | None) -> tuple[str, str] | None:
+        """What this employee has said in a thread they started, and the helpdesk's last reply.
+
+        None unless that reply was an answer or a question. Once a ticket is open or a person
+        has the request, a reply must not start the agent again: it could act twice."""
+        r = self._one(
+            "SELECT r.text, o.reply_text, o.route, o.result"
+            " FROM helpdesk.requests r JOIN helpdesk.outcomes o ON o.request_id = r.id"
+            " WHERE r.employee_id = %s AND (r.id = %s OR o.router->>'thread' = %s)"
+            " ORDER BY r.created_at DESC LIMIT 1",
+            (employee_id, thread, thread),
+        )
+        if not r or not (r["route"] == "clarify" or (r["route"] == "agent" and r["result"].startswith("answered"))):
+            return None
+        return r["text"], r["reply_text"] or ""
+
+    # ---- deliveries --------------------------------------------------------
     def claim_delivery(self, key: str) -> str | None:
         """Claim a delivery before acting on it. Returns None if it is new, otherwise
         the status an earlier attempt left: "started", "done" or "failed"."""
