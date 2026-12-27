@@ -1,5 +1,7 @@
 # Architecture
 
+The main design decisions and known limits are in the [main README](../README.md#architecture).
+
 ![As-is architecture: Slack adapter, helpdesk, agent and gateway in one Python process; the gateway routes each request, authorizes every model and tool call, and executes tools through Composio sessions that hold each user's OAuth tokens for Google Sheets and GitHub; approvers decide sensitive requests in Slack; every step is written to PostgreSQL, where the audit log is append-only.](architecture.svg)
 
 1. **Message:** the Slack adapter calls `Helpdesk.handle()`.
@@ -50,17 +52,6 @@ What can reach the database is in [`SECURITY.md`](../SECURITY.md#security-review
 | Limits | Statement timeout 5 s, lock timeout 2 s, idle transaction timeout 30 s |
 | Connections | A small pool that replaces dropped connections. The local server accepts connections from this machine only |
 
-## Key design decisions
-
-| Decision | Why | Trade-off |
-|---|---|---|
-| Route in code before the agent runs | The agent can't choose its own route or approve a sensitive change | One classification call per request |
-| Two classifiers, no confidence score | A model's self-reported confidence isn't calibrated; agreement between two methods can be checked | Some harmless questions go to review |
-| One gateway in front of model and tools | Authorization rules sit in one place and are tested there | One component to harden |
-| One Composio session per identity and tool, pinned, sandbox off | Composio also enforces the allowlist and account ownership | Sessions persist after a restart |
-| Read-only OAuth for employee reads | Google itself refuses writes | Two connections per employee |
-| Claude Haiku behind one model client | Lowest cost; provider swappable | Masked text leaves the helpdesk |
-
 ## Trust boundaries
 
 | Boundary | Enforced by |
@@ -83,17 +74,6 @@ How each connection authenticates:
 
 Employees don't sign in to the helpdesk. Slack authenticates them, and `SLACK_USER_MAP` matches their
 Slack ID to an employee.
-
-## Limits and assumptions
-
-- Address changes update the employee's record sheet and approved changes update the master sheet. The two sheets aren't synced.
-- The two classifiers can make the same mistake. A misrouted address change can still write only the sender's own address.
-- One process handles requests one at a time, in order. Masking is pattern-based. The test sets are small and synthetic.
-
-Assumptions: employees may change their own home address without approval; home addresses are
-US street addresses (for a PO box or an address outside the US, the helpdesk asks again); each
-record sheet holds the employee's row in row 2 with the address in column M; the People team
-updates payroll from the address ticket.
 
 ## Security in short
 
