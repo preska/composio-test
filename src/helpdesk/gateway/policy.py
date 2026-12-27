@@ -3,7 +3,8 @@
 The route is chosen by code when a session opens, from the screen result (screen.py).
 The agent never chooses it:
 
-  human_review              sensitive, or the sender can't be verified: the loop starts
+  human_review              sensitive, the sender can't be verified, or the model
+                            classifier can't be reached: the loop starts
                             paused at an approval item; no model runs until it's decided
   workflow:address_change   both classifiers say address_change: fixed code runs, no model
   agent                     everything else, including requests the classifiers disagree on
@@ -28,8 +29,9 @@ TOOL_BUDGET = {"get_record": 3, "open_it_ticket": 1, "hand_off_to_people_team": 
 
 
 def route(screen: Screen) -> str:
-    """The initial route. Fails safe: either classifier can send a request to review."""
-    if screen.sensitive:
+    """The initial route. Fails safe: either classifier can send a request to review, and
+    so does losing one, because the keyword rules alone can miss a sensitive request."""
+    if screen.sensitive or screen.model_failed:
         return HUMAN_REVIEW
     if screen.category == "address_change" and screen.agreed:
         return WORKFLOW

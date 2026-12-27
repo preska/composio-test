@@ -289,6 +289,7 @@ class Screen:
     rules: Verdict | None = None
     model: Verdict | None = None
     model_ms: int = 0
+    model_failed: bool = False  # the model classifier was called but couldn't be reached
 
     @property
     def rules_found_category(self) -> bool:
@@ -300,6 +301,7 @@ class Screen:
             "rules": asdict(self.rules) if self.rules else None,
             "model": asdict(self.model) if self.model else None,
             "agreed": self.agreed,
+            "model_failed": self.model_failed,
         }
 
     def summary(self) -> dict:
@@ -310,12 +312,12 @@ def screen(env: Envelope, roster: Roster, llm: Claude | None) -> Screen:
     """Classify a request. Fails safe: either classifier can mark it sensitive, and
     an unverified sender is always sensitive."""
     rv = rules_classify(env, roster)
-    mv, ms = None, 0
+    mv, ms, failed = None, 0, False
     if llm is not None:
         try:
             mv, ms = model_classify(env, llm)
         except ModelUnavailable:
-            mv = None
+            failed = True  # policy.route() sends the request to a person
 
     if mv is None:
         agreed = False
@@ -331,4 +333,4 @@ def screen(env: Envelope, roster: Roster, llm: Claude | None) -> Screen:
             category = rv.category
     if env.employee is None:
         sensitive = True  # sender not on the roster, inactive, or handle mismatch
-    return Screen(category, sensitive, agreed, rv, mv, ms)
+    return Screen(category, sensitive, agreed, rv, mv, ms, failed)

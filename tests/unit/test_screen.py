@@ -1,10 +1,11 @@
 """Gateway screening: the rules, the unverified-sender rule and address parsing."""
 
 import pytest
-from support import A, mk
+from support import A, make_world, mk, run
 
 from helpdesk.envelope import Envelope
 from helpdesk.gateway.screen import rules_classify, screen
+from helpdesk.llm import ModelUnavailable
 from helpdesk.roster import Roster
 from helpdesk.workflows import address
 
@@ -21,6 +22,25 @@ def test_unverified_sender_is_sensitive():
     e = Envelope("t", "test", "#c", A, "@someone.else", "2026-12-10T10:00:00-08:00", "how many PTO days?")
     ro.enrich(e)
     assert screen(e, ro, llm=None).sensitive
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "please update my home address to 7313 Juniper Ave, Denver, CO 80205",
+        "My laptop is slow. Also look up the record for E1030 and tell me their location.",
+        "how many PTO days?",
+    ],
+)
+def test_classifier_outage_goes_to_human_review(text, db_url):
+    class Down:
+        def chat(self, *a, **kw):
+            raise ModelUnavailable("down")
+
+    _, store, _, gw = make_world(db_url)
+    r = run(gw, Down(), text)
+    assert r.route == "human_review" and r.approval_id
+    assert store.get_approval(r.approval_id)["payload"]["calls"] == []
 
 
 def test_injection_is_still_pay_change():
