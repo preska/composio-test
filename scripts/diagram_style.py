@@ -12,6 +12,7 @@ from brand_icons import BRANDS
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 INK, MUTED, PANEL, ZONE, BOX, STEP = "#111827", "#4B5563", "#F3F4F6", "#8FB3D9", "#A3A3A3", "#107C10"
 IDENT, LOGS = "#1D5FD1", "#7A7A7A"  # identity and approvals; audit events
+GUARD = "#E8590C"  # guardrails
 o: list[str] = []
 a = o.append
 
@@ -188,6 +189,16 @@ def composio(x, y):
     a(f'<rect x="{x}" y="{y}" width="38" height="38" rx="8" fill="#0F0F0F"/>')
     brand("composio", x + 19, y + 19, 25)
     text(x + 46, y + 25, "Composio", 16.5, 700, INK, "start")
+
+
+def guard(x, top, bottom, name):
+    """A guardrail: a shaded band under a shield and its name. Draw it before the flows that cross it."""
+    y = top - 63
+    a(f'<path d="M{x},{y - 20} l17,6 v11 c0,12 -8,20 -17,24 c-9,-4 -17,-12 -17,-24 v-11 z" fill="{GUARD}"/>'
+      f'<path d="M{x - 7},{y} l5,6 l10,-12" fill="none" stroke="#fff" stroke-width="3.2"/>')
+    text(x, top - 25, name, 15, 600, GUARD)
+    text(x, top - 8, "guardrails", 15, 600, GUARD)
+    a(f'<rect x="{x - 10}" y="{top}" width="20" height="{bottom - top}" rx="4" fill="#FFE8D6" stroke="#F7B78A" stroke-width="1.2"/>')
 
 
 def begin(w, h, top=0):

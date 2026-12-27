@@ -10,7 +10,6 @@ oauth_config:
   scopes:
     bot:
       - channels:history   # read messages in the public helpdesk channel
-      - groups:history     # read messages in the private approvals channel
       - chat:write         # post replies and approval cards
       - im:write           # open direct messages with employees
 settings:

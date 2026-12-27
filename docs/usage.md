@@ -9,14 +9,14 @@ Run each as `.venv/bin/python -m helpdesk <command>`:
 | Command | Purpose |
 |---|---|
 | `ask --as E1010 "<message>" [--after "<earlier message>"] [--live]` | One request without Slack, and how it was classified |
-| `demo` | One request per route, then the agent's failure cases |
+| `demo` | An address change, an approval and agent requests, then the agent's failure cases |
 | `routing-demo` | How 10 example requests are classified, and which agent gets each |
 | `approvals` · `approve <id> --as <emp>` · `reject <id> --as <emp> --reason "…"` | Decide approval items |
 | `trail [<request_id>]` | The audit record for one request (default: the latest) |
 | `db init` | Create or update the PostgreSQL databases, roles and tables |
 | `check [--model]` | Name every setting still missing, never values; `--model` also verifies model credentials |
 | `connect <user> --config <read\|write\|admin\|github>` · `connections <user>` | Connect an identity · list its connected accounts |
-| `revoke <emp> [--yes]` | Delete an employee's Composio connections |
+| `revoke <emp> [--yes]` | List an employee's Composio connections; `--yes` deletes them |
 
 ## Configuration
 

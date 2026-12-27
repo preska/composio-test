@@ -33,7 +33,8 @@ goes to the approvals channel instead.
 The rules run on every message. They decide alone when:
 
 - the match is **sensitive**, or the sender can't be verified: a person handles it either way; or
-- **one harmless topic** matches with at least 85% confidence, in one short sentence that names no colleague.
+- **one harmless topic** matches with at least 85% confidence, in one short sentence that doesn't give a
+  colleague's full name.
 
 Everything else also goes to the LLM:
 
@@ -47,7 +48,7 @@ Everything else also goes to the LLM:
 | The match would start a workflow | An address change, or onboarding |
 
 When both ran, either one can mark the request sensitive. If they disagree on the category, the sensitive one wins,
-then the rules.
+then the rules. If no rule matched, Claude's answer picks the agent.
 
 On the 140 sample and held-out requests, the rules decided 77 alone and the LLM was called for 63. Routes and
 accuracy matched the version that called the LLM every time, and no labelled sensitive request skipped review.
@@ -100,8 +101,19 @@ A cross-functional request gets one session with both agents' roles and tools. T
 different instructions and tools, and share the policy text.
 
 **Confidence is a hint, not a control.** A rule's confidence is set by hand, and a model's estimate of its own isn't
-calibrated: most were 80% or higher, including on requests it got wrong. Low confidence can only cause another check
+calibrated: nearly all were 80% or higher, including on requests it got wrong. Low confidence can only cause another check
 or a question. High confidence never lets a sensitive match skip review.
+
+**How the cutoffs were chosen.** They are judgment calls, not fitted to data:
+
+- **Rules, 85%.** Rules are written at two levels: broad keywords at 60%, and specific phrases at 90% or more. The
+  cutoff sits between them, so a broad match always gets a second look from the LLM.
+- **LLM, 50%.** The prompt tells the model to go below 0.5 only when it can't tell which team should help. The sample
+  and held-out requests don't test this cutoff: the lowest score there was 60%.
+
+**Ambiguous requests** take the safest route that fits: a person if any part looks sensitive or the LLM can't be
+reached, and otherwise one clarifying question if the LLM is unsure. If the answer is still unclear, the agent gets it,
+with no tools that change records.
 
 **When something fails:** a missing or invalid field falls back to the usual value for the category. Unreadable
 output, or no answer from the LLM, sends the request to a person. Requests the rules can decide don't need the

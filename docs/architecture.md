@@ -9,20 +9,20 @@ The diagram, request flow and design decisions are in the
 |---|---|---|
 | Slack adapter · CLI | `adapters/slack.py` · `__main__.py` | Entry points |
 | Helpdesk | `pipeline.py` | Opens a gateway session, runs the agent, records the outcome |
-| Before execution: screening and routing | `gateway/rules.py`, `model_classifier.py`, `screen.py`, `policy.route()`, `redact.py` | Roster check, masking; rules, LLM classifier and the decision between them; routing |
+| Input guardrails and routing | `gateway/rules.py`, `model_classifier.py`, `screen.py`, `policy.route()`, `redact.py` | Roster check, masking; rules, LLM classifier and the decision between them; routing |
 | AI agent | `agent.py`, `policy.AGENTS` | HR, IT and General roles sharing one tool loop; no client, tool or credential of its own |
 | LLM gateway ◐ | `gateway/model.py`, `llm.py` | Records each model call; Claude API, with Bedrock and Vertex coded, not run |
-| During execution: limits and authorization | `policy.AGENTS`, `policy.decide()`, `access.authorize()` | Each agent's own tools and limits, identity × tool × target. The policy enforcement point: no Composio call for a request skips it |
+| Runtime guardrails: limits and authorization | `policy.AGENTS`, `policy.decide()`, `access.authorize()` | Each agent's own tools and limits, identity × tool × target. The policy enforcement point: no Composio call for a request skips it |
 | Execution | `gateway/tools.py`, `access.ComposioExecutor` | Composio sessions and calls |
-| After execution: reply checks | `checks.verify_result()`, `redact.personal_details()` | Rejects false claims, unsupported numbers, personal details, tool names and overlong replies |
-| During execution: human approval | `approvals.py` | One named approver; runs only approved calls |
-| Address and onboarding workflows | `workflows/` | Fixed calls, no model |
+| Output guardrails: reply checks | `checks.verify_result()`, `redact.personal_details()` | Rejects false claims, unsupported numbers, personal details, tool names and overlong replies |
+| Human approval | `approvals.py` | One named approver; runs only approved calls |
+| Address and onboarding workflows | `workflows/` | Fixed calls; no model once the workflow starts |
 | Classification panel | `panel.py` | Shows the classification and chosen agent in the terminal and Slack |
 | Mock HR system | `mocks.py` | PTO balances from sample data |
 | Store | `store.py`, `db.py`, `migrations/` | PostgreSQL: working state, append-only audit log, model cache |
 | Composio: Connect Link · Session · Connected account | Composio SDK (`access.ComposioExecutor`) | Hosted sign-in · per-user session · stores and refreshes the user's OAuth tokens |
 
-◐ partially implemented. In the code, the shared guardrail framework, the LLM gateway and the tool gateway are one
+◐ partially implemented. In the code, the guardrails, the LLM gateway and the tool gateway are one
 module, `src/helpdesk/gateway/`, with approvals in `approvals.py`. The diagram leaves out the CLI, a developer
 entry point, and the clarifying question.
 
@@ -37,7 +37,7 @@ can only answer, read the requester's own record and PTO balance, open an IT tic
 
 ## Database
 
-What can reach the database is in [`SECURITY.md`](../SECURITY.md#security-review).
+The model can't reach the database: it has no SQL and no connection, only the gateway's tools.
 
 | Practice | How |
 |---|---|
@@ -78,7 +78,7 @@ US street addresses (for a PO box or an address outside the US, the helpdesk ask
 record sheet holds the employee's row in row 2 with the address in column M; the People team
 updates payroll from the address ticket.
 
-Masking is pattern-based. The rules and Claude can both be wrong, but a misrouted address change
+Masking is pattern-based and doesn't cover names. The rules and Claude can both be wrong, but a misrouted address change
 can still write only the sender's own address.
 
 ## Repository structure
