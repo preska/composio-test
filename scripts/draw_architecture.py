@@ -5,7 +5,7 @@ Run: python scripts/draw_architecture.py
 
 Style: icons with short labels, grey panels for groups, a dashed boundary around the
 helpdesk process, external systems on the right, grouped by role, numbered steps. Every component and
-arrow traces to code; the component table in the README's Architecture section gives the details.
+arrow traces to code; the component table in docs/architecture.md gives the details.
 Icon colours: blue application, purple LLM and agent, orange integration, green data,
 red runtime control, grey external. Brand logos mark third-party systems.
 """
@@ -345,7 +345,7 @@ text(555, 700, "writes", 12, 500, GREEN, "start")
 dot(1060, 755, GREEN)
 arrow(f"M885,{755 - G} V{PB}", "reads", (895, 680), color=GREEN, anchor="start")
 
-# how the helpdesk signs in to each service (README, Trust boundaries)
+# how the helpdesk signs in to each service (docs/architecture.md, Trust boundaries)
 text(187, YU + 17, "bot token + app token", 11, 500, MUTED)
 text(187, YU + 31, "or signing secret", 11, 500, MUTED)
 text(1194, Y5 + 17, "API key", 11, 500, MUTED)

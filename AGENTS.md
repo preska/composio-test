@@ -1,7 +1,7 @@
 # Setup runbook for coding agents
 
 You are setting up the Northwind helpdesk for a human operator. Work through the stages in
-order and stop at each **STOP**. The README's [Setup](README.md#1-setup) section is the
+order and stop at each **STOP**. The README's [Setup](README.md#setup) section is the
 reference; this file says what you may do yourself and what only the operator can do.
 
 ## Rules
@@ -60,7 +60,7 @@ put `ANTHROPIC_API_KEY` in `.env` themselves, then run the check again. Then:
 On a fresh clone, the first `replay` has no cached model responses, so it calls Claude
 Haiku for every request: about 3 minutes and a few cents. Reruns use the cache and take seconds.
 
-Compare these lines of the replay summary with the README's [Results](README.md#2-results):
+Compare these lines of the replay summary with the published [Results](reports/README.md):
 
 | Replay line | Expect |
 |---|---|
@@ -68,7 +68,7 @@ Compare these lines of the replay summary with the README's [Results](README.md#
 | `Labelled:` | category 30/30 … route 30/30 |
 | `Sensitive requests screened as non-sensitive:` | 0 |
 
-The replay prints one latency figure for all routes, so don't compare it with the README's
+The replay prints one latency figure for all routes, so don't compare it with the published
 per-route latency. To also check the held-out set: `replay --file sample-data/holdout.jsonl`
 (about 1 minute of model calls the first time; expect route 40/40, category 35/40).
 
@@ -117,7 +117,7 @@ the bot.
 DRY_RUN=0 LIVE_USERS=E1010,E1030,E1005,ticket_bot .venv/bin/python -m helpdesk slack
 ```
 
-Use the README's troubleshooting table for startup errors.
+For startup errors, use the [troubleshooting table](docs/usage.md#troubleshooting).
 
 ## Hosting on AWS AgentCore (only when the operator asks)
 

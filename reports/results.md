@@ -8,7 +8,7 @@ The replay runs in log-only mode: the gateway authorizes and records each tool c
 
 ## Routes
 
-The gateway assigns each request one route in code. The rule is in the [README](../README.md#3-architecture), under "Ambiguous requests".
+The gateway assigns each request one route in code. The rule is in the [architecture document](../docs/architecture.md#how-requests-are-routed).
 
 | Route | Requests |
 |---|---:|
