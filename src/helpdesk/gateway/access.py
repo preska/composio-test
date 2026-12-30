@@ -200,6 +200,18 @@ class Access:
         )
         live = not self.s.dry_run and composio_user in self.s.live_users
         executor = self.executor if live else None
+        # The intent goes on record first. If it can't be written, this raises and the
+        # call never runs, so no action can happen without a trace. The value being written
+        # (a home address, for example) is left out; the result row below has the full call.
+        self.store.event(
+            "tool_call_started",
+            actor=acting_user,
+            request_id=request_id,
+            approval_id=approval_id,
+            tool=tool,
+            args={k: v for k, v in args.items() if k != "values"},
+            composio_user=composio_user,
+        )
         res = executor.execute(composio_user, tool, args) if executor else self._log_only_result(tool, args)
         self.store.log_tool_call(
             request_id=request_id,

@@ -155,3 +155,38 @@ def test_audit_log_never_stores_credentials(monkeypatch, env):
     dump = str(rows(store, "SELECT t::text FROM audit.tool_calls t UNION ALL SELECT e::text FROM audit.events e"))
     assert "ya29" not in dump and "plain-looking" not in dump and "[redacted]" in dump
     assert "supersecret" not in dump and "xoxb-1234567890" not in dump
+
+
+def test_a_call_whose_intent_cannot_be_recorded_never_runs(env, monkeypatch):
+    _, store, _, gw = env
+    ran = []
+    monkeypatch.setattr(gw, "_log_only_result", lambda tool, args: ran.append(tool))
+
+    def down(*_, **__):
+        raise RuntimeError("audit log unavailable")
+
+    monkeypatch.setattr(store, "event", down)
+    with pytest.raises(RuntimeError, match="audit log unavailable"):
+        gw.call(acting_user="E1010", tool=READ, args={"spreadsheet_id": "sheetA", "range": "A1:Z2"}, request_id="r")
+    assert ran == []
+
+
+def test_a_call_that_crashes_still_leaves_its_intent(env, monkeypatch):
+    _, store, _, gw = env
+
+    def crash(tool, args):
+        raise RuntimeError("process died mid-call")
+
+    monkeypatch.setattr(gw, "_log_only_result", crash)
+    with pytest.raises(RuntimeError):
+        gw.call(acting_user="E1010", tool=READ, args={"spreadsheet_id": "sheetA", "range": "A1:Z2"}, request_id="r")
+    detail = value(store, "SELECT detail FROM audit.events WHERE event = 'tool_call_started'")
+    assert detail["tool"] == READ and detail["args"]["spreadsheet_id"] == "sheetA"
+
+
+def test_the_intent_leaves_out_the_value_being_written(env):
+    _, store, _, gw = env
+    args = {"spreadsheet_id": "sheetA", "range": "M2", "values": [["1 Main St"]], "value_input_option": "RAW"}
+    gw.call(acting_user=A, tool=WRITE, args=args, request_id="r")
+    detail = value(store, "SELECT detail FROM audit.events WHERE event = 'tool_call_started'")
+    assert detail["args"]["range"] == "M2" and "1 Main St" not in str(detail)
