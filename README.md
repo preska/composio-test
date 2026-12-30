@@ -216,9 +216,9 @@ Always a dry run. The first replay of all 100 requests takes about 3 minutes and
 
 ## 6. How AI tools were used
 
-Claude Code wrote and ran the code; I made the design decisions and checked the results. The
-Composio skill reviewed the integration against current docs and found the sandbox still
-enabled (now off); the Claude API skill guided the model integration. Verification (offline tests,
-labelled and held-out sets, the live isolation check, a live run of every route) caught an
-isolation check passing for the wrong reason, write scopes on the read-only connection, the open
-sandbox, and a resumed agent that ignored the approver; all were fixed and re-verified.
+**What I used them for:** Claude Code wrote and ran the code, with the Composio and Claude API skills so it worked
+from current docs. I decided what to build and how it should work.
+
+**How I checked the output:** Offline tests, 100 sample requests and 40 held-out ones, then live runs against real
+accounts. I didn't take a pass at face value: one account isolation check was passing for the wrong reason, so it
+was fixed and rerun. The numbers are in the [results](reports/README.md).
