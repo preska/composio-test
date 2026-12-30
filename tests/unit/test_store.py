@@ -161,3 +161,29 @@ def test_iam_sign_in_makes_a_fresh_token_for_every_connection(monkeypatch):
     url = "postgresql://helpdesk_app@db.example:5432/helpdesk"
     assert [db.connect_args(url, "iam")["password"] for _ in range(2)] == ["token-1", "token-2"]
     assert asked[0] == {"DBHostname": "db.example", "Port": 5432, "DBUsername": "helpdesk_app"}
+
+
+def test_the_audit_log_masks_personal_details_but_keeps_sheet_ids(env):
+    _, store, _, _ = env
+    street, email, phone, account = "7 Test Street, Austin TX 78701", "ana@example.com", "512-555-0142", "123456789012"
+    sheet = "1AbC-12345678-xyz"  # a run of digits that would otherwise look like an account number
+    store.log_tool_call(
+        request_id="r",
+        approval_id=None,
+        acting_user="E1010",
+        tool="T",
+        args={"spreadsheet_id": sheet, "values": [[street]], "note": {"email": email}},
+        mode="live",
+        status="failed",
+        error=f"could not reach {phone}",
+    )
+    store.event("x", actor="gateway", raw=f"send it to {street}", notes=[account])
+    aid = store.create_approval(
+        request_id="r", kind="review", approver_id=HR, requested_by="E1010", subject_id=None, summary="s", payload={}
+    )
+    assert store.decide_approval(aid, status="rejected", actor=HR, reason=f"call {phone}")
+
+    dump = str(rows(store, "SELECT t::text FROM audit.tool_calls t UNION ALL SELECT e::text FROM audit.events e"))
+    assert not [d for d in ("7 Test Street", email, phone, account) if d in dump]
+    assert dump.count("[street address]") == 2 and dump.count("[phone number]") == 2
+    assert "[email]" in dump and "[account number]" in dump and sheet in dump

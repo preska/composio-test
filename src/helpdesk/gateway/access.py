@@ -202,7 +202,7 @@ class Access:
         executor = self.executor if live else None
         # The intent goes on record first. If it can't be written, this raises and the
         # call never runs, so no action can happen without a trace. The value being written
-        # (a home address, for example) is left out; the result row below has the full call.
+        # (a home address, for example) is left out.
         self.store.event(
             "tool_call_started",
             actor=acting_user,

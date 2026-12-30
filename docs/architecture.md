@@ -38,7 +38,7 @@ What can reach the database is in [`SECURITY.md`](../SECURITY.md#security-review
 | Practice | How |
 |---|---|
 | Least privilege | `helpdesk_app` runs the helpdesk: no DDL, no deletes. A separate administrator owns the tables and is used only by `db init`. `helpdesk_auditor` is read-only |
-| Append-only audit log | The `audit` schema (tool calls, events) accepts inserts only from the helpdesk. The gateway writes it, never the model |
+| Append-only audit log | The `audit` schema (tool calls, events) accepts inserts only from the helpdesk. The gateway writes it, never the model. A tool call is recorded before it runs and again with its result; personal details are masked |
 | Separate schemas | `helpdesk` (working state), `audit`, `cache` (model responses). Replays and the demo use databases of their own |
 | Safe under races | An approval is claimed in one atomic update, so two clicks can't run it twice. Queued Slack requests carry an idempotency key |
 | Limits | Statement timeout 5 s, lock timeout 2 s, idle transaction timeout 30 s |

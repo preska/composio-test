@@ -57,10 +57,20 @@ def test_address_ticket_failure_tells_the_employee(setup):
 def test_one_digit_house_number_is_written(env):
     # Regression: house numbers needed 2-6 digits, so "7 Test Street" was never accepted.
     _, store, _, gw = env
+    real, written = gw._log_only_result, []
+
+    def spy(tool, args):
+        if tool == WRITE:
+            written.append(args["values"])
+        return real(tool, args)
+
+    gw._log_only_result = spy
     _, result, _ = address.run(mk("I moved. My new home address is 7 Test Street, Austin TX 78701."), gw)
     assert result == "address updated"
-    args = value(store, "SELECT args::text FROM tool_calls WHERE tool=%s", (WRITE,))
-    assert "7 Test Street, Austin, TX 78701" in args
+    assert written == [[["7 Test Street, Austin, TX 78701"]]]
+    # The sheet gets the address; the audit log records the change without it.
+    audit = str(rows(store, "SELECT args::text FROM audit.tool_calls UNION ALL SELECT detail::text FROM audit.events"))
+    assert "Test Street" not in audit and "[street address]" in audit
 
 
 def test_po_box_is_not_a_home_address(env):
