@@ -2,7 +2,7 @@
 
 **Contents:** [1. Overview](#1-overview) · [2. Use cases](#2-use-cases) ·
 [3. Solution architecture](#3-solution-architecture) · [4. Technical design](#4-technical-design) ·
-[5. Deployment](#5-deployment)
+[5. Deployment](#5-deployment) · [6. How AI tools were used](#6-how-ai-tools-were-used)
 
 ## 1. Overview
 
@@ -221,3 +221,12 @@ Always a dry run. The first replay of all 100 requests takes about 3 minutes and
 .venv/bin/python -m helpdesk replay --file sample-data/holdout.jsonl --save      # 40 held-out requests
 .venv/bin/python -m helpdesk report --from data/holdout_latest.json --out reports/holdout.md
 ```
+
+## 6. How AI tools were used
+
+**What I used them for:** Claude Code wrote and ran the code, with the Composio and Claude API skills so it worked
+from current docs. I decided what to build and how it should work.
+
+**How I checked the output:** Offline tests, 100 sample requests and 40 held-out ones, then live runs against real
+accounts. I didn't take a pass at face value: one account isolation check was passing for the wrong reason, so it
+was fixed and rerun. The numbers are in the [results](reports/README.md).
