@@ -51,14 +51,14 @@ def test_ticket_bot_only_files_issues_in_configured_repo(env):
         acting_user="ticket_bot",
         tool=ISSUE,
         request_id="t",
-        args={"owner": "acme", "repo": "helpdesk", "title": "x"},
+        args={"owner": "acme", "repo": "helpdesk", "title": "[IT] Hardware fault: x"},
     )
     with pytest.raises(GatewayDenied):
         gw.call(
             acting_user="ticket_bot",
             tool=ISSUE,
             request_id="t",
-            args={"owner": "evil", "repo": "helpdesk", "title": "x"},
+            args={"owner": "evil", "repo": "helpdesk", "title": "[IT] Hardware fault: x"},
         )
     with pytest.raises(GatewayDenied):
         gw.call(acting_user="ticket_bot", tool=READ, request_id="t", args={"spreadsheet_id": "master"})

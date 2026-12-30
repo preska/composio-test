@@ -13,18 +13,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .access import ISSUE, READ, GatewayDenied, values_to_records
+from .access import ISSUE, READ, TICKET_CATEGORIES, GatewayDenied, values_to_records
 
 if TYPE_CHECKING:
     from .session import Session
 
 READABLE_FIELDS = ["title", "department", "manager_id", "location", "employment_type", "start_date", "status"]
-TICKET_CATEGORIES = {
-    "hardware_fault": "Hardware fault",
-    "accessory": "Accessory request",
-    "standard_access": "Standard access request",
-    "it_problem": "Persistent IT problem",
-}
 
 
 def _fn(name: str, description: str, properties: dict, required: list[str]) -> dict:
