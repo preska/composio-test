@@ -6,7 +6,7 @@ import pytest
 from support import HR, IT, mk, rows, value
 
 from helpdesk import approvals
-from helpdesk.gateway import READ, WRITE, GatewayDenied, ToolResult
+from helpdesk.gateway import ISSUE, READ, WRITE, GatewayDenied, ToolResult
 
 
 def test_manager_change_runs_as_approver_and_only_after_approval(env):
@@ -78,6 +78,42 @@ def test_approver_cannot_approve_own_offboarding(env):
     assert prop.subject == HR
     with pytest.raises(approvals.ApprovalError):
         approvals.decide(aid, HR, True, gw, store)
+
+
+@pytest.mark.parametrize(
+    "category,text,approver",
+    [
+        ("offboarding", "I'm resigning, my last day will be Jan 10. What happens next?", HR),
+        ("access_request", "I need admin access to production", IT),
+    ],
+)
+def test_a_sensitive_ticket_is_filed_only_as_approved(env, category, text, approver):
+    _, store, _, gw = env
+    e = mk(text)
+    aid, _, prop = approvals.intake(e, category, gw, store)
+    args = {**prop.calls[0]["args"], "body": prop.calls[0]["args"]["body"].replace("{approver}", approver)}
+
+    def file(approval_id, **changed):
+        return gw.call(
+            acting_user="ticket_bot", tool=ISSUE, args={**args, **changed}, request_id="t", approval_id=approval_id
+        )
+
+    with pytest.raises(GatewayDenied, match="needs an approval"):  # naming an approver isn't an approval
+        file(None)
+    with pytest.raises(GatewayDenied, match="is not approved"):  # still waiting for a decision
+        file(aid)
+
+    planned = {"calls": [{"tool": ISSUE, "args": args}]}
+    assert store.decide_approval(aid, status="approved", actor=approver, reason="", payload=planned)
+    with pytest.raises(GatewayDenied, match="does not match"):
+        file(aid, title=args["title"] + " and someone else")
+    assert file(aid).ok
+
+    # The normal path: the approver's decision files the ticket, and it can't be filed again.
+    aid, _, _ = approvals.intake(e, category, gw, store)
+    assert approvals.decide(aid, approver, True, gw, store)["status"] == "executed"
+    with pytest.raises(GatewayDenied, match="is not approved"):
+        file(aid)
 
 
 class _Sheet:

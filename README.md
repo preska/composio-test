@@ -116,7 +116,7 @@ python3 -m venv .venv
 chmod 600 .env
 docker compose up -d --wait                     # PostgreSQL on 127.0.0.1:5433
 .venv/bin/python -m helpdesk db init            # safe to repeat
-.venv/bin/pytest                                # 238 tests, no accounts needed
+.venv/bin/pytest                                # 240 tests, no accounts needed
 ant auth login                                  # or set ANTHROPIC_API_KEY in .env
 .venv/bin/python -m helpdesk ask --as E1010 "How many vacation days do I get?"   # dry run; expect 20
 .venv/bin/python -m helpdesk routing-demo       # 10 requests, how each is classified and routed

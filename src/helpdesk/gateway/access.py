@@ -7,7 +7,9 @@ and not in a prompt, whether that identity may make that call:
   employee     read own record sheet; write only the home_address cell of it
   HR approver  read any record, for approvals only, not through the agent; write the master sheet only for a call that is
                listed in an approval that they themselves approved
-  ticket_bot   create issues in the configured repo, nothing else
+  ticket_bot   create issues in the configured repo, nothing else; without an approval only the
+               routine tickets below, and any other ticket (offboarding, privileged access)
+               only as listed in an approval that was approved
 
 Anything not listed is denied. Pay and bank tools are not listed at all
 (policy 9). In log-only mode (DRY_RUN, or an identity not in LIVE_USERS), calls are
@@ -37,6 +39,20 @@ ISSUE = "GITHUB_CREATE_AN_ISSUE"
 
 ADDRESS_COL = chr(ord("A") + COLUMNS.index("home_address"))  # "M"
 RECORD_ROW = 2  # record sheets: header in row 1, the employee in row 2
+
+TICKET_CATEGORIES = {  # the IT tickets the agent may open
+    "hardware_fault": "Hardware fault",
+    "accessory": "Accessory request",
+    "standard_access": "Standard access request",
+    "it_problem": "Persistent IT problem",
+}
+# Tickets that need no approval, by how their title starts. Code writes every title. A new kind
+# of ticket is refused without an approval until it is added here.
+ROUTINE_TICKETS = (
+    *(f"[IT] {label}: " for label in TICKET_CATEGORIES.values()),
+    "[IT] Onboarding: ",
+    "[People] Address change for ",
+)
 
 
 class GatewayDenied(Exception):
@@ -95,6 +111,8 @@ class Access:
             owner, repo = s.tickets_repo.split("/", 1)
             if args.get("owner", "").lower() != owner.lower() or args.get("repo", "").lower() != repo.lower():
                 raise GatewayDenied("tickets may only go to " + s.tickets_repo)
+            if approval_id or not args.get("title", "").startswith(ROUTINE_TICKETS):
+                self._check_approved_call(acting_user, tool, args, approval_id)
             return
 
         if not is_employee:
@@ -128,11 +146,12 @@ class Access:
 
     def _check_approved_call(self, acting_user, tool, args, approval_id) -> None:
         if not approval_id:
-            raise GatewayDenied("master-sheet changes need an approval")
+            raise GatewayDenied("this ticket needs an approval" if tool == ISSUE else "master-sheet changes need an approval")
         a = self.store.get_approval(approval_id)
         if not a or a["status"] != "approved":
             raise GatewayDenied(f"approval {approval_id} is not approved")
-        if a["decided_by"] != acting_user:
+        # Tickets are filed by the ticket service user, so only record changes are tied to the approver.
+        if tool != ISSUE and a["decided_by"] != acting_user:
             raise GatewayDenied("approved changes run as the approver who approved them")
         planned = a["payload"].get("calls", [])
         if {"tool": tool, "args": args} not in planned:
